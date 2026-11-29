@@ -7,7 +7,8 @@
    uma vez só, nas duas pontas (distância 0 e 1), e cada quadro apenas mistura as duas — em vez de refazer
    o ruído inteiro (milhares de senos) a cada movimento da rolagem. */
 import * as THREE from 'three'; // biblioteca 3D. Ex.: new THREE.PlaneGeometry(4, 4, 112, 112)
-import { densidadeDaTela, movimentoReduzido, observarVisibilidade } from '../comum/utilidades.js';
+import { criarRitmo, quadroDaVez, resolucoesDoAparelho } from '../comum/desempenho.js';
+import { movimentoReduzido, observarVisibilidade } from '../comum/utilidades.js';
 
 /* ---------- relevo: ruído suave somado em várias escalas, com cristas ---------- */
 
@@ -282,26 +283,31 @@ function ajustarTamanho(pecas) {
   }
 }
 
-/** Um quadro: a distância desenhada persegue o alvo com suavidade; o terreno só é refeito quando ela muda. */
+/** Um quadro: a distância desenhada persegue o alvo com suavidade; o terreno só é refeito quando ela muda.
+    Com a nota parada, desenha no máximo 30 quadros por segundo (comum/desempenho.js). */
 function desenharQuadro(estado, agora) {
-  const segundos = Math.max(0, Math.min(0.05, (agora - estado.ultimoQuadro) / 1000));
-  estado.ultimoQuadro = agora;
-  if (Math.abs(estado.distanciaAlvo - estado.distanciaDesenhada) > 0.0005) {
-    estado.distanciaDesenhada =
-      estado.distanciaDesenhada < 0
-        ? estado.distanciaAlvo
-        : estado.distanciaDesenhada +
-          (estado.distanciaAlvo - estado.distanciaDesenhada) * (1 - Math.exp(-segundos * 9));
-    estado.distancia = estado.distanciaDesenhada;
-    desenharTrilhas(estado.trilhas, estado.distancia);
-    moldarRelevo(estado.relevo, estado.distancia, estado.paleta);
+  const mudando = Math.abs(estado.distanciaAlvo - estado.distanciaDesenhada) > 0.0005;
+
+  if (quadroDaVez(estado.ritmo, agora, mudando)) {
+    const segundos = Math.max(0, Math.min(0.05, (agora - estado.ultimoQuadro) / 1000));
+    estado.ultimoQuadro = agora;
+    if (mudando) {
+      estado.distanciaDesenhada =
+        estado.distanciaDesenhada < 0
+          ? estado.distanciaAlvo
+          : estado.distanciaDesenhada +
+            (estado.distanciaAlvo - estado.distanciaDesenhada) * (1 - Math.exp(-segundos * 9));
+      estado.distancia = estado.distanciaDesenhada;
+      desenharTrilhas(estado.trilhas, estado.distancia);
+      moldarRelevo(estado.relevo, estado.distancia, estado.paleta);
+    }
+    estado.tempoDoPulso += segundos;
+    if (!movimentoReduzido()) estado.giro += segundos * 0.04;
+    estado.grupo.rotation.y = estado.giro + estado.distancia * 1.3;
+    posicionarMarcador(estado);
+    estado.marcador.halo.scale.setScalar(0.8 * (1 + 0.12 * Math.sin(estado.tempoDoPulso * 2.4)));
+    estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
   }
-  estado.tempoDoPulso += segundos;
-  if (!movimentoReduzido()) estado.giro += segundos * 0.04;
-  estado.grupo.rotation.y = estado.giro + estado.distancia * 1.3;
-  posicionarMarcador(estado);
-  estado.marcador.halo.scale.setScalar(0.8 * (1 + 0.12 * Math.sin(estado.tempoDoPulso * 2.4)));
-  estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
 }
 
 /** Monta a cena da montanha e liga a animação (só desenha enquanto está na tela). */
@@ -338,11 +344,12 @@ export function iniciarMontanha() {
     branco: new THREE.Color(1, 1, 1),
     tempoDoPulso: 0,
     giro: 0.5,
+    ritmo: criarRitmo(null), // resolução fixa; só limita os quadros com a página parada
     ultimoQuadro: performance.now(),
   };
 
   renderizador.setClearColor(0, 0);
-  renderizador.setPixelRatio(densidadeDaTela(1.5));
+  renderizador.setPixelRatio(resolucoesDoAparelho().inicial);
   renderizador.toneMapping = THREE.ACESFilmicToneMapping;
   renderizador.toneMappingExposure = 1.05;
   camera.position.set(0, 1.6, 6.6);

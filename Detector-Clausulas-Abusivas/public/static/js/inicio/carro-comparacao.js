@@ -5,8 +5,9 @@ import * as THREE from 'three'; // biblioteca 3D. Ex.: new THREE.PerspectiveCame
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; // girar a câmera com mouse/dedos. Ex.: new OrbitControls(camera, canvas)
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; // "sala" que dá reflexos realistas. Ex.: new RoomEnvironment()
 import { conteudoDoAntesDepois } from './conteudo.js';
+import { criarRitmo, quadroDaVez, resolucoesDoAparelho } from '../comum/desempenho.js';
 import { carregarModelo } from '../comum/modelo-3d.js';
-import { densidadeDaTela, observarVisibilidade } from '../comum/utilidades.js';
+import { observarVisibilidade } from '../comum/utilidades.js';
 
 /** Sombra redonda no chão (é esticada no tamanho do carro quando o modelo carrega). */
 function criarSombra() {
@@ -125,17 +126,20 @@ function colocarModelo(gltf, estado) {
   atualizarLaco(estado);
 }
 
-/** Um quadro: gira sempre para a direita (inclusive com "reduzir movimento"); na tela cheia, quem gira é a pessoa. */
+/** Um quadro: gira sempre para a direita (inclusive com "reduzir movimento"); na tela cheia, quem gira é a pessoa
+    (ritmo cheio). No cartão, com a página parada, desenha no máximo 30 quadros por segundo (comum/desempenho.js). */
 function desenharQuadro(estado, agora) {
-  const segundos = Math.max(0, Math.min(0.05, (agora - estado.ultimoQuadro) / 1000));
-  estado.ultimoQuadro = agora;
-  if (estado.telaCheia) {
-    estado.pecas.controles.update();
-  } else {
-    estado.angulo -= segundos * 0.3;
-    estado.pecas.carro.rotation.y = estado.angulo;
+  if (quadroDaVez(estado.ritmo, agora, estado.telaCheia)) {
+    const segundos = Math.max(0, Math.min(0.05, (agora - estado.ultimoQuadro) / 1000));
+    estado.ultimoQuadro = agora;
+    if (estado.telaCheia) {
+      estado.pecas.controles.update();
+    } else {
+      estado.angulo -= segundos * 0.3;
+      estado.pecas.carro.rotation.y = estado.angulo;
+    }
+    estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
   }
-  estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
 }
 
 /** Só desenha com o modelo pronto e o carro na tela (ou na tela cheia). */
@@ -267,6 +271,7 @@ export function iniciarCarroComparacao() {
     telaCheia: false,
     camada: null,
     angulo: -0.6,
+    ritmo: criarRitmo(null), // resolução fixa; só limita os quadros com a página parada
     ultimoQuadro: performance.now(),
     fecharComEsc: null,
   };
@@ -275,7 +280,7 @@ export function iniciarCarroComparacao() {
     if (evento.key === 'Escape') fecharTelaCheia(estado);
   };
   renderizador.setClearColor(0, 0);
-  renderizador.setPixelRatio(densidadeDaTela(1.5));
+  renderizador.setPixelRatio(resolucoesDoAparelho().inicial);
   renderizador.toneMapping = THREE.ACESFilmicToneMapping;
   renderizador.toneMappingExposure = 1.05;
   cena.environment = new THREE.PMREMGenerator(renderizador).fromScene(new RoomEnvironment(), 0.04).texture;

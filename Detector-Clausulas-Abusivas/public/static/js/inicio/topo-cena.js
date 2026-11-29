@@ -1,11 +1,14 @@
-/* Cena 3D do topo: fundo, piso espelhado, luzes e o carro (public/static/models/car.glb).
-   criarCenaDoTopo() monta tudo e devolve as peças que a animação (topo.js) controla. */
+/* Cena 3D do topo: fundo, piso espelhado, luzes, o tom colorido do ambiente e o carro (public/static/models/car.glb).
+   criarCenaDoTopo() monta tudo e devolve as peças que a animação (topo.js) controla.
+   Arranjos (o CSS escolhe, na variável --arranjo do #topo): "computador" = texto à esquerda e carro à direita;
+   "empilhado" = celular em pé, carro em cima e texto embaixo; "deitado" = celular deitado. */
 import * as THREE from 'three'; // biblioteca 3D. Ex.: new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material)
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js'; // prepara as luzes retangulares. Ex.: RectAreaLightUniformsLib.init()
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; // "sala" que dá reflexos realistas. Ex.: new RoomEnvironment()
 import { Reflector } from 'three/addons/objects/Reflector.js'; // superfície espelhada. Ex.: new Reflector(new THREE.PlaneGeometry(9, 9))
+import { modoLeve } from '../comum/desempenho.js';
 import { carregarModelo } from '../comum/modelo-3d.js';
-import { densidadeDaTela } from '../comum/utilidades.js';
+import { telaComMouse } from '../comum/utilidades.js';
 
 /** Cor de fundo da cena (a mesma do fundo da página). */
 function corDeFundo() {
@@ -145,6 +148,78 @@ function desenharFundo() {
   return textura;
 }
 
+/** Fundo do celular em pé, desenhado na proporção da tela (esticar o fundo deitado borrava tudo).
+    `centro` = altura do carro na tela (0 = topo, 1 = base): a faixa clara fica atrás do carro e o chão
+    escurece embaixo dele, onde fica o texto. Ex.: desenharFundoEmPe(0.3, 0.59) */
+function desenharFundoEmPe(centro, proporcao) {
+  const tela = document.createElement('canvas');
+  const largura = 640;
+  const altura = Math.round(largura / Math.min(1, Math.max(0.4, proporcao)));
+  const contexto = tela.getContext('2d');
+  const y = (fracao) => Math.min(1, Math.max(0, fracao));
+  tela.width = largura;
+  tela.height = altura;
+  // degradê vertical: as mesmas cores do fundo do computador, com a parte clara na altura do carro
+  const vertical = contexto.createLinearGradient(0, 0, 0, altura);
+  [
+    [0, '#060a13'],
+    [y(centro - 0.24), '#0b1220'],
+    [y(centro - 0.13), '#18223a'],
+    [y(centro - 0.06), '#2e3a52'],
+    [y(centro - 0.01), '#566279'],
+    [y(centro + 0.05), '#7a869d'],
+    [y(centro + 0.1), '#6c7890'],
+    [y(centro + 0.16), '#4c5871'],
+    [y(centro + 0.24), '#2a3348'],
+    [y(centro + 0.36), '#141b2a'],
+    [1, '#0a0f1a'],
+  ].forEach(([posicao, cor]) => vertical.addColorStop(posicao, cor));
+  contexto.fillStyle = vertical;
+  contexto.fillRect(0, 0, largura, altura);
+  // clarão atrás do carro
+  const clarao = contexto.createRadialGradient(
+    largura * 0.5,
+    altura * centro,
+    0,
+    largura * 0.5,
+    altura * centro,
+    largura * 0.62,
+  );
+  clarao.addColorStop(0, 'rgba(215,226,247,.3)');
+  clarao.addColorStop(0.6, 'rgba(150,170,205,.09)');
+  clarao.addColorStop(1, 'rgba(150,170,205,0)');
+  contexto.fillStyle = clarao;
+  contexto.fillRect(0, 0, largura, altura);
+  // arcos de luz no alto, à direita, e a linha do horizonte passando embaixo do carro
+  contexto.shadowColor = 'rgba(150,190,255,.8)';
+  contexto.shadowBlur = 18;
+  contexto.lineWidth = 2.5;
+  [
+    [largura * 1.02, altura * (centro - 0.3), largura * 0.72, altura * 0.3, 0.28],
+    [largura * 1.2, altura * (centro - 0.26), largura * 0.5, altura * 0.22, 0.18],
+  ].forEach(([x, cy, raioX, raioY, opacidade]) => {
+    contexto.strokeStyle = 'rgba(190,215,255,' + opacidade + ')';
+    contexto.beginPath();
+    contexto.ellipse(x, cy, raioX, raioY, 0, 0, 6.283);
+    contexto.stroke();
+  });
+  contexto.strokeStyle = 'rgba(235,243,255,.4)';
+  contexto.beginPath();
+  contexto.moveTo(0, altura * (centro + 0.1));
+  contexto.bezierCurveTo(
+    largura * 0.3,
+    altura * (centro + 0.105),
+    largura * 0.66,
+    altura * (centro + 0.125),
+    largura,
+    altura * (centro + 0.165),
+  );
+  contexto.stroke();
+  const textura = new THREE.CanvasTexture(tela);
+  textura.colorSpace = THREE.SRGBColorSpace;
+  return textura;
+}
+
 /** Deita um objeto no chão (plano XZ), na altura pedida, e o coloca na cena. */
 function deitar(cena, objeto, altura) {
   objeto.rotation.x = -Math.PI / 2;
@@ -153,8 +228,9 @@ function deitar(cena, objeto, altura) {
   return objeto;
 }
 
-/** Piso espelhado; o reflexo é desenhado a cada 2 quadros (mais leve) e sem o fundo: só o carro aparece no piso. */
-function criarPiso(cena) {
+/** Piso espelhado; o reflexo é desenhado a cada `reflexo.saltos` quadros (2 no normal, 3 no modo leve)
+    e sem o fundo: só o carro aparece no piso. */
+function criarPiso(cena, reflexo) {
   const piso = new Reflector(new THREE.PlaneGeometry(60, 60), {
     shader: shaderDoPiso(),
     textureWidth: 512,
@@ -170,7 +246,7 @@ function criarPiso(cena) {
   piso.material.depthWrite = false;
   piso.renderOrder = 2;
   piso.onBeforeRender = function (renderer, scene, ...resto) {
-    if (!(contagem.quadro++ & 1)) {
+    if (contagem.quadro++ % reflexo.saltos === 0) {
       const fundo = scene.background;
       const alfa = renderer.getClearAlpha();
       scene.background = null;
@@ -223,6 +299,67 @@ function criarBrilhoEAneis(cena) {
     ),
   );
   return brilho;
+}
+
+/* Tom colorido do ambiente: duas manchas de luz na cor da etapa, somadas à imagem como a mistura "screen"
+   (clareia sem escurecer nada). Antes era uma camada do CSS com mix-blend-mode, que obrigava o navegador a
+   misturar a tela inteira a cada quadro; desenhada aqui, custa um retângulo só. Mancha = centro x, centro y,
+   raio x, raio y, em frações da tela (y de cima para baixo), como no radial-gradient do CSS. */
+function shaderDoTom() {
+  const shader = {
+    vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = vec4(position.xy, 0.0, 1.0);
+    }`,
+    fragmentShader: `
+    uniform vec3 uCor;
+    uniform float uForca;
+    uniform vec4 uMancha1;
+    uniform vec4 uMancha2;
+    varying vec2 vUv;
+    float mancha(vec4 m, float alfa, float fim) {
+      float r = length((vec2(vUv.x, 1.0 - vUv.y) - m.xy) / m.zw);
+      return alfa * (1.0 - clamp(r / fim, 0.0, 1.0));
+    }
+    void main() {
+      float a1 = mancha(uMancha1, 0.22, 0.72);
+      float a2 = mancha(uMancha2, 0.16, 0.70);
+      gl_FragColor = vec4(uCor * (a1 + a2 - a1 * a2) * uForca, 1.0);
+    }`,
+  };
+  return shader;
+}
+
+/** Retângulo do tamanho da tela com o tom do ambiente (desenhado por último, sem profundidade). */
+function criarTomDoAmbiente(cena) {
+  const uniforms = {
+    uCor: { value: new THREE.Color(1, 0.33, 0.4) }, // cor da etapa, já em sRGB (como no CSS)
+    uForca: { value: 0 }, // 0 parado no começo; até 0,75 rolando
+    uMancha1: { value: new THREE.Vector4(0.66, 0.62, 0.38, 0.48) },
+    uMancha2: { value: new THREE.Vector4(0.66, 0.92, 0.6, 0.3) },
+  };
+  const tom = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    new THREE.ShaderMaterial({
+      ...shaderDoTom(),
+      uniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcColorFactor, // resultado = tom + imagem × (1 − tom): a mistura "screen"
+    }),
+  );
+  tom.frustumCulled = false;
+  tom.renderOrder = 10;
+  tom.visible = false;
+  cena.add(tom);
+  return tom;
 }
 
 /** Grupo do carro (é ele que gira); a sombra embaixo gira junto. */
@@ -330,36 +467,79 @@ function colocarModelo(gltf, carro, perolado, anisotropia) {
   carro.add(ajuste);
 }
 
-/** Ajusta o tamanho do desenho à tela: no computador o carro fica na metade direita (o texto ocupa a esquerda);
-    no celular, mais acima. */
-function ajustarTamanho(pecas) {
-  const largura = pecas.canvas.clientWidth;
-  const altura = pecas.canvas.clientHeight;
-  const celular = largura < 900;
-  pecas.renderizador.setSize(largura, altura, false);
-  pecas.camera.aspect = largura / altura;
-  pecas.camera.setViewOffset(
-    largura,
-    altura,
-    celular ? 0 : -largura * 0.07,
-    celular ? -altura * 0.12 : 0,
-    largura,
-    altura,
-  );
-  pecas.piso.getRenderTarget().setSize(largura * pecas.resolucao * 0.5, altura * pecas.resolucao * 0.5);
+/** Arranjo do topo escolhido pelo CSS (variável --arranjo do #topo). Ex.: "computador", "empilhado" ou "deitado" */
+function arranjoDoTopo(canvas) {
+  const arranjo = getComputedStyle(canvas.parentElement).getPropertyValue('--arranjo').trim() || 'computador';
+  return arranjo;
 }
 
-/** Muda a resolução do desenho (usado quando o computador não aguenta o ritmo). */
+/** Celular em pé: o fundo é redesenhado na proporção da tela, com a parte clara na altura do carro
+    (só quando muda de verdade, por exemplo ao girar o aparelho). */
+function trocarFundoEmPe(pecas, centro, proporcao) {
+  const fundo = pecas.fundoEmPe;
+  if (!fundo.textura || Math.abs(fundo.centro - centro) > 0.015 || Math.abs(fundo.proporcao - proporcao) > 0.03) {
+    if (fundo.textura) fundo.textura.dispose();
+    fundo.textura = desenharFundoEmPe(centro, proporcao);
+    fundo.centro = centro;
+    fundo.proporcao = proporcao;
+  }
+  pecas.cena.background = fundo.textura;
+}
+
+/** Ajusta o desenho à tela e ao arranjo. Computador: carro um pouco à direita do meio (o texto ocupa a esquerda).
+    Celular em pé: carro centralizado no espaço reservado para ele (.lugar-do-carro), acima do texto.
+    Celular deitado: carro bem à direita. */
+function ajustarTamanho(pecas) {
+  const largura = Math.max(1, pecas.canvas.clientWidth);
+  const altura = Math.max(1, pecas.canvas.clientHeight);
+  const arranjo = arranjoDoTopo(pecas.canvas);
+  const deslocamento = { x: -largura * 0.07, y: 0 };
+  const tom = pecas.tom.material.uniforms;
+
+  pecas.arranjo = arranjo;
+  pecas.alturaDaTela = altura;
+  pecas.renderizador.setSize(largura, altura, false);
+  pecas.camera.aspect = largura / altura;
+  if (arranjo === 'empilhado' && pecas.lugarDoCarro) {
+    const lugar = pecas.lugarDoCarro.getBoundingClientRect();
+    const tela = pecas.canvas.getBoundingClientRect();
+    const centro = Math.min(0.6, Math.max(0.15, (lugar.top - tela.top + lugar.height * 0.47) / altura));
+    pecas.alturaDoLugar = Math.max(60, lugar.height);
+    deslocamento.x = 0;
+    deslocamento.y = altura * (0.5 - centro); // sobe a imagem até o carro ficar no meio do espaço dele
+    trocarFundoEmPe(pecas, centro, largura / altura);
+    tom.uMancha1.value.set(0.5, centro + 0.05, 0.62, 0.2);
+    tom.uMancha2.value.set(0.5, centro + 0.14, 0.9, 0.1);
+  } else {
+    if (arranjo === 'deitado') deslocamento.x = -largura * 0.22;
+    pecas.cena.background = pecas.fundoDeitado;
+    tom.uMancha1.value.set(arranjo === 'deitado' ? 0.76 : 0.66, 0.62, 0.38, 0.48);
+    tom.uMancha2.value.set(arranjo === 'deitado' ? 0.76 : 0.66, 0.92, 0.6, 0.3);
+  }
+  pecas.camera.setViewOffset(largura, altura, deslocamento.x, deslocamento.y, largura, altura);
+  pecas.piso
+    .getRenderTarget()
+    .setSize(largura * pecas.resolucao * pecas.reflexo.escala, altura * pecas.resolucao * pecas.reflexo.escala);
+}
+
+/** Muda a resolução do desenho (a regra que decide quando fica em comum/desempenho.js). */
 export function mudarResolucao(pecas, valor) {
   pecas.resolucao = valor;
   pecas.renderizador.setPixelRatio(valor);
   ajustarTamanho(pecas);
 }
 
-/** Monta a cena do topo e devolve as peças que a animação controla. */
-export function criarCenaDoTopo() {
+/** Reflexo do piso: no computador, em metade da resolução e a cada 2 quadros; no celular, com um pouco menos
+    de resolução; no modo leve, ainda menor e a cada 3 quadros. */
+function configurarReflexo(reflexo) {
+  const leve = modoLeve();
+  reflexo.escala = leve ? 0.3 : telaComMouse() ? 0.5 : 0.35;
+  reflexo.saltos = leve ? 3 : 2;
+}
+
+/** Monta a cena do topo e devolve as peças que a animação controla. `resolucao` vem de comum/desempenho.js. */
+export function criarCenaDoTopo(resolucao) {
   const canvas = document.getElementById('tela-topo');
-  const resolucao = densidadeDaTela(1.5); // telas muito densas desenhariam pixels demais
   const renderizador = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const cena = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
@@ -367,13 +547,14 @@ export function criarCenaDoTopo() {
   const luzPrincipal = new THREE.RectAreaLight(0xffffff, 6, 6, 2.6);
   const contraluz = new THREE.RectAreaLight(0x2f7dff, 6, 7, 2.2);
   const perolado = { cor: { value: new THREE.Color() }, forca: { value: 0 } };
+  const reflexo = { escala: 0.5, saltos: 2 };
 
+  configurarReflexo(reflexo);
   renderizador.setPixelRatio(resolucao);
   renderizador.setClearColor(corDeFundo(), 1);
   renderizador.toneMapping = THREE.ACESFilmicToneMapping;
   renderizador.toneMappingExposure = 1;
   RectAreaLightUniformsLib.init();
-  cena.background = desenharFundo();
   cena.environment = new THREE.PMREMGenerator(renderizador).fromScene(new RoomEnvironment(), 0.04).texture;
   contraluz.position.set(5, 2.4, -4.5);
   contraluz.lookAt(0, 0.8, 0);
@@ -381,20 +562,35 @@ export function criarCenaDoTopo() {
 
   const pecas = {
     canvas,
+    lugarDoCarro: document.querySelector('.lugar-do-carro'),
     renderizador,
     cena,
     camera,
     luzPrincipal,
     contraluz,
-    piso: criarPiso(cena),
+    reflexo,
+    piso: criarPiso(cena, reflexo),
     brilho: criarBrilhoEAneis(cena),
     carro: criarGrupoDoCarro(cena),
+    tom: criarTomDoAmbiente(cena),
+    fundoDeitado: desenharFundo(),
+    fundoEmPe: { textura: null, centro: 0, proporcao: 0 },
     perolado,
     resolucao,
+    arranjo: 'computador',
+    alturaDaTela: 1,
+    alturaDoLugar: 200,
   };
   const anisotropia = Math.min(8, renderizador.capabilities.getMaxAnisotropy());
+  const observador = new ResizeObserver(() => ajustarTamanho(pecas));
   carregarModelo('/static/models/car.glb', (gltf) => colocarModelo(gltf, pecas.carro, perolado, anisotropia));
-  new ResizeObserver(() => ajustarTamanho(pecas)).observe(canvas);
+  observador.observe(canvas);
+  if (pecas.lugarDoCarro) observador.observe(pecas.lugarDoCarro); // o espaço do carro muda quando o texto muda
+  // o aparelho não aguentou o ritmo: reflexo mais leve a partir de agora
+  addEventListener('modo-leve', () => {
+    configurarReflexo(reflexo);
+    ajustarTamanho(pecas);
+  });
   ajustarTamanho(pecas);
   return pecas;
 }

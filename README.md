@@ -93,6 +93,7 @@ detector-clausulas-abusivas/
         ├── js/
         │   ├── comum/              usado por mais de uma página
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
+        │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse
         │   │   └── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
         │   ├── inicio/             página inicial
@@ -101,7 +102,7 @@ detector-clausulas-abusivas/
         │   │   ├── secoes.js       interações de cada faixa (iceberg, caso real, quiz, comparador...)
         │   │   ├── conteudo.js     textos e números que o JavaScript coloca na página
         │   │   ├── topo.js         topo da página (etapas, painel e animação do carro)
-        │   │   ├── topo-cena.js    cena 3D do topo (piso espelhado, luzes, carro)
+        │   │   ├── topo-cena.js    cena 3D do topo (piso espelhado, luzes, tom do ambiente, carro)
         │   │   ├── topo-cores.js   cores das 3 etapas do topo
         │   │   ├── iceberg.js      iceberg 3D da faixa "O problema"
         │   │   ├── montanha.js     montanha 3D da faixa "Nota de confiabilidade"
@@ -262,9 +263,25 @@ A página inicial tem quatro cenas 3D. Para rodar bem em notebooks:
   perto deles (`inicio/principal.js`).
 - **Nada é desenhado fora da tela:** cada cena para quando sai da tela, e as animações de CSS das faixas que não
   aparecem ficam pausadas (classe `.fora-da-tela`).
-- **Menos trabalho por quadro:** a resolução das cenas tem limite em telas muito densas; a cor das faixas só é
-  atualizada quando muda de verdade; a montanha calcula o relevo uma vez só e depois apenas mistura; a rolagem mede
-  tudo primeiro e só depois altera o CSS.
+- **30 quadros por segundo com a página parada:** sem rolagem, as quatro cenas 3D desenham metade dos quadros (o
+  carro continua girando suave e o notebook esquenta bem menos); rolando a página, voltam ao ritmo cheio da tela
+  (`comum/desempenho.js`).
+- **Resolução que se adapta:** só diminui se a lentidão durar alguns segundos e volta a subir quando o aparelho folga.
+  No celular e no tablet vai até 2 pixels por ponto (nítido em telas densas, como a do iPhone) e nunca fica abaixo
+  de 1; no computador, até 1,5.
+- **Modo leve automático:** em placas de vídeo integradas mais simples (Intel, AMD Radeon Graphics/Vega) ou sem placa
+  de vídeo, o `comum/desempenho.js` põe `<html data-desempenho="leve">`. Aí o brilho que corre nos títulos anda em
+  12 passos por segundo, os elementos entram sem desfoque, o reflexo do piso do topo fica menor e mais espaçado e o
+  3D começa em resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o ritmo nem na menor resolução.
+- **Menos trabalho por quadro:** a cor das faixas e a cor das etapas do topo só são atualizadas quando mudam de
+  verdade; o tom colorido do topo é desenhado dentro da cena 3D (antes era uma camada do CSS com `mix-blend-mode`,
+  que obrigava o navegador a misturar a tela inteira a cada quadro); o ponto da linha dos passos anda com
+  `translate`; a montanha calcula o relevo uma vez só e depois apenas mistura; a rolagem mede tudo primeiro e só
+  depois altera o CSS.
+- **Celular em pé, no estilo da Apple:** o carro fica em cima, o texto embaixo dele e os valores do painel viram
+  cartões que deslizam para o lado (nada fica por cima do carro). O fundo da cena é desenhado em pé e o texto do topo
+  não usa filtros (no Safari do iPhone, filtros deixavam o texto borrado). Celular deitado: texto à esquerda e carro
+  à direita, sem o painel.
 - **Modelos 3D comprimidos** (meshopt + texturas WebP sem perda), com o visual conferido imagem por imagem:
 
   | Modelo | Antes | Depois |

@@ -1,8 +1,9 @@
 /* Iceberg 3D da seção "O problema" (public/static/models/ice.glb).
    Ele gira junto com a rolagem; as faixas de cor batem com as camadas de texto ao lado (secoes.js). */
 import * as THREE from 'three'; // biblioteca 3D. Ex.: new THREE.OrthographicCamera(-1, 1, 1, -1)
+import { criarRitmo, quadroDaVez, resolucoesDoAparelho } from '../comum/desempenho.js';
 import { carregarModelo } from '../comum/modelo-3d.js';
-import { densidadeDaTela, movimentoReduzido, observarVisibilidade } from '../comum/utilidades.js';
+import { movimentoReduzido, observarVisibilidade } from '../comum/utilidades.js';
 
 /** Material pintado pela altura: acima da linha d'água (parcela e preço, y > 0,438) e três faixas abaixo
     (encargos, tarifas embutidas, serviços); uma linha escura marca cada divisa. */
@@ -64,21 +65,25 @@ function ajustarTamanho(pecas) {
   pecas.renderizador.setSize(largura, altura, false);
 }
 
-/** Giro = posição da rolagem (sobe e desce junto) + uma deriva lenta para não ficar parado. */
+/** Giro = posição da rolagem (sobe e desce junto) + uma deriva lenta para não ficar parado.
+    Com a página parada, desenha no máximo 30 quadros por segundo (comum/desempenho.js). */
 function desenharQuadro(estado, agora) {
-  const segundos = Math.max(0, Math.min(0.05, (agora - estado.ultimoQuadro) / 1000));
   const caixa = estado.quadro.getBoundingClientRect();
   const passagem = Math.max(0, Math.min(1, (innerHeight - caixa.top) / (innerHeight + caixa.height))); // 0 entrando, 1 saindo
   const anguloAlvo = 0.6 - passagem * Math.PI * 1.6;
+  const alcancando = estado.anguloAtual !== null && Math.abs(anguloAlvo - estado.anguloAtual) > 0.002;
 
-  estado.ultimoQuadro = agora;
-  estado.anguloAtual =
-    estado.anguloAtual === null
-      ? anguloAlvo
-      : estado.anguloAtual + (anguloAlvo - estado.anguloAtual) * (1 - Math.exp(-segundos * 6));
-  if (!movimentoReduzido()) estado.deriva -= segundos * 0.05;
-  estado.grupo.rotation.y = estado.anguloAtual + estado.deriva;
-  estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
+  if (quadroDaVez(estado.ritmo, agora, alcancando)) {
+    const segundos = Math.max(0, Math.min(0.05, (agora - estado.ultimoQuadro) / 1000));
+    estado.ultimoQuadro = agora;
+    estado.anguloAtual =
+      estado.anguloAtual === null
+        ? anguloAlvo
+        : estado.anguloAtual + (anguloAlvo - estado.anguloAtual) * (1 - Math.exp(-segundos * 6));
+    if (!movimentoReduzido()) estado.deriva -= segundos * 0.05;
+    estado.grupo.rotation.y = estado.anguloAtual + estado.deriva;
+    estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
+  }
 }
 
 /** Monta a cena do iceberg e liga a animação (só desenha enquanto o quadro está na tela). */
@@ -93,10 +98,18 @@ export function iniciarIceberg() {
   const grupo = new THREE.Group();
   const material = criarMaterialEmFaixas();
   const pecas = { canvas, renderizador, cena, camera };
-  const estado = { quadro, pecas, grupo, ultimoQuadro: performance.now(), anguloAtual: null, deriva: 0 };
+  const estado = {
+    quadro,
+    pecas,
+    grupo,
+    ritmo: criarRitmo(null), // resolução fixa; só limita os quadros com a página parada
+    ultimoQuadro: performance.now(),
+    anguloAtual: null,
+    deriva: 0,
+  };
 
   renderizador.setClearColor(0x000000, 0);
-  renderizador.setPixelRatio(densidadeDaTela(1.5));
+  renderizador.setPixelRatio(resolucoesDoAparelho().inicial);
   renderizador.toneMapping = THREE.ACESFilmicToneMapping;
   camera.position.set(0, 0, 6);
   cena.add(new THREE.HemisphereLight(0xcfe3ff, 0x1a2440, 1.2));

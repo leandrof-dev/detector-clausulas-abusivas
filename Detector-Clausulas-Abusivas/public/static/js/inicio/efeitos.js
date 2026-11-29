@@ -2,7 +2,8 @@
    1. elementos aparecem ao rolar;
    2. títulos das faixas entram palavra por palavra;
    3. parallax, cor de destaque que acompanha a faixa no meio da tela e barra de progresso no topo;
-   4. animações de faixas fora da tela ficam pausadas (o processador descansa). */
+   4. animações de faixas fora da tela ficam pausadas (o processador descansa);
+   5. o ponto que desce pela linha dos passos recebe a altura da linha (--percurso). */
 import { limitar, movimentoReduzido, observarVisibilidade } from '../comum/utilidades.js';
 
 /* ---------- 1. aparecer ao rolar: quem tem .revelar ganha .revelado ao entrar na tela (o CSS faz a animação) ---------- */
@@ -195,6 +196,19 @@ function pausarAnimacoesForaDaTela(faixas) {
   });
 }
 
+/* ---------- 5. linha dos passos: --percurso = quanto o ponto desce (o CSS anima com translate, que é leve) ---------- */
+function medirLinhasDosPassos() {
+  const observador = new ResizeObserver((entradas) => {
+    entradas.forEach((entrada) => {
+      const passos = entrada.target;
+      const letra = parseFloat(getComputedStyle(passos).fontSize) || 16;
+      // o ponto sai a 1,2em do topo e chega a 1,2em da base (como a linha desenhada no ::before)
+      passos.style.setProperty('--percurso', Math.max(0, passos.clientHeight - 2.4 * letra).toFixed(1) + 'px');
+    });
+  });
+  document.querySelectorAll('.passos').forEach((passos) => observador.observe(passos));
+}
+
 /** Liga todos os efeitos gerais da página inicial. */
 export function iniciarEfeitos() {
   const faixas = [...document.querySelectorAll('.faixa')];
@@ -204,4 +218,5 @@ export function iniciarEfeitos() {
   criarFundosDasFaixas(faixas);
   acompanharRolagem(faixas);
   pausarAnimacoesForaDaTela(faixas);
+  medirLinhasDosPassos();
 }

@@ -5,6 +5,7 @@ import * as THREE from 'three'; // biblioteca 3D. Ex.: THREE.MathUtils.lerp(0, 1
 import { conteudoDoTopo } from './conteudo.js';
 import { criarCenaDoTopo, mudarResolucao } from './topo-cena.js';
 import { corDaEtapa, luminancia, misturarOklab, paletaDoTopo } from './topo-cores.js';
+import { criarRitmo, quadroDaVez } from '../comum/desempenho.js';
 import {
   formatarDecimal,
   formatarReais,
@@ -13,6 +14,13 @@ import {
   seguir,
   suavizar,
 } from '../comum/utilidades.js';
+
+/** Muda uma propriedade de estilo só se o valor for outro (mudar à toa faz o navegador redesenhar o topo). */
+function mudarEstilo(elemento, nome, valor) {
+  if (elemento.style.getPropertyValue(nome) !== valor) {
+    elemento.style.setProperty(nome, valor);
+  }
+}
 
 /* ---------- textos por etapa: seguem a rolagem real, nos dois sentidos ---------- */
 
@@ -28,21 +36,30 @@ function criarFrases(caixa, frases) {
   return elementos;
 }
 
-/** A frase antiga sai para um lado e a nova entra do outro (direcao: 1 descendo, -1 subindo). */
+/** Mede a frase mais alta da caixa e guarda em --altura-frases (o CSS do celular em pé usa esse valor para a caixa
+    ter a altura certa, sem sobrar espaço). Mede de novo quando a largura muda e quando a fonte termina de carregar. */
+function medirFrases(caixa, frases) {
+  const medir = () => {
+    const maior = Math.max(...frases.map((frase) => frase.offsetHeight));
+    if (maior > 0) caixa.style.setProperty('--altura-frases', maior + 'px');
+  };
+  new ResizeObserver(medir).observe(caixa);
+  if (document.fonts) document.fonts.ready.then(medir);
+}
+
+/** A frase antiga sai para um lado e a nova entra do outro, esmaecendo (direcao: 1 descendo, -1 subindo).
+    Sem desfoque: no Safari do iPhone o desfoque deixava o texto borrado mesmo depois da troca. */
 function trocarFrase(frases, de, para, direcao) {
   const saindo = frases[de];
   const entrando = frases[para];
   entrando.style.transition = 'none'; // posiciona a nova frase sem animar…
   entrando.style.opacity = 0;
-  entrando.style.filter = 'blur(10px)';
   entrando.style.transform = 'translateY(' + 22 * direcao + 'px)';
   void entrando.offsetWidth; // …força o navegador a aplicar…
   entrando.style.transition = ''; // …e então anima até a posição final
   entrando.style.opacity = 1;
-  entrando.style.filter = 'none';
   entrando.style.transform = 'none';
   saindo.style.opacity = 0;
-  saindo.style.filter = 'blur(10px)';
   saindo.style.transform = 'translateY(' + -22 * direcao + 'px)';
 }
 
@@ -163,11 +180,28 @@ function girarCarro(estado, segundos, parado) {
   estado.pecas.carro.rotation.y = estado.angulo;
 }
 
-/** Câmera: distância que enquadra o carro na largura da tela; aproxima um pouco no fim. */
+/** Câmera: distância que enquadra o carro; aproxima um pouco no fim.
+    Computador e celular deitado: o carro ocupa cerca de 46% da largura da tela.
+    Celular em pé: cerca de 86% da largura, cabendo (com o reflexo) no espaço reservado para ele; a câmera
+    sobe junto com a distância para olhar o carro do mesmo ângulo que no computador. */
 function posicionarCamera(estado) {
-  const camera = estado.pecas.camera;
-  const distancia = limitar(4.3 / (0.46 * 2 * Math.tan(0.2618) * camera.aspect), 7, 14);
-  camera.position.set(0, 1.7 - 0.15 * estado.progresso, distancia * (1 - 0.05 * estado.progresso));
+  const { camera, arranjo, alturaDaTela, alturaDoLugar } = estado.pecas;
+  const progresso = estado.progresso;
+  const vistaPorUnidade = 2 * Math.tan(0.2618); // altura vista a 1 de distância (campo de visão de 30°)
+
+  if (arranjo === 'empilhado') {
+    const pelaLargura = 4.6 / (0.86 * vistaPorUnidade * camera.aspect);
+    const pelaAltura = (2.3 * alturaDaTela) / (alturaDoLugar * vistaPorUnidade);
+    const distancia = limitar(Math.max(pelaLargura, pelaAltura), 7, 30);
+    camera.position.set(
+      0,
+      0.8 + 0.9 * (distancia / 10.9) * (1 - 0.167 * progresso),
+      distancia * (1 - 0.05 * progresso),
+    );
+  } else {
+    const distancia = limitar(4.3 / (0.46 * vistaPorUnidade * camera.aspect), 7, 14);
+    camera.position.set(0, 1.7 - 0.15 * progresso, distancia * (1 - 0.05 * progresso));
+  }
   camera.lookAt(0, 0.8, 0);
 }
 
@@ -198,39 +232,50 @@ function atualizarCoresEPainel(estado) {
     .lerp(corDaLuz.clone().multiplyScalar(0.2 / Math.max(0.08, luminancia(corDaLuz))), forca * 0.4);
   pecas.brilho.material.opacity = 0.3 + 0.25 * atividade;
 
-  /* interface: cor de destaque (--cor-etapa), brilho perolado do carro e tom do ambiente (--ambiente) */
+  /* interface: brilho perolado do carro, tom do ambiente (desenhado no 3D) e cor de destaque (--cor-etapa).
+     A cor do CSS anda em 48 degraus ao longo do topo: a diferença não se vê, mas o navegador só redesenha
+     textos e painel quando a cor muda de verdade (e não a cada quadro da rolagem). */
   const corDaInterface = corDaEtapa(paleta.interface, progresso);
+  const corDoCss = corDaEtapa(paleta.interface, Math.round(progresso * 48) / 48);
+  const tom = pecas.tom.material.uniforms;
   pecas.perolado.cor.value
     .copy(paleta.neutra)
     .lerp(corDaInterface.clone().multiplyScalar(0.3 / Math.max(0.12, luminancia(corDaInterface))), forca * 0.5);
   pecas.perolado.forca.value = 0.1 + 0.1 * atividade;
-  estado.pagina.topo.style.setProperty('--ambiente', (0.75 * atividade).toFixed(3));
-  estado.pagina.topo.style.setProperty('--cor-etapa', '#' + corDaInterface.getHexString());
+  tom.uCor.value.copy(corDaInterface).convertLinearToSRGB();
+  tom.uForca.value = 0.75 * atividade;
+  pecas.tom.visible = atividade > 0.002;
+  mudarEstilo(estado.pagina.topo, '--cor-etapa', '#' + corDoCss.getHexString());
 
-  /* painel */
+  /* painel: cada valor só é reescrito quando o texto muda */
   estado.linhasDoPainel.forEach((linha) => {
-    linha.valor.textContent = linha.formatar(linha.antes + (linha.depois - linha.antes) * avanco);
+    const texto = linha.formatar(linha.antes + (linha.depois - linha.antes) * avanco);
+    if (linha.valor.textContent !== texto) linha.valor.textContent = texto;
   });
-  estado.pagina.barraDoPainel.style.width = 32 + 62 * avanco + '%';
-  estado.pagina.iconeAlerta.style.opacity = 1 - suavizar(0.7, 0.95, progresso);
-  estado.pagina.iconeConferido.style.opacity = suavizar(0.7, 0.95, progresso);
+  mudarEstilo(estado.pagina.barraDoPainel, 'width', Math.round((32 + 62 * avanco) * 2) / 2 + '%');
+  mudarEstilo(estado.pagina.iconeAlerta, 'opacity', String(+(1 - suavizar(0.7, 0.95, progresso)).toFixed(2)));
+  mudarEstilo(estado.pagina.iconeConferido, 'opacity', String(+suavizar(0.7, 0.95, progresso).toFixed(2)));
   atualizarLegenda(estado);
-  estado.pagina.topo.style.setProperty('--largura-linha', 6 + 8 * progresso + 'vw'); // linha embaixo do título
+  mudarEstilo(estado.pagina.topo, '--largura-linha', 6 + Math.round(progresso * 32) / 4 + 'vw'); // linha embaixo do título
 }
 
-/** Fim do topo: texto e painel somem com desfoque enquanto a página seguinte sobe. */
+/** Fim do topo: texto e painel esmaecem enquanto a página seguinte sobe (sem desfoque, que pesava e borrava). */
 function atualizarSaida(estado, alturaRolavel) {
   const saida = limitar((scrollY - (alturaRolavel - innerHeight * 0.5)) / (innerHeight * 0.42));
   const saidaSuave = saida * saida * (3 - 2 * saida);
   if (saidaSuave !== estado.ultimaSaida) {
     const texto = estado.pagina.texto;
     const painel = estado.pagina.painel;
+    // só durante a saída texto e painel viram camadas próprias: esmaecer e deslocar fica leve, e fora dela
+    // o texto volta a ser desenhado junto com o topo (nítido também no Safari)
+    const saindo = saidaSuave > 0 && saidaSuave < 1;
     estado.ultimaSaida = saidaSuave;
+    texto.style.willChange = saindo ? 'opacity, translate' : '';
+    painel.style.willChange = saindo ? 'opacity, scale' : '';
     texto.style.opacity = 1 - saidaSuave;
-    texto.style.filter = saidaSuave ? 'blur(' + (saidaSuave * 10).toFixed(1) + 'px)' : '';
     texto.style.translate = '0 ' + (-saidaSuave * 46).toFixed(1) + 'px';
-    painel.style.opacity = 1 - saidaSuave * 0.9;
-    painel.style.filter = saidaSuave ? 'blur(' + (saidaSuave * 8).toFixed(1) + 'px)' : '';
+    painel.style.opacity = 1 - saidaSuave; // some de vez (sem desfoque, um resto do painel ficaria aparecendo)
+    painel.style.scale = saidaSuave ? String(1 - saidaSuave * 0.04) : '';
     estado.pecas.canvas.style.opacity = 1 - saidaSuave * 0.15;
   }
 }
@@ -244,52 +289,37 @@ function atualizarSeta(estado) {
   }
 }
 
-/** Resolução adaptativa: se a média de 30 quadros passar de 25 ms, reduz a resolução (até 0,6; nunca sobe de novo). */
-function ajustarResolucaoSeLento(estado, agora, intervalo) {
-  if (agora - estado.inicio > 3000 && intervalo > 0 && intervalo < 0.25) {
-    estado.somaDosIntervalos += intervalo;
-    estado.quadrosMedidos += 1;
-    if (estado.quadrosMedidos >= 30) {
-      const media = estado.somaDosIntervalos / estado.quadrosMedidos;
-      estado.somaDosIntervalos = 0;
-      estado.quadrosMedidos = 0;
-      if (media > 0.025 && estado.pecas.resolucao > 0.6) {
-        mudarResolucao(estado.pecas, Math.max(0.6, estado.pecas.resolucao - 0.2));
-      }
-    }
-  }
-}
-
-/** Um quadro da animação do topo. */
+/** Um pedido de quadro do navegador. Com a página parada, desenha no máximo 30 quadros por segundo;
+    rolando (ou com o carro ainda alcançando a rolagem), desenha todos (comum/desempenho.js). */
 function desenharQuadro(estado, agora) {
-  const intervalo = (agora - estado.ultimoQuadro) / 1000;
-  const segundos = limitar(intervalo, 0, 0.05); // tempo desde o último quadro (no máximo 0,05 s)
   const alturaRolavel = Math.max(1, estado.pagina.trilho.offsetHeight - innerHeight);
   const alvo = limitar(scrollY / alturaRolavel);
 
-  estado.ultimoQuadro = agora;
-  /* o progresso segue a rolagem nos dois sentidos, suavizado (sem saltos): descer avança, subir retrocede */
-  estado.progresso = seguir(estado.progresso, alvo, segundos, 7);
-  if (Math.abs(alvo - estado.progresso) < 1e-4) estado.progresso = alvo;
-  estado.chegouAoFim = estado.progresso > 0.985;
-  const parado = alvo < 0.004 && estado.progresso < 0.01;
-  estado.atividade = seguir(estado.atividade, parado ? 0 : 1, segundos, 2.4);
+  if (quadroDaVez(estado.ritmo, agora, Math.abs(alvo - estado.progresso) > 0.0005)) {
+    const segundos = limitar((agora - estado.ultimoQuadro) / 1000, 0, 0.05); // tempo desde o último quadro
+    estado.ultimoQuadro = agora;
+    /* o progresso segue a rolagem nos dois sentidos, suavizado (sem saltos): descer avança, subir retrocede */
+    estado.progresso = seguir(estado.progresso, alvo, segundos, 7);
+    if (Math.abs(alvo - estado.progresso) < 1e-4) estado.progresso = alvo;
+    estado.chegouAoFim = estado.progresso > 0.985;
+    const parado = alvo < 0.004 && estado.progresso < 0.01;
+    estado.atividade = seguir(estado.atividade, parado ? 0 : 1, segundos, 2.4);
 
-  girarCarro(estado, segundos, parado);
-  posicionarCamera(estado);
-  escolherEtapa(estado);
-  if (
-    Math.abs(estado.progresso - estado.ultimoProgresso) > 1e-4 ||
-    Math.abs(estado.atividade - estado.ultimaAtividade) > 1e-4
-  ) {
-    estado.ultimoProgresso = estado.progresso;
-    estado.ultimaAtividade = estado.atividade;
-    atualizarCoresEPainel(estado);
+    girarCarro(estado, segundos, parado);
+    posicionarCamera(estado);
+    escolherEtapa(estado);
+    if (
+      Math.abs(estado.progresso - estado.ultimoProgresso) > 1e-4 ||
+      Math.abs(estado.atividade - estado.ultimaAtividade) > 1e-4
+    ) {
+      estado.ultimoProgresso = estado.progresso;
+      estado.ultimaAtividade = estado.atividade;
+      atualizarCoresEPainel(estado);
+    }
+    atualizarSaida(estado, alturaRolavel);
+    atualizarSeta(estado);
+    estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
   }
-  atualizarSaida(estado, alturaRolavel);
-  atualizarSeta(estado);
-  estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
-  ajustarResolucaoSeLento(estado, agora, intervalo);
 }
 
 /** Elementos da página usados pelo topo. */
@@ -313,13 +343,16 @@ function elementosDoTopo() {
 export function iniciarTopo() {
   const conteudo = conteudoDoTopo();
   const agora = performance.now();
+  // ritmo dos quadros e resolução que se adapta ao aparelho (a função abaixo só é chamada depois, com o estado pronto)
+  const ritmo = criarRitmo((valor) => mudarResolucao(estado.pecas, valor));
   const estado = {
     conteudo,
+    ritmo,
     pagina: elementosDoTopo(),
     titulos: criarFrases(document.getElementById('titulo-topo'), conteudo.titulos),
     subtitulos: criarFrases(document.getElementById('subtitulo-topo'), conteudo.subtitulos),
     linhasDoPainel: criarLinhasDoPainel(conteudo.painel),
-    pecas: criarCenaDoTopo(),
+    pecas: criarCenaDoTopo(ritmo.resolucao),
     paleta: paletaDoTopo(),
     etapaAtual: 0,
     progresso: 0, // 0 a 1, segue a rolagem com suavidade
@@ -333,15 +366,11 @@ export function iniciarTopo() {
     chegouAoFim: false,
     legendaAtual: -1,
     ultimoQuadro: agora,
-    inicio: agora,
     // últimos valores aplicados (só mexe na página quando algo mudou)
     ultimoProgresso: -1,
     ultimaAtividade: -1,
     ultimaSaida: -1,
     ultimaSeta: -1,
-    // medição do ritmo de quadros (resolução adaptativa)
-    somaDosIntervalos: 0,
-    quadrosMedidos: 0,
   };
 
   try {
@@ -350,6 +379,8 @@ export function iniciarTopo() {
     // navegador antigo sem essa opção: segue normalmente
   }
   scrollTo(0, 0);
+  medirFrases(document.getElementById('titulo-topo'), estado.titulos);
+  medirFrases(document.getElementById('subtitulo-topo'), estado.subtitulos);
   estado.pecas.renderizador.setAnimationLoop((tempo) => desenharQuadro(estado, tempo));
   // fora da tela, o topo para de desenhar (e volta de onde parou quando reaparece)
   observarVisibilidade(estado.pagina.topo, (visivel) => {

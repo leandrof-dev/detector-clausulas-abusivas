@@ -55,12 +55,6 @@ export function telaComMouse() {
   return comMouse;
 }
 
-/** Densidade de pixels da tela, no máximo `limite` (telas muito densas pesam demais no 3D). Ex.: 2 → 1,5 */
-export function densidadeDaTela(limite) {
-  const densidade = Math.min(window.devicePixelRatio || 1, limite);
-  return densidade;
-}
-
 /** Chama `aoMudar(visivel)` sempre que o elemento entra ou sai da tela. Devolve o observador. */
 export function observarVisibilidade(elemento, aoMudar, opcoes = {}) {
   const observador = new IntersectionObserver((entradas) => {
