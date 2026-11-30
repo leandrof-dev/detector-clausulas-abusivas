@@ -21,7 +21,6 @@
     <!-- TOPO: #trilho-topo é alto (430vh) para dar rolagem à animação; #topo fica preso na tela enquanto isso (inicio/topo.js) -->
     <div id="trilho-topo">
       <section id="topo">
-        <canvas id="tela-topo" aria-hidden="true"></canvas>
         <nav>
           <a href="/" class="ativo">Início</a>
           <a href="/enviar_pdf">Envie seu PDF</a>
@@ -29,8 +28,13 @@
           <a href="/sobre">Sobre nós</a>
           <a href="/contato">Contato</a>
         </nav>
-        <!-- espaço do carro no celular em pé (o carro fica em cima e o texto embaixo, sem nada por cima dele) -->
-        <div class="lugar-do-carro" aria-hidden="true"></div>
+        <!-- carro: três vídeos gravados da cena 3D (inicio/topo-video.js): giro parado no começo, rolagem e giro no
+             fim. No computador ocupam o topo inteiro; no celular em pé, o espaço acima do texto -->
+        <div class="lugar-do-carro" aria-hidden="true">
+          <video data-sequencia="vitrine" muted playsinline loop preload="none"></video>
+          <video data-sequencia="rolagem" muted playsinline preload="none"></video>
+          <video data-sequencia="fim" muted playsinline loop preload="none"></video>
+        </div>
         <div class="texto-topo">
           <div class="etapa" id="etapa">
             <i></i>

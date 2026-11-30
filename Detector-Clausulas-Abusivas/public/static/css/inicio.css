@@ -22,7 +22,7 @@
 
    Variáveis (custom properties) usadas aqui
      --cor-etapa, --largura-linha                topo da página (inicio/topo.js)
-     --arranjo                                   arranjo do topo, lido pelo inicio/topo-cena.js:
+     --arranjo                                   arranjo do topo, lido pelo inicio/topo-video.js:
                                                  computador, empilhado (celular em pé) ou deitado (celular deitado)
      --percurso                                  distância que o ponto percorre na linha dos passos (inicio/efeitos.js)
      --altura-frases                             altura da frase mais alta do título/subtítulo do topo (inicio/topo.js)
@@ -76,7 +76,6 @@
   height: 430vh;
   position: relative;
 }
-/* o tom colorido do ambiente (luz na cor da etapa) é desenhado dentro da cena 3D (inicio/topo-cena.js) */
 #topo {
   --arranjo: computador;
   position: sticky;
@@ -86,17 +85,25 @@
   overflow: hidden;
   background: #04070d;
 }
-/* canvas da cena 3D */
-#tela-topo {
+/* carro: três vídeos gravados da cena 3D, um sobre o outro; só o da vez aparece (.visivel, inicio/topo-video.js).
+   No computador ocupam o topo inteiro (o vídeo já traz o fundo, as luzes e o reflexo). Enquanto carregam,
+   aparece a primeira imagem do vídeo, que é a mesma posição em que ele começa. */
+.lugar-do-carro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url("/static/videos/topo/computador-inicio.webp") center / cover no-repeat;
+}
+.lugar-do-carro video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 1;
+  object-fit: cover;
+  opacity: 0;
 }
-/* espaço do carro: só existe no celular em pé (seção 14) */
-.lugar-do-carro {
-  display: none;
+.lugar-do-carro video.visivel {
+  opacity: 1;
 }
 /* bloco de texto à esquerda (sem filtro: no Safari do iPhone um filtro aqui deixava o texto borrado) */
 .texto-topo {
@@ -1691,8 +1698,8 @@
 /* ---------- 14. Telas menores, modo leve e preferências do sistema ---------- */
 /* celular e tablet em pé (até 900px de largura), no estilo da Apple: o carro em cima, o texto embaixo dele e os
    valores do painel em cartõezinhos que deslizam para o lado. Nada fica por cima do carro.
-   O #topo vira uma coluna: menu · espaço do carro (.lugar-do-carro, fica com o que sobrar) · texto · cartões;
-   a cena 3D (inicio/topo-cena.js) centraliza o carro nesse espaço */
+   O #topo vira uma coluna: menu · espaço do carro (.lugar-do-carro, fica com o que sobrar) · texto · cartões.
+   O vídeo do celular cabe inteiro nesse espaço, com o carro no centro, e as bordas dele somem no fundo escuro */
 @media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 521px) {
   #topo {
     --arranjo: empilhado;
@@ -1701,9 +1708,15 @@
     padding: 64px 0 max(16px, env(safe-area-inset-bottom));
   }
   .lugar-do-carro {
-    display: block;
+    position: relative;
+    inset: auto;
     flex: 1 1 auto;
     min-height: 110px;
+    background-image: url("/static/videos/topo/celular-inicio.webp");
+    background-size: contain;
+  }
+  .lugar-do-carro video {
+    object-fit: contain;
   }
   .texto-topo {
     position: relative;
@@ -1843,6 +1856,17 @@
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 960px) {
   #topo {
     --arranjo: deitado;
+  }
+  /* o carro fica na metade da direita (vídeo do celular, que cabe inteiro nesse espaço) */
+  .lugar-do-carro {
+    left: auto;
+    top: 64px;
+    width: 52vw;
+    background-image: url("/static/videos/topo/celular-inicio.webp");
+    background-size: contain;
+  }
+  .lugar-do-carro video {
+    object-fit: contain;
   }
   .texto-topo {
     left: 5vw;

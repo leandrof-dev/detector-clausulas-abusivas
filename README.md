@@ -101,15 +101,17 @@ detector-clausulas-abusivas/
         │   │   ├── efeitos.js      aparecer ao rolar, títulos palavra por palavra, parallax, barra de progresso
         │   │   ├── secoes.js       interações de cada faixa (iceberg, caso real, quiz, comparador...)
         │   │   ├── conteudo.js     textos e números que o JavaScript coloca na página
-        │   │   ├── topo.js         topo da página (etapas, painel e animação do carro)
-        │   │   ├── topo-cena.js    cena 3D do topo (piso espelhado, luzes, tom do ambiente, carro)
+        │   │   ├── topo.js         topo da página (etapas, painel e carro)
+        │   │   ├── topo-video.js   carro do topo em vídeo (giro parado, rolagem e giro no fim)
         │   │   ├── topo-cores.js   cores das 3 etapas do topo
         │   │   ├── iceberg.js      iceberg 3D da faixa "O problema"
         │   │   ├── montanha.js     montanha 3D da faixa "Nota de confiabilidade"
         │   │   └── carro-comparacao.js  carro 3D da faixa "Antes × depois" (com tela cheia)
         │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, envia e monta o resultado
         │   └── paginas.js          FAQ, Sobre e Contato: liga os cartões 3D
-        ├── models/                 modelos 3D: car.glb (topo), audi_rs5.glb (antes × depois), ice.glb (iceberg)
+        ├── videos/topo/            vídeos do carro do topo (computador e celular) e a primeira imagem de cada
+        ├── models/                 modelos 3D: audi_rs5.glb (antes × depois), ice.glb (iceberg) e car.glb (o carro
+        │                           dos vídeos do topo; o site não baixa este arquivo)
         └── vendor/three/           biblioteca Three.js r160 (cópia local, sem depender de CDN externa)
 ```
 
@@ -257,42 +259,56 @@ Só os nomes aparecem aqui. Os valores ficam no seu `.env` (computador) ou no pa
 
 ## 12. Desempenho
 
-A página inicial tem quatro cenas 3D. Para rodar bem em notebooks:
+A página inicial tem um topo em vídeo e três cenas 3D. Para rodar bem em notebooks:
 
+- **Topo em vídeo:** o carro do topo são três vídeos gravados da própria cena 3D, quadro a quadro (mesmo carro,
+  mesmas luzes, cores e reflexo): a **vitrine** (uma volta, girando com a página parada no começo), a **rolagem**
+  (amarrada à rolagem: descer avança, subir volta, parar pausa) e o **fim** (uma volta, girando depois da etapa
+  verde). Ao começar a rolar, o carro sai do giro e vira pelo caminho mais curto até a posição em que a rolagem
+  começa, como fazia a cena 3D (`inicio/topo-video.js`). Tocar vídeo é trabalho do decodificador da placa de vídeo,
+  bem mais leve que desenhar a cena: com a página parada, o topo não desenha nada. Há uma versão para computador
+  (1920×1080) e outra para celular (960×576, com o carro no centro e as bordas sumindo no fundo):
+  computador 12 MB (vitrine 3,8 · rolagem 4,3 · fim 3,9) e celular 4,9 MB (1,6 · 1,7 · 1,6). A vitrine carrega
+  primeiro; os outros dois, em segundo plano. Enquanto carregam, aparece a primeira imagem do vídeo. O Safari do
+  iPhone só prepara um vídeo depois de um `play()`, então o tocador dá play e pausa na mesma hora; no modo de
+  economia de energia isso só é permitido durante um toque na tela, e os vídeos carregam no primeiro toque.
 - **Cenas montadas sob demanda:** iceberg, montanha e carro do "Antes × depois" só são criados quando a pessoa chega
   perto deles (`inicio/principal.js`).
 - **Nada é desenhado fora da tela:** cada cena para quando sai da tela, e as animações de CSS das faixas que não
   aparecem ficam pausadas (classe `.fora-da-tela`).
-- **30 quadros por segundo com a página parada:** sem rolagem, as quatro cenas 3D desenham metade dos quadros (o
-  carro continua girando suave e o notebook esquenta bem menos); rolando a página, voltam ao ritmo cheio da tela
+- **30 quadros por segundo com a página parada:** sem rolagem, as três cenas 3D desenham metade dos quadros (o
+  movimento continua suave e o notebook esquenta bem menos); rolando a página, voltam ao ritmo cheio da tela
   (`comum/desempenho.js`).
 - **Resolução que se adapta:** só diminui se a lentidão durar alguns segundos e volta a subir quando o aparelho folga.
   No celular e no tablet vai até 2 pixels por ponto (nítido em telas densas, como a do iPhone) e nunca fica abaixo
   de 1; no computador, até 1,5.
 - **Modo leve automático:** em placas de vídeo integradas mais simples (Intel, AMD Radeon Graphics/Vega) ou sem placa
   de vídeo, o `comum/desempenho.js` põe `<html data-desempenho="leve">`. Aí o brilho que corre nos títulos anda em
-  12 passos por segundo, os elementos entram sem desfoque, o reflexo do piso do topo fica menor e mais espaçado e o
-  3D começa em resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o ritmo nem na menor resolução.
+  12 passos por segundo, os elementos entram sem desfoque e as cenas 3D começam em resolução 1,25. O modo leve
+  também liga sozinho se o 3D não aguentar o ritmo nem na menor resolução.
 - **Menos trabalho por quadro:** a cor das faixas e a cor das etapas do topo só são atualizadas quando mudam de
-  verdade; o tom colorido do topo é desenhado dentro da cena 3D (antes era uma camada do CSS com `mix-blend-mode`,
-  que obrigava o navegador a misturar a tela inteira a cada quadro); o ponto da linha dos passos anda com
+  verdade; o tom colorido do topo já vem gravado no vídeo (antes era uma camada do CSS com `mix-blend-mode`, que
+  obrigava o navegador a misturar a tela inteira a cada quadro); o ponto da linha dos passos anda com
   `translate`; a montanha calcula o relevo uma vez só e depois apenas mistura; a rolagem mede tudo primeiro e só
   depois altera o CSS.
 - **Celular em pé, no estilo da Apple:** o carro fica em cima, o texto embaixo dele e os valores do painel viram
-  cartões que deslizam para o lado (nada fica por cima do carro). O fundo da cena é desenhado em pé e o texto do topo
-  não usa filtros (no Safari do iPhone, filtros deixavam o texto borrado). Celular deitado: texto à esquerda e carro
-  à direita, sem o painel.
+  cartões que deslizam para o lado (nada fica por cima do carro). O texto do topo não usa filtros (no Safari do
+  iPhone, filtros deixavam o texto borrado). Celular deitado: texto à esquerda e carro à direita, sem o painel.
 - **Modelos 3D comprimidos** (meshopt + texturas WebP sem perda), com o visual conferido imagem por imagem:
 
   | Modelo | Antes | Depois |
   | --- | --- | --- |
   | `audi_rs5.glb` (Antes × depois) | 13,3 MB · 757 chamadas de desenho por quadro | 4,1 MB · 32 chamadas |
-  | `car.glb` (topo) | 7,5 MB · 79 chamadas de desenho por quadro | 4,3 MB · 46 chamadas |
+  | `car.glb` (carro dos vídeos do topo) | 7,5 MB · 79 chamadas de desenho por quadro | 4,3 MB · 46 chamadas |
   | `ice.glb` (iceberg) | 0,9 MB | sem mudança |
 
   Os modelos foram otimizados com [glTF-Transform](https://gltf-transform.dev/) (Node.js, fora do projeto). O
   navegador abre o formato comprimido com o `meshopt_decoder` que acompanha o Three.js
   (`vendor/three/addons/libs/`). Os arquivos originais continuam no histórico do Git.
+- **Como os vídeos do topo foram feitos:** uma ferramenta fora do projeto (Node.js + Playwright) abriu a cena 3D do
+  topo (a mesma que o site usava até a troca pelo vídeo, que continua no histórico do Git) e salvou cada quadro: 360
+  da vitrine (uma volta), 360 da rolagem e 360 do fim. Os quadros viraram vídeo H.264 com o ffmpeg, que toda placa de
+  vídeo decodifica. Para mudar o carro, as cores ou o enquadramento, é preciso gravar e codificar de novo.
 
 ## 13. Padrões de organização do código
 
