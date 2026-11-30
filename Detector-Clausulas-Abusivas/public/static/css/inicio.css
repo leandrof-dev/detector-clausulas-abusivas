@@ -105,6 +105,21 @@
 .lugar-do-carro video.visivel {
   opacity: 1;
 }
+/* foto do carro por cima dos vídeos nos saltos grandes da rolagem: aparece na hora e some aos poucos, revelando o
+   vídeo já no lugar certo (inicio/topo-video.js) */
+.foto-do-carro {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+.foto-do-carro.na-frente {
+  opacity: 1;
+  transition: none;
+}
 /* bloco de texto à esquerda (sem filtro: no Safari do iPhone um filtro aqui deixava o texto borrado) */
 .texto-topo {
   position: absolute;

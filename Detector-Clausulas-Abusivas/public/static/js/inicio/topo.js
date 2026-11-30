@@ -202,7 +202,7 @@ function desenharQuadro(estado, agora) {
   atualizarSaida(estado, alturaRolavel);
   atualizarSeta(estado);
   const carroEmMovimento = atualizarTocador(estado.tocador, {
-    progresso: estado.progresso,
+    alvo,
     parado: alvo < 0.004 && estado.progresso < 0.01,
     noFim: estado.chegouAoFim,
     segundos,

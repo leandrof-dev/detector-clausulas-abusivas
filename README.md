@@ -262,16 +262,26 @@ Só os nomes aparecem aqui. Os valores ficam no seu `.env` (computador) ou no pa
 A página inicial tem um topo em vídeo e três cenas 3D. Para rodar bem em notebooks:
 
 - **Topo em vídeo:** o carro do topo são três vídeos gravados da própria cena 3D, quadro a quadro (mesmo carro,
-  mesmas luzes, cores e reflexo): a **vitrine** (uma volta, girando com a página parada no começo), a **rolagem**
-  (amarrada à rolagem: descer avança, subir volta, parar pausa) e o **fim** (uma volta, girando depois da etapa
-  verde). Ao começar a rolar, o carro sai do giro e vira pelo caminho mais curto até a posição em que a rolagem
-  começa, como fazia a cena 3D (`inicio/topo-video.js`). Tocar vídeo é trabalho do decodificador da placa de vídeo,
-  bem mais leve que desenhar a cena: com a página parada, o topo não desenha nada. Há uma versão para computador
-  (1920×1080) e outra para celular (960×576, com o carro no centro e as bordas sumindo no fundo):
-  computador 12 MB (vitrine 3,8 · rolagem 4,3 · fim 3,9) e celular 4,9 MB (1,6 · 1,7 · 1,6). A vitrine carrega
-  primeiro; os outros dois, em segundo plano. Enquanto carregam, aparece a primeira imagem do vídeo. O Safari do
-  iPhone só prepara um vídeo depois de um `play()`, então o tocador dá play e pausa na mesma hora; no modo de
-  economia de energia isso só é permitido durante um toque na tela, e os vídeos carregam no primeiro toque.
+  mesmas luzes, cores e reflexo), todos a 30 quadros por segundo: a **vitrine** (uma volta em 36 s, 1080 quadros,
+  girando com a página parada no começo), a **rolagem** (1078 quadros, amarrada à rolagem: descer avança, subir
+  volta, parar pausa) e o **fim** (uma volta em 36 s, girando depois da etapa verde). Para o movimento ficar
+  fluido (`inicio/topo-video.js`):
+  - descendo, o vídeo da rolagem **toca** para frente, na velocidade da rolagem (tocando, o navegador mostra todos
+    os quadros em sequência, sem o custo de pular de quadro em quadro); subindo, pula de quadro em quadro (vídeo não
+    toca de trás para frente), com um quadro-chave a cada 8 para cada pulo ser rápido;
+  - no fim de uma parada o carro não se arrasta: anda no mínimo 40 quadros por segundo até o quadro certo;
+  - um salto grande (subir a página inteira de uma vez, por exemplo) passa com uma transição: a imagem congela numa
+    foto por cima, o vídeo vai direto para o lugar certo por baixo e a foto some aos poucos;
+  - ao começar a rolar, o carro sai do giro e vira pelo caminho mais curto até a posição em que a rolagem começa,
+    como fazia a cena 3D: para frente tocando, para trás pulando de quadro.
+
+  Tocar vídeo é trabalho do decodificador da placa de vídeo, bem mais leve que desenhar a cena: com a página parada,
+  o topo não desenha nada. Há uma versão para computador (1920×1080) e outra para celular (960×576, com o carro no
+  centro e as bordas sumindo no fundo): computador 19,8 MB (vitrine 5,5 · rolagem 8,4 · fim 5,9) e celular
+  8,1 MB (2,4 · 3,4 · 2,4). A vitrine carrega primeiro; os outros dois, em segundo plano.
+  Enquanto carregam, aparece a primeira imagem do vídeo. O Safari do iPhone só prepara um vídeo depois de um
+  `play()`, então o tocador dá play e pausa na mesma hora; no modo de economia de energia isso só é permitido
+  durante um toque na tela, e os vídeos carregam no primeiro toque.
 - **Cenas montadas sob demanda:** iceberg, montanha e carro do "Antes × depois" só são criados quando a pessoa chega
   perto deles (`inicio/principal.js`).
 - **Nada é desenhado fora da tela:** cada cena para quando sai da tela, e as animações de CSS das faixas que não
@@ -306,9 +316,10 @@ A página inicial tem um topo em vídeo e três cenas 3D. Para rodar bem em note
   navegador abre o formato comprimido com o `meshopt_decoder` que acompanha o Three.js
   (`vendor/three/addons/libs/`). Os arquivos originais continuam no histórico do Git.
 - **Como os vídeos do topo foram feitos:** uma ferramenta fora do projeto (Node.js + Playwright) abriu a cena 3D do
-  topo (a mesma que o site usava até a troca pelo vídeo, que continua no histórico do Git) e salvou cada quadro: 360
-  da vitrine (uma volta), 360 da rolagem e 360 do fim. Os quadros viraram vídeo H.264 com o ffmpeg, que toda placa de
-  vídeo decodifica. Para mudar o carro, as cores ou o enquadramento, é preciso gravar e codificar de novo.
+  topo (a mesma que o site usava até a troca pelo vídeo, que continua no histórico do Git) e salvou cada quadro:
+  1080 da vitrine (uma volta), 1078 da rolagem e 1080 do fim, para cada versão. Os quadros viraram vídeo H.264 com o
+  ffmpeg, que toda placa de vídeo decodifica (sem quadros B, para cada pulo de quadro decodificar só até o quadro
+  pedido). Para mudar o carro, as cores ou o enquadramento, é preciso gravar e codificar de novo.
 
 ## 13. Padrões de organização do código
 
