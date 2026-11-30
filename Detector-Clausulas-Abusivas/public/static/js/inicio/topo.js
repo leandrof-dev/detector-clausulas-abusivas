@@ -327,7 +327,9 @@ function voltarParaCena(estado) {
 }
 
 /** Com o carro girando parado (no começo, já sem o efeito da rolagem; no fim, já na velocidade final), prepara a
-    troca da cena 3D pelo vídeo do giro (topo-giro.js). Os vídeos só são baixados no computador, depois do carro 3D. */
+    troca da cena 3D pelo vídeo do giro (topo-giro.js). Os vídeos só são baixados no computador, depois do carro 3D.
+    Com o vídeo na tela, a cena 3D fica escondida por baixo: no fim do topo o vídeo esmaece um pouco (a saída) e,
+    sem isso, o último quadro da cena (com o carro em outra posição) aparecia por trás dele. */
 function prepararGiroEmVideo(estado, alvo) {
   const { giro, pecas } = estado;
   const pode = pecas.arranjo === 'computador' && pecas.carroPronto;
@@ -339,9 +341,11 @@ function prepararGiroEmVideo(estado, alvo) {
     Math.abs(estado.deslize) < 0.003 && // até 0,17° de sobra (o quadro do vídeo já conta com ela)
     Math.abs(estado.velocidadeGiro - velocidadeDoGiro()) < 0.002; // até 1% de diferença de velocidade
   if (pode && !giro.carregando) carregarGiro(giro);
-  if (naVitrine) tentarEntrar(giro, 'vitrine', quadroDaVitrine(estado.anguloVitrine));
-  else if (noFim) tentarEntrar(giro, 'fim', quadroDoFim(estado.giroExtra + estado.deslize));
+  let entrou = false;
+  if (naVitrine) entrou = tentarEntrar(giro, 'vitrine', quadroDaVitrine(estado.anguloVitrine));
+  else if (noFim) entrou = tentarEntrar(giro, 'fim', quadroDoFim(estado.giroExtra + estado.deslize));
   else cancelarEntrada(giro);
+  if (entrou) pecas.canvas.style.visibility = 'hidden';
 }
 
 /** Um pedido de quadro do navegador. Com a página parada, desenha no máximo 30 quadros por segundo;
@@ -381,9 +385,13 @@ function desenharQuadro(estado, agora) {
     atualizarSaida(estado, alturaRolavel);
     atualizarSeta(estado);
     estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
-    if (saindoDoVideo)
-      esconderGiro(estado.giro); // o vídeo sai da frente só depois de a cena desenhar por baixo
-    else prepararGiroEmVideo(estado, alvo);
+    if (saindoDoVideo) {
+      // o vídeo sai da frente e a cena reaparece depois de desenhar o quadro novo (no mesmo quadro da tela)
+      esconderGiro(estado.giro);
+      estado.pecas.canvas.style.visibility = '';
+    } else {
+      prepararGiroEmVideo(estado, alvo);
+    }
   }
 }
 
