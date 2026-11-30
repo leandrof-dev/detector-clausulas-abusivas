@@ -2,6 +2,7 @@
    As cenas 3D das seções só são montadas quando a pessoa chega perto delas (ou quando o navegador fica
    ocioso): a página abre mais rápido e o computador não desenha o que ninguém está vendo. */
 import { iniciarCartoes3D } from '../comum/cartoes-3d.js';
+import { iniciarModoDeDesempenho } from '../comum/desempenho.js';
 import { quandoChegarPerto } from '../comum/utilidades.js';
 import { iniciarEfeitos } from './efeitos.js';
 import { iniciarSecoes } from './secoes.js';
@@ -33,6 +34,7 @@ function iniciarPaginaInicial() {
   const montarMontanha = criarMontadorDeCena('./montanha.js', 'iniciarMontanha');
   const montarCarro = criarMontadorDeCena('./carro-comparacao.js', 'iniciarCarroComparacao');
 
+  iniciarModoDeDesempenho(); // primeiro: decide se a página usa os efeitos leves (aparelhos modestos)
   iniciarEfeitos();
   iniciarCartoes3D();
   iniciarSecoes();

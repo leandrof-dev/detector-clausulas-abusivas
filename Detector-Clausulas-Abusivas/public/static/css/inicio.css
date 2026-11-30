@@ -21,7 +21,11 @@
      15. Animações (@keyframes)
 
    Variáveis (custom properties) usadas aqui
-     --cor-etapa, --ambiente, --largura-linha   topo da página (inicio/topo.js)
+     --cor-etapa, --largura-linha                topo da página (inicio/topo.js)
+     --arranjo                                   arranjo do topo, lido pelo inicio/topo-cena.js:
+                                                 computador, empilhado (celular em pé) ou deitado (celular deitado)
+     --percurso                                  distância que o ponto percorre na linha dos passos (inicio/efeitos.js)
+     --altura-frases                             altura da frase mais alta do título/subtítulo do topo (inicio/topo.js)
      --horizonte                                 horizonte curvo no começo das faixas (inicio/efeitos.js)
      --atraso, --ordem, --ordem-linha            espera e ordem das animações em cascata
      --cor-camada                                cor de cada camada do iceberg, em "r,g,b"
@@ -31,6 +35,8 @@
    ========================================================================== */
 
 /* ---------- 1. Barra de progresso e desempenho ---------- */
+/* Modo leve: em aparelhos modestos, o comum/desempenho.js põe <html data-desempenho="leve"> e os efeitos
+   mais pesados viram versões leves (veja "Modo leve" na seção 14). */
 /* barra de progresso da rolagem, no topo da janela (o JS muda o scaleX) */
 #progresso {
   position: fixed;
@@ -70,30 +76,15 @@
   height: 430vh;
   position: relative;
 }
+/* o tom colorido do ambiente (luz na cor da etapa) é desenhado dentro da cena 3D (inicio/topo-cena.js) */
 #topo {
+  --arranjo: computador;
   position: sticky;
   top: 0;
   height: 100vh;
   height: 100svh;
   overflow: hidden;
   background: #04070d;
-}
-/* tom colorido do ambiente: --ambiente (força) e --cor-etapa (cor) vêm do inicio/topo.js */
-#topo::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  opacity: var(--ambiente, 0);
-  background:
-    radial-gradient(
-      38% 48% at 66% 62%,
-      color-mix(in srgb, var(--cor-etapa, #ff5566) 22%, transparent),
-      transparent 72%
-    ),
-    radial-gradient(60% 30% at 66% 92%, color-mix(in srgb, var(--cor-etapa, #ff5566) 16%, transparent), transparent 70%);
 }
 /* canvas da cena 3D */
 #tela-topo {
@@ -103,7 +94,11 @@
   height: 100%;
   z-index: 1;
 }
-/* bloco de texto à esquerda */
+/* espaço do carro: só existe no celular em pé (seção 14) */
+.lugar-do-carro {
+  display: none;
+}
+/* bloco de texto à esquerda (sem filtro: no Safari do iPhone um filtro aqui deixava o texto borrado) */
 .texto-topo {
   position: absolute;
   left: 5.2vw;
@@ -111,8 +106,6 @@
   transform: translateY(-50%);
   z-index: 5;
   width: 40vw;
-  filter: drop-shadow(0 2px 16px rgba(2, 5, 12, 0.6));
-  will-change: opacity, filter;
 }
 /* etiqueta "Atenção · contrato caro" com bolinha pulsando */
 .etapa {
@@ -156,8 +149,7 @@
   opacity: 0;
   transition:
     opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
-    filter 0.6s;
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
   background: linear-gradient(180deg, #fff 35%, #aab4c6);
   -webkit-background-clip: text;
   background-clip: text;
@@ -198,10 +190,10 @@
   top: 0;
   max-width: 24em;
   opacity: 0;
+  text-shadow: 0 2px 16px rgba(2, 5, 12, 0.6); /* sombra escura que ajuda a ler sobre a parte clara da cena */
   transition:
     opacity 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
-    filter 0.6s;
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 .subtitulo-topo span.ativo {
   opacity: 1;
@@ -236,7 +228,7 @@
     inset 0 0 28px rgba(60, 130, 255, 0.08),
     inset 3px 0 0 -1px var(--cor-etapa);
   animation: flutuar 7s ease-in-out infinite;
-  will-change: opacity, filter;
+  will-change: opacity;
 }
 .painel-titulo {
   display: flex;
@@ -545,7 +537,7 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 12px #fff;
-  animation: percorrer 4s ease-in-out infinite;
+  animation: percorrer 4s ease-in-out infinite; /* --percurso: altura da linha (inicio/efeitos.js) */
 }
 .passo {
   position: relative;
@@ -1696,28 +1688,186 @@
   transform: translateY(-1px);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--cor) 40%, transparent);
 }
-/* ---------- 14. Telas menores e preferências do sistema ---------- */
-/* celular e tablet (até 900px): texto e painel do topo empilhados, montanha embaixo da folha */
-@media (max-width: 900px) {
+/* ---------- 14. Telas menores, modo leve e preferências do sistema ---------- */
+/* celular e tablet em pé (até 900px de largura), no estilo da Apple: o carro em cima, o texto embaixo dele e os
+   valores do painel em cartõezinhos que deslizam para o lado. Nada fica por cima do carro.
+   O #topo vira uma coluna: menu · espaço do carro (.lugar-do-carro, fica com o que sobrar) · texto · cartões;
+   a cena 3D (inicio/topo-cena.js) centraliza o carro nesse espaço */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 521px) {
+  #topo {
+    --arranjo: empilhado;
+    display: flex;
+    flex-direction: column;
+    padding: 64px 0 max(16px, env(safe-area-inset-bottom));
+  }
+  .lugar-do-carro {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 110px;
+  }
   .texto-topo {
-    top: 20%;
-    left: 4vw;
-    transform: none !important;
-    width: 92vw;
-  }
-  #painel {
-    right: 50%;
+    position: relative;
+    left: auto;
     top: auto;
-    bottom: 7%;
-    width: 90vw;
-    max-width: 420px;
-    transform: translateX(50%) perspective(1400px) rotateX(2deg);
+    flex: none;
+    width: auto;
+    margin: 0 6vw;
+    transform: none !important;
   }
-  #pagina {
-    margin-top: -18vh;
+  .etapa {
+    margin-bottom: 0.9em;
+    font-size: 11px;
+  }
+  /* altura das caixas = a da frase mais alta (--altura-frases, medida pelo inicio/topo.js) */
+  .titulo-topo {
+    height: var(--altura-frases, 3.25em);
+    font-size: clamp(27px, 7.6vw, 46px);
+  }
+  /* sem o brilho borrado em volta da parte colorida: no Safari do iPhone ele deixava o título sem nitidez */
+  .titulo-topo .destaque {
+    filter: none;
+  }
+  .subtitulo-topo {
+    height: var(--altura-frases, 4.3em);
+    margin-top: 0.75em;
+    font-size: clamp(13.5px, 3.6vw, 19px);
+  }
+  .linha-topo {
+    margin-top: 0.4em;
+  }
+  /* painel: vira uma faixa de cartões que desliza para o lado (o título e a legenda ficam em cima) */
+  #painel {
+    position: relative;
+    right: auto;
+    top: auto;
+    flex: none;
+    width: auto;
+    margin-top: 16px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+    animation: none;
+    will-change: auto;
+  }
+  #painel::before,
+  #painel::after {
+    display: none;
   }
   #painel > * {
     transform: none !important;
+  }
+  .painel-titulo {
+    margin: 0 6vw;
+    padding-bottom: 0;
+    border-bottom: 0;
+    gap: 9px;
+    font-size: 13.5px;
+  }
+  .painel-legenda {
+    margin: 5px 6vw 10px;
+    font-size: 11.5px;
+  }
+  #painel-linhas {
+    display: flex;
+    gap: 10px;
+    padding: 0 6vw;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 6vw;
+    scrollbar-width: none;
+  }
+  #painel-linhas::-webkit-scrollbar {
+    display: none;
+  }
+  .painel-linha {
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 7px;
+    width: clamp(138px, 39vw, 200px);
+    padding: 12px 14px 13px;
+    border: 1px solid rgba(110, 165, 255, 0.32);
+    border-radius: 16px;
+    background: linear-gradient(160deg, rgba(18, 26, 44, 0.9), rgba(8, 13, 25, 0.86));
+    font-size: 11.5px;
+    line-height: 1.3;
+    scroll-snap-align: start;
+  }
+  .painel-linha b {
+    font-size: 19px;
+  }
+  .painel-barra {
+    height: 4px;
+    margin: 12px 6vw 0;
+  }
+  #seta-rolar {
+    display: none;
+  }
+}
+/* celular em pé com a tela baixa (iPhone SE, por exemplo): letras um pouco menores para o carro caber */
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 620px) {
+  .titulo-topo {
+    font-size: clamp(24px, 6.8vw, 30px);
+  }
+  .subtitulo-topo {
+    font-size: 13px;
+  }
+  .painel-legenda {
+    display: none;
+  }
+  #painel {
+    margin-top: 12px;
+  }
+  .painel-titulo {
+    margin-bottom: 9px;
+  }
+  .painel-linha {
+    gap: 5px;
+    padding: 10px 12px 11px;
+  }
+  .painel-linha b {
+    font-size: 17px;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 500px) {
+  .subtitulo-topo {
+    display: none;
+  }
+}
+/* celular deitado: texto à esquerda e carro à direita, como no computador, sem o painel (não cabe) */
+@media (orientation: landscape) and (max-height: 520px) and (max-width: 960px) {
+  #topo {
+    --arranjo: deitado;
+  }
+  .texto-topo {
+    left: 5vw;
+    top: calc(50% + 30px);
+    width: 47vw;
+  }
+  .titulo-topo {
+    font-size: clamp(22px, 3.7vw, 32px);
+  }
+  .titulo-topo .destaque {
+    filter: none;
+  }
+  .subtitulo-topo {
+    height: 4.2em;
+    font-size: 13px;
+  }
+  #painel,
+  #seta-rolar {
+    display: none;
+  }
+}
+/* celular e tablet (até 900px): a página sobe menos sobre o topo e a montanha fica embaixo da folha */
+@media (max-width: 900px) {
+  #pagina {
+    margin-top: -18vh;
   }
   .montanha-quadro {
     grid-template-columns: 1fr;
@@ -1799,6 +1949,22 @@
     grid-row: 3;
   }
 }
+/* Modo leve (aparelhos modestos: <html data-desempenho="leve">, posto pelo comum/desempenho.js).
+   Os mesmos efeitos, em versões que pesam bem menos para o computador. */
+/* o brilho que corre nos títulos anda em 12 passos por segundo (em vez de redesenhar o texto a cada quadro) */
+:root[data-desempenho="leve"] .titulo-topo .destaque,
+:root[data-desempenho="leve"] .faixa h2.palavra-a-palavra .destaque .palavra {
+  animation-timing-function: steps(84);
+}
+/* elementos e palavras dos títulos entram esmaecendo e subindo, sem desfoque */
+:root[data-desempenho="leve"] .revelar,
+:root[data-desempenho="leve"] .faixa h2.palavra-a-palavra .palavra {
+  filter: none;
+}
+/* o reflexo que passa pelas tarjas dos dados pessoais também anda em 12 passos por segundo */
+:root[data-desempenho="leve"] .revelar.revelado .privacidade .dado-pessoal i {
+  animation-timing-function: steps(29);
+}
 /* "reduzir movimento" ligado no sistema: tudo aparece direto, sem brilhos correndo */
 @media (prefers-reduced-motion: reduce) {
   .revelar,
@@ -1844,10 +2010,10 @@
     translate: 0 7px;
   }
 }
-/* ponto que desce pela linha dos passos */
+/* ponto que desce pela linha dos passos (só desloca: não obriga o navegador a recalcular a página) */
 @keyframes percorrer {
   0% {
-    top: 1.2em;
+    translate: 0 0;
     opacity: 0;
   }
   15%,
@@ -1855,7 +2021,7 @@
     opacity: 1;
   }
   100% {
-    top: calc(100% - 1.2em);
+    translate: 0 var(--percurso, 0px);
     opacity: 0;
   }
 }

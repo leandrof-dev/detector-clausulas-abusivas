@@ -2,6 +2,7 @@
    Todo texto que vem do servidor entra na página com textContent (nunca innerHTML): o contrato não consegue
    injetar HTML na página. */
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
+import { iniciarModoDeDesempenho } from './comum/desempenho.js';
 import { movimentoReduzido } from './comum/utilidades.js';
 
 /* ---------- textos, cores e elementos da tela ---------- */
@@ -410,6 +411,7 @@ function iniciarPaginaDeEnvio() {
     if (arquivo) escolherArquivo(estado, arquivo);
   });
   atualizarJanelaDeEnvio(estado);
+  iniciarModoDeDesempenho(); // aparelhos modestos: brilhos dos títulos mais leves (CSS)
   iniciarCartoes3D(); // os cartões da direita inclinam com o mouse e brilham, como na página inicial
 }
 

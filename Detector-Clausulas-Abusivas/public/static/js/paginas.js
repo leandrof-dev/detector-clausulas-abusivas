@@ -1,5 +1,7 @@
 /* Páginas informativas (FAQ, Sobre nós e Contato): os cartões de vidro inclinam com o mouse e brilham,
    como na página inicial e na página de envio. */
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
+import { iniciarModoDeDesempenho } from './comum/desempenho.js';
 
+iniciarModoDeDesempenho(); // aparelhos modestos: brilhos dos títulos mais leves (CSS)
 iniciarCartoes3D();

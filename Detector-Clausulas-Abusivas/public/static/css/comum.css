@@ -473,6 +473,18 @@ nav a.ativo::after {
     transform: perspective(1400px) rotateY(-8deg) rotateX(2deg) !important;
   }
 }
+/* celular bem estreito (até 360px, como o iPhone SE de primeira geração): o menu cabe inteiro na largura */
+@media (max-width: 360px) {
+  nav {
+    gap: 10px;
+    font-size: 12px;
+  }
+}
+/* modo leve (aparelhos modestos, comum/desempenho.js): o brilho que corre nos títulos anda em 12 passos
+   por segundo, em vez de redesenhar o texto a cada quadro */
+:root[data-desempenho="leve"] .faixa h2 .destaque {
+  animation-timing-function: steps(84);
+}
 /* "reduzir movimento" ligado no sistema: tudo aparece direto, sem parallax nem brilhos correndo */
 @media (prefers-reduced-motion: reduce) {
   .faixa h2 .destaque {
