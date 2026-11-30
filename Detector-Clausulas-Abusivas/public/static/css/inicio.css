@@ -87,12 +87,33 @@
   background: #04070d;
 }
 /* canvas da cena 3D */
+/* No computador o desenho é 16:9, como os vídeos do giro parado, e o cover corta as sobras igual ao vídeo (nos
+   outros arranjos o desenho já tem o formato da tela e o cover não muda nada) */
 #tela-topo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  object-fit: cover;
   z-index: 1;
+}
+/* giro parado em vídeo (computador): fica por cima da cena 3D só enquanto o carro gira parado (inicio/topo-giro.js) */
+.giro-do-carro {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.giro-do-carro video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+.giro-do-carro video.visivel {
+  opacity: 1;
 }
 /* espaço do carro: só existe no celular em pé (seção 14) */
 .lugar-do-carro {
