@@ -1,10 +1,24 @@
 /* Topo da página: textos que trocam por etapa, painel "Análise do seu contrato" e a animação do carro.
    A rolagem dentro de #trilho-topo (430vh no CSS) controla tudo: progresso 0 = começo do topo, 1 = fim.
-   Cena 3D em topo-cena.js · cores em topo-cores.js · textos e números em conteudo.js. */
+   Cena 3D em topo-cena.js · giro parado em vídeo (computador) em topo-giro.js · cores em topo-cores.js ·
+   textos e números em conteudo.js. */
 import * as THREE from 'three'; // biblioteca 3D. Ex.: THREE.MathUtils.lerp(0, 10, 0.5) → 5
 import { conteudoDoTopo } from './conteudo.js';
 import { criarCenaDoTopo, mudarResolucao } from './topo-cena.js';
 import { corDaEtapa, luminancia, misturarOklab, paletaDoTopo } from './topo-cores.js';
+import {
+  anguloDoQuadro,
+  cancelarEntrada,
+  carregarGiro,
+  criarGiroEmVideo,
+  esconderGiro,
+  pausarGiro,
+  quadroDaVitrine,
+  quadroDoFim,
+  sairDoGiro,
+  tentarEntrar,
+  velocidadeDoGiro,
+} from './topo-giro.js';
 import { criarRitmo, quadroDaVez } from '../comum/desempenho.js';
 import {
   formatarDecimal,
@@ -152,8 +166,9 @@ function normalizarAngulo(angulo) {
 /** Rotação: vitrine em repouso → giro guiado pela rolagem → depois do verde continua girando;
     ao subir, esse giro extra se desfaz suavemente até a volta inteira mais próxima. */
 function girarCarro(estado, segundos, parado) {
+  const velocidade = velocidadeDoGiro(); // a mesma do vídeo do giro parado (uma volta em 36 s)
   if (estado.chegouAoFim) {
-    estado.velocidadeGiro += (0.17 - estado.velocidadeGiro) * (1 - Math.exp(-segundos * 1.6));
+    estado.velocidadeGiro += (velocidade - estado.velocidadeGiro) * (1 - Math.exp(-segundos * 1.6));
     estado.giroExtra += estado.velocidadeGiro * segundos;
   } else {
     const voltaInteira = Math.round(estado.giroExtra / (2 * Math.PI)) * 2 * Math.PI;
@@ -166,7 +181,7 @@ function girarCarro(estado, segundos, parado) {
       estado.deslize = 0;
       estado.giroExtra = 0;
     }
-    estado.anguloVitrine -= 0.17 * segundos;
+    estado.anguloVitrine -= velocidade * segundos;
     estado.angulo = estado.anguloVitrine;
   } else {
     if (estado.estavaParado) {
@@ -277,6 +292,7 @@ function atualizarSaida(estado, alturaRolavel) {
     painel.style.opacity = 1 - saidaSuave; // some de vez (sem desfoque, um resto do painel ficaria aparecendo)
     painel.style.scale = saidaSuave ? String(1 - saidaSuave * 0.04) : '';
     estado.pecas.canvas.style.opacity = 1 - saidaSuave * 0.15;
+    estado.giro.elemento.style.opacity = 1 - saidaSuave * 0.15; // o vídeo do giro esmaece junto com a cena
   }
 }
 
@@ -289,13 +305,63 @@ function atualizarSeta(estado) {
   }
 }
 
+/** O vídeo do giro parado continua na tela? Vitrine: a página ainda está no começo. Fim: a página está no fim do
+    topo (ou depois dele). */
+function giroContinua(estado, alvo) {
+  const nome = estado.giro.ativo;
+  const continua = estado.pecas.arranjo === 'computador' && (nome === 'vitrine' ? alvo < 0.004 : alvo >= 1);
+  return continua;
+}
+
+/** O vídeo do giro sai e a cena 3D assume no ângulo exato em que o vídeo parou. */
+function voltarParaCena(estado) {
+  const nome = estado.giro.ativo;
+  const angulo = anguloDoQuadro(nome, sairDoGiro(estado.giro));
+  if (nome === 'vitrine') {
+    estado.anguloVitrine = angulo;
+  } else {
+    estado.giroExtra = angulo;
+    estado.deslize = 0;
+    estado.velocidadeGiro = velocidadeDoGiro();
+  }
+}
+
+/** Com o carro girando parado (no começo, já sem o efeito da rolagem; no fim, já na velocidade final), prepara a
+    troca da cena 3D pelo vídeo do giro (topo-giro.js). Os vídeos só são baixados no computador, depois do carro 3D.
+    Com o vídeo na tela, a cena 3D fica escondida por baixo: no fim do topo o vídeo esmaece um pouco (a saída) e,
+    sem isso, o último quadro da cena (com o carro em outra posição) aparecia por trás dele. */
+function prepararGiroEmVideo(estado, alvo) {
+  const { giro, pecas } = estado;
+  const pode = pecas.arranjo === 'computador' && pecas.carroPronto;
+  const naVitrine = pode && alvo < 0.004 && estado.progresso < 0.01 && estado.atividade < 0.002;
+  const noFim =
+    pode &&
+    alvo >= 1 &&
+    estado.progresso >= 1 &&
+    Math.abs(estado.deslize) < 0.003 && // até 0,17° de sobra (o quadro do vídeo já conta com ela)
+    Math.abs(estado.velocidadeGiro - velocidadeDoGiro()) < 0.002; // até 1% de diferença de velocidade
+  if (pode && !giro.carregando) carregarGiro(giro);
+  let entrou = false;
+  if (naVitrine) entrou = tentarEntrar(giro, 'vitrine', quadroDaVitrine(estado.anguloVitrine));
+  else if (noFim) entrou = tentarEntrar(giro, 'fim', quadroDoFim(estado.giroExtra + estado.deslize));
+  else cancelarEntrada(giro);
+  if (entrou) pecas.canvas.style.visibility = 'hidden';
+}
+
 /** Um pedido de quadro do navegador. Com a página parada, desenha no máximo 30 quadros por segundo;
-    rolando (ou com o carro ainda alcançando a rolagem), desenha todos (comum/desempenho.js). */
+    rolando (ou com o carro ainda alcançando a rolagem), desenha todos (comum/desempenho.js).
+    Com o giro parado em vídeo na tela, a cena 3D não desenha nada: só a saída do topo acompanha a rolagem. */
 function desenharQuadro(estado, agora) {
   const alturaRolavel = Math.max(1, estado.pagina.trilho.offsetHeight - innerHeight);
   const alvo = limitar(scrollY / alturaRolavel);
+  const noVideo = estado.giro.ativo !== '' && giroContinua(estado, alvo);
+  const saindoDoVideo = estado.giro.ativo !== '' && !noVideo;
 
-  if (quadroDaVez(estado.ritmo, agora, Math.abs(alvo - estado.progresso) > 0.0005)) {
+  if (noVideo) {
+    atualizarSaida(estado, alturaRolavel); // depois do fim do topo, a rolagem ainda esmaece texto e painel
+    atualizarSeta(estado);
+  } else if (saindoDoVideo || quadroDaVez(estado.ritmo, agora, Math.abs(alvo - estado.progresso) > 0.0005)) {
+    if (saindoDoVideo) voltarParaCena(estado);
     const segundos = limitar((agora - estado.ultimoQuadro) / 1000, 0, 0.05); // tempo desde o último quadro
     estado.ultimoQuadro = agora;
     /* o progresso segue a rolagem nos dois sentidos, suavizado (sem saltos): descer avança, subir retrocede */
@@ -319,6 +385,13 @@ function desenharQuadro(estado, agora) {
     atualizarSaida(estado, alturaRolavel);
     atualizarSeta(estado);
     estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
+    if (saindoDoVideo) {
+      // o vídeo sai da frente e a cena reaparece depois de desenhar o quadro novo (no mesmo quadro da tela)
+      esconderGiro(estado.giro);
+      estado.pecas.canvas.style.visibility = '';
+    } else {
+      prepararGiroEmVideo(estado, alvo);
+    }
   }
 }
 
@@ -334,6 +407,7 @@ function elementosDoTopo() {
     iconeConferido: document.getElementById('icone-conferido'),
     seta: document.getElementById('seta-rolar'),
     texto: document.querySelector('.texto-topo'),
+    giro: document.querySelector('.giro-do-carro'), // vídeos do giro parado (computador)
     etiqueta: document.getElementById('etapa-texto'),
   };
   return elementos;
@@ -353,6 +427,7 @@ export function iniciarTopo() {
     subtitulos: criarFrases(document.getElementById('subtitulo-topo'), conteudo.subtitulos),
     linhasDoPainel: criarLinhasDoPainel(conteudo.painel),
     pecas: criarCenaDoTopo(ritmo.resolucao),
+    giro: null, // giro parado em vídeo (logo abaixo)
     paleta: paletaDoTopo(),
     etapaAtual: 0,
     progresso: 0, // 0 a 1, segue a rolagem com suavidade
@@ -379,12 +454,14 @@ export function iniciarTopo() {
     // navegador antigo sem essa opção: segue normalmente
   }
   scrollTo(0, 0);
+  estado.giro = criarGiroEmVideo(estado.pagina.giro);
   medirFrases(document.getElementById('titulo-topo'), estado.titulos);
   medirFrases(document.getElementById('subtitulo-topo'), estado.subtitulos);
   estado.pecas.renderizador.setAnimationLoop((tempo) => desenharQuadro(estado, tempo));
   // fora da tela, o topo para de desenhar (e volta de onde parou quando reaparece)
   observarVisibilidade(estado.pagina.topo, (visivel) => {
     estado.ultimoQuadro = performance.now();
+    pausarGiro(estado.giro, !visivel);
     estado.pecas.renderizador.setAnimationLoop(visivel ? (tempo) => desenharQuadro(estado, tempo) : null);
   });
 }

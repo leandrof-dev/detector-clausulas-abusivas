@@ -486,13 +486,29 @@ function trocarFundoEmPe(pecas, centro, proporcao) {
   pecas.cena.background = fundo.textura;
 }
 
+/** Tamanho do quadro desenhado. No computador o desenho é sempre 16:9, como os vídeos do giro parado (gravados em
+    1920×1080), e o CSS corta as sobras para cobrir a tela (object-fit: cover), igual faz com o vídeo: assim o vídeo
+    e a cena 3D mostram o carro no mesmo tamanho e lugar, e a troca entre eles não aparece.
+    Ex.: quadroDoDesenho('computador', 1440, 900) → { largura: 1600, altura: 900 } */
+function quadroDoDesenho(arranjo, largura, altura) {
+  const dezesseisPorNove =
+    arranjo === 'computador'
+      ? { largura: Math.max(largura, (altura * 16) / 9), altura: Math.max(altura, (largura * 9) / 16) }
+      : null;
+  const quadro = dezesseisPorNove || { largura, altura };
+  return quadro;
+}
+
 /** Ajusta o desenho à tela e ao arranjo. Computador: carro um pouco à direita do meio (o texto ocupa a esquerda).
     Celular em pé: carro centralizado no espaço reservado para ele (.lugar-do-carro), acima do texto.
     Celular deitado: carro bem à direita. */
 function ajustarTamanho(pecas) {
-  const largura = Math.max(1, pecas.canvas.clientWidth);
-  const altura = Math.max(1, pecas.canvas.clientHeight);
   const arranjo = arranjoDoTopo(pecas.canvas);
+  const { largura, altura } = quadroDoDesenho(
+    arranjo,
+    Math.max(1, pecas.canvas.clientWidth),
+    Math.max(1, pecas.canvas.clientHeight),
+  );
   const deslocamento = { x: -largura * 0.07, y: 0 };
   const tom = pecas.tom.material.uniforms;
 
@@ -578,12 +594,16 @@ export function criarCenaDoTopo(resolucao) {
     perolado,
     resolucao,
     arranjo: 'computador',
+    carroPronto: false,
     alturaDaTela: 1,
     alturaDoLugar: 200,
   };
   const anisotropia = Math.min(8, renderizador.capabilities.getMaxAnisotropy());
   const observador = new ResizeObserver(() => ajustarTamanho(pecas));
-  carregarModelo('/static/models/car.glb', (gltf) => colocarModelo(gltf, pecas.carro, perolado, anisotropia));
+  carregarModelo('/static/models/car.glb', (gltf) => {
+    colocarModelo(gltf, pecas.carro, perolado, anisotropia);
+    pecas.carroPronto = true; // daqui em diante o giro parado pode passar para o vídeo (a cena 3D sabe voltar)
+  });
   observador.observe(canvas);
   if (pecas.lugarDoCarro) observador.observe(pecas.lugarDoCarro); // o espaço do carro muda quando o texto muda
   // o aparelho não aguentou o ritmo: reflexo mais leve a partir de agora

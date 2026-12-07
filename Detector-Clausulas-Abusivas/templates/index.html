@@ -22,6 +22,12 @@
     <div id="trilho-topo">
       <section id="topo">
         <canvas id="tela-topo" aria-hidden="true"></canvas>
+        <!-- giro parado do carro em vídeo, só no computador (inicio/topo-giro.js): com a página parada, o vídeo gravado
+             da própria cena 3D toma o lugar dela, que para de desenhar; ao rolar, a cena volta no mesmo ângulo -->
+        <div class="giro-do-carro" aria-hidden="true">
+          <video data-giro="vitrine" muted playsinline loop preload="none"></video>
+          <video data-giro="fim" muted playsinline loop preload="none"></video>
+        </div>
         <nav>
           <a href="/" class="ativo">Início</a>
           <a href="/enviar_pdf">Envie seu PDF</a>
