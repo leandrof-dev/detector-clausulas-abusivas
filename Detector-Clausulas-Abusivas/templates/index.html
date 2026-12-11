@@ -395,29 +395,174 @@
         </div>
       </section>
 
-      <!-- 5 · Antes × depois: carro 3D (inicio/carro-comparacao.js) + divisória (inicio/secoes.js) -->
+      <!-- 5 · Antes × depois: carro 3D (inicio/carro-comparacao.js) + divisória e contas (inicio/secoes.js) -->
       <section class="faixa" style="--cor: #7fd4ff">
         <div class="grade">
           <div>
             <span class="etiqueta revelar">Antes × depois</span>
             <h2 class="revelar">O mesmo carro, <span class="destaque">dois contratos.</span></h2>
             <p class="subtitulo revelar">
-              Arraste a divisória para comparar o contrato original com a versão ajustada às referências.
+              Mesmo carro, mesmo valor financiado e o mesmo prazo. Só mudam a taxa e os encargos, e a conta final muda
+              muito.
             </p>
             <div class="traco revelar"></div>
+            <ul class="como-ler revelar">
+              <li class="original"><b>Original:</b> a taxa e os encargos que o banco ofereceu.</li>
+              <li class="ajustado"><b>Ajustado:</b> taxa e encargos dentro das referências do mercado.</li>
+              <li class="arrastar"><b>Arraste a divisória</b> sobre o carro ou sobre os números para comparar.</li>
+            </ul>
             <p class="observacao revelar">
               Audi RS6 Avant 2026 pelo valor da tabela FIPE (outubro/2026): entrada de 40% e R$ 719.000 financiados em
               48 parcelas. Taxas e encargos são ilustrativos.
             </p>
           </div>
           <div class="revelar">
-            <div class="cartao" data-inclinacao="suave">
-              <div class="cartao-titulo">Original × ajustado</div>
-              <div class="carro">
-                <div class="carro-preco">
-                  <span>Audi RS6 Avant 2026 · tabela FIPE out/2026</span>
+            <div class="cartao cartao-comparacao" data-inclinacao="suave">
+              <div class="cartao-titulo">
+                <span class="icone" style="color: var(--cor)">
+                  <svg viewBox="0 0 24 24">
+                    <path
+                      d="M3 15.5v-2.8l2.1-4.5a2 2 0 0 1 1.8-1.2h10.2a2 2 0 0 1 1.8 1.2l2.1 4.5v2.8z"
+                      style="fill: currentColor; fill-opacity: 0.14"
+                    />
+                    <path d="M3.4 12.4h17.2" />
+                    <circle cx="7.5" cy="16" r="2" />
+                    <circle cx="16.5" cy="16" r="2" />
+                  </svg>
+                </span>
+                Simulação do financiamento
+                <span class="selo">Valores ilustrativos</span>
+              </div>
+              <!-- ficha do carro: preço FIPE, entrada e a parte financiada (é sobre ela que os contratos cobram) -->
+              <div class="ficha-carro" style="--entrada: 40%">
+                <div class="ficha-topo">
+                  <span>Audi RS6 Avant 2026 <small>tabela FIPE · out/2026</small></span>
                   <b>R$ 1.198.549</b>
-                  <small>entrada de R$ 479.549 · R$ 719.000 financiados em 48 parcelas</small>
+                </div>
+                <div class="ficha-barra" aria-hidden="true"><i></i></div>
+                <div class="ficha-partes">
+                  <span>Entrada (40%) <b>R$ 479.549</b></span>
+                  <span>Financiado em 48 parcelas <b>R$ 719.000</b></span>
+                </div>
+              </div>
+              <!-- comparador: dois lados iguais, um por cima do outro; o de cima (ajustado) é recortado na divisória.
+                   Cada lado tem um palco (atrás do carro 3D) e as linhas da conta, preenchidas pelo inicio/secoes.js -->
+              <div class="comparador" id="comparador">
+                <div class="lado original">
+                  <div class="palco">
+                    <span class="lado-rotulo">
+                      <svg viewBox="0 0 24 24">
+                        <path d="M12 3.6l9.4 16.4H2.6z" />
+                        <path d="M12 9.6v4.8M12 17.2v.2" />
+                      </svg>
+                      <b>Original</b>
+                      <small>como o banco ofereceu</small>
+                    </span>
+                  </div>
+                  <div class="linhas">
+                    <div class="linha" style="--ordem: 1">
+                      <i class="linha-icone">
+                        <svg viewBox="0 0 24 24">
+                          <path d="M18.5 5.5l-13 13" />
+                          <circle cx="7.2" cy="7.2" r="2.3" />
+                          <circle cx="16.8" cy="16.8" r="2.3" />
+                        </svg>
+                      </i>
+                      <span class="linha-nome">Taxa de juros</span>
+                      <small>o preço do dinheiro, cobrado todo mês</small>
+                      <b data-campo="juros"></b>
+                    </div>
+                    <div class="linha" style="--ordem: 2">
+                      <i class="linha-icone">
+                        <svg viewBox="0 0 24 24">
+                          <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z" />
+                          <path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
+                        </svg>
+                      </i>
+                      <span class="linha-nome">Encargos</span>
+                      <small>tarifas e seguros somados à dívida</small>
+                      <b data-campo="encargos"></b>
+                    </div>
+                    <div class="linha" style="--ordem: 3">
+                      <i class="linha-icone">
+                        <svg viewBox="0 0 24 24"><path d="M17.5 5.5h-11l6 6.5-6 6.5h11" /></svg>
+                      </i>
+                      <span class="linha-nome">CET</span>
+                      <small>custo efetivo total: tudo somado, por mês</small>
+                      <b data-campo="cet"></b>
+                    </div>
+                    <div class="linha" style="--ordem: 4">
+                      <i class="linha-icone">
+                        <svg viewBox="0 0 24 24">
+                          <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+                          <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+                        </svg>
+                      </i>
+                      <span class="linha-nome">Parcela</span>
+                      <small>valor fixo de cada uma das 48</small>
+                      <b data-campo="parcela"></b>
+                    </div>
+                  </div>
+                </div>
+                <div class="lado ajustado" aria-hidden="true">
+                  <div class="palco">
+                    <span class="lado-rotulo">
+                      <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="M8 12.4l2.7 2.7L16.2 9.6" />
+                      </svg>
+                      <b>Ajustado</b>
+                      <small>dentro das referências</small>
+                    </span>
+                  </div>
+                  <div class="linhas">
+                    <div class="linha" style="--ordem: 1">
+                      <i class="linha-icone">
+                        <svg viewBox="0 0 24 24">
+                          <path d="M18.5 5.5l-13 13" />
+                          <circle cx="7.2" cy="7.2" r="2.3" />
+                          <circle cx="16.8" cy="16.8" r="2.3" />
+                        </svg>
+                      </i>
+                      <span class="linha-nome">Taxa de juros</span>
+                      <small>o preço do dinheiro, cobrado todo mês</small>
+                      <b data-campo="juros"></b>
+                      <em class="diferenca" data-campo="diferenca-juros"></em>
+                    </div>
+                    <div class="linha" style="--ordem: 2">
+                      <i class="linha-icone">
+                        <svg viewBox="0 0 24 24">
+                          <path d="M6 3.5h12v17l-3-1.8-3 1.8-3-1.8-3 1.8z" />
+                          <path d="M9 8.5h6M9 12h6M9 15.5h3.5" />
+                        </svg>
+                      </i>
+                      <span class="linha-nome">Encargos</span>
+                      <small>tarifas e seguros somados à dívida</small>
+                      <b data-campo="encargos"></b>
+                      <em class="diferenca" data-campo="diferenca-encargos"></em>
+                    </div>
+                    <div class="linha" style="--ordem: 3">
+                      <i class="linha-icone">
+                        <svg viewBox="0 0 24 24"><path d="M17.5 5.5h-11l6 6.5-6 6.5h11" /></svg>
+                      </i>
+                      <span class="linha-nome">CET</span>
+                      <small>custo efetivo total: tudo somado, por mês</small>
+                      <b data-campo="cet"></b>
+                      <em class="diferenca" data-campo="diferenca-cet"></em>
+                    </div>
+                    <div class="linha" style="--ordem: 4">
+                      <i class="linha-icone">
+                        <svg viewBox="0 0 24 24">
+                          <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+                          <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+                        </svg>
+                      </i>
+                      <span class="linha-nome">Parcela</span>
+                      <small>valor fixo de cada uma das 48</small>
+                      <b data-campo="parcela"></b>
+                      <em class="diferenca" data-campo="diferenca-parcela"></em>
+                    </div>
+                  </div>
                 </div>
                 <div class="carro-visor">
                   <canvas class="tela-carro-3d" aria-hidden="true"></canvas>
@@ -433,54 +578,7 @@
                     </svg>
                   </button>
                 </div>
-              </div>
-              <div class="comparador" id="comparador">
-                <div class="lado original">
-                  <span class="lado-rotulo">Original</span>
-                  <div class="linha">
-                    <span>Taxa</span>
-                    <b>2,8% a.m.</b>
-                  </div>
-                  <div class="linha">
-                    <span>Encargos</span>
-                    <b>R$ 59.700</b>
-                  </div>
-                  <div class="linha">
-                    <span>CET</span>
-                    <b>3,4% a.m.</b>
-                  </div>
-                  <div class="linha">
-                    <span>Parcela</span>
-                    <b data-campo="parcela"></b>
-                  </div>
-                  <div class="linha">
-                    <span>Total pago</span>
-                    <b data-campo="total"></b>
-                  </div>
-                </div>
-                <div class="lado ajustado" aria-hidden="true">
-                  <span class="lado-rotulo">Ajustado</span>
-                  <div class="linha">
-                    <span>Taxa</span>
-                    <b>2,4% a.m.</b>
-                  </div>
-                  <div class="linha">
-                    <span>Encargos</span>
-                    <b>R$ 36.400</b>
-                  </div>
-                  <div class="linha">
-                    <span>CET</span>
-                    <b>2,9% a.m.</b>
-                  </div>
-                  <div class="linha">
-                    <span>Parcela</span>
-                    <b data-campo="parcela"></b>
-                  </div>
-                  <div class="linha">
-                    <span>Total pago</span>
-                    <b data-campo="total"></b>
-                  </div>
-                </div>
+                <i class="luz-lados" aria-hidden="true"></i>
                 <i class="divisoria"></i>
                 <input
                   type="range"
@@ -490,7 +588,46 @@
                   aria-label="Divisória entre contrato original e ajustado"
                 />
               </div>
-              <div class="economia">Diferença no total pago<b id="economia-valor"></b></div>
+              <!-- total das 48 parcelas: quanto é o valor financiado e quanto é juros e encargos -->
+              <div class="resultado">
+                <div class="resultado-barras">
+                  <div class="resultado-titulo">Total pago nas 48 parcelas</div>
+                  <div class="barra-total original">
+                    <span>Original</span>
+                    <div class="trilho" aria-hidden="true">
+                      <i class="parte-financiado"></i>
+                      <i class="parte-custo"></i>
+                    </div>
+                    <b data-campo="total"></b>
+                  </div>
+                  <div class="barra-total ajustado">
+                    <span>Ajustado</span>
+                    <div class="trilho" aria-hidden="true">
+                      <i class="parte-financiado"></i>
+                      <i class="parte-custo"></i>
+                      <i class="parte-economia"></i>
+                    </div>
+                    <b data-campo="total"></b>
+                  </div>
+                  <div class="legenda-barras" aria-hidden="true">
+                    <span class="cor-financiado">valor financiado</span>
+                    <span class="cor-custo">juros e encargos</span>
+                    <span class="cor-economia">diferença</span>
+                  </div>
+                </div>
+                <div class="economia">
+                  <span class="economia-icone">
+                    <svg viewBox="0 0 24 24">
+                      <ellipse cx="12" cy="6.5" rx="7" ry="2.8" />
+                      <path d="M5 6.5v5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-5" />
+                      <path d="M5 11.5v5c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8v-5" />
+                    </svg>
+                  </span>
+                  <small>Com o contrato ajustado, você deixa de pagar</small>
+                  <b id="economia-valor"></b>
+                  <span id="economia-equivale"></span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

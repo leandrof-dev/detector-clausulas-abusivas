@@ -43,7 +43,7 @@ function iniciarPaginaInicial() {
   addEventListener('load', () => quandoOcioso(montarIceberg, 2500));
   quandoChegarPerto(document.getElementById('iceberg'), '150%', montarIceberg);
   quandoChegarPerto(document.getElementById('cartao-montanha'), '150%', montarMontanha);
-  quandoChegarPerto(document.querySelector('.carro'), '200%', montarCarro);
+  quandoChegarPerto(document.getElementById('comparador'), '200%', montarCarro);
 }
 
 iniciarPaginaInicial();
