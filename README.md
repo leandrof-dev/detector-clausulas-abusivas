@@ -103,6 +103,7 @@ detector-clausulas-abusivas/
         │   │   ├── conteudo.js     textos e números que o JavaScript coloca na página
         │   │   ├── topo.js         topo da página (etapas, painel e animação do carro)
         │   │   ├── topo-cena.js    cena 3D do topo (piso espelhado, luzes, tom do ambiente, carro)
+        │   │   ├── topo-giro.js    giro parado do carro em vídeo no computador (a cena 3D descansa)
         │   │   ├── topo-cores.js   cores das 3 etapas do topo
         │   │   ├── iceberg.js      iceberg 3D da faixa "O problema"
         │   │   ├── montanha.js     montanha 3D da faixa "Nota de confiabilidade"
@@ -110,6 +111,7 @@ detector-clausulas-abusivas/
         │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, envia e monta o resultado
         │   └── paginas.js          FAQ, Sobre e Contato: liga os cartões 3D
         ├── models/                 modelos 3D: car.glb (topo), audi_rs5.glb (antes × depois), ice.glb (iceberg)
+        ├── videos/topo/            giro parado do carro do topo em vídeo (computador): vitrine e fim
         └── vendor/three/           biblioteca Three.js r160 (cópia local, sem depender de CDN externa)
 ```
 
@@ -267,12 +269,30 @@ A página inicial tem quatro cenas 3D. Para rodar bem em notebooks:
   carro continua girando suave e o notebook esquenta bem menos); rolando a página, voltam ao ritmo cheio da tela
   (`comum/desempenho.js`).
 - **Resolução que se adapta:** só diminui se a lentidão durar alguns segundos e volta a subir quando o aparelho folga.
-  No celular e no tablet vai até 2 pixels por ponto (nítido em telas densas, como a do iPhone) e nunca fica abaixo
-  de 1; no computador, até 1,5.
+  No celular e no tablet vai até 2 pixels por ponto (nítido em telas densas, como a do iPhone); no computador, até
+  1,5. Nunca fica abaixo de 1 (no computador ia até 0,7, e o carro ficava pixelado). Depois de uma pausa (giro em
+  vídeo na tela, aba escondida), os primeiros 2 s não contam: os primeiros quadros costumam sair lentos.
 - **Modo leve automático:** em placas de vídeo integradas mais simples (Intel, AMD Radeon Graphics/Vega) ou sem placa
   de vídeo, o `comum/desempenho.js` põe `<html data-desempenho="leve">`. Aí o brilho que corre nos títulos anda em
-  12 passos por segundo, os elementos entram sem desfoque, o reflexo do piso do topo fica menor e mais espaçado e o
-  3D começa em resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o ritmo nem na menor resolução.
+  12 passos por segundo, os elementos entram sem desfoque, o reflexo do piso do topo é desenhado a cada 3 quadros
+  (no celular, também menor) e o 3D começa em resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o
+  ritmo nem na menor resolução.
+- **Giro parado em vídeo (computador):** com a página parada no começo ou depois da etapa verde, o carro do topo
+  gira num vídeo gravado da própria cena 3D (uma volta em 36 s, 30 quadros por segundo) e a cena 3D para de desenhar:
+  tocar vídeo é trabalho do decodificador da placa de vídeo, bem mais leve. O vídeo entra aos poucos (0,5 s) por cima
+  da cena 3D, que gira junto por baixo até ele cobrir tudo; ao rolar, a cena 3D volta na hora, no ângulo exato em que
+  o vídeo estava (`inicio/topo-giro.js`). A rolagem continua toda em 3D, fluida e nítida. No celular, o topo continua
+  só em 3D.
+  - **Mesmo quadro no 3D e no vídeo:** no computador, a cena 3D usa o quadro dos vídeos, um 4:3 de câmera fixa, e
+    mostra a parte dele que cabe na tela, como o `object-fit: cover` faz com o vídeo (`inicio/topo-cena.js`). Assim
+    o carro tem o mesmo tamanho em telas de 4:3 até as mais largas (com um quadro 16:9, telas mais estreitas, como
+    uma janela de 1263×900, mostravam o carro até 27% maior).
+  - **Mesmo chão:** o reflexo do piso tem a resolução dos vídeos em qualquer tela (pela resolução da tela, o chão da
+    cena 3D ficava mais borrado que o do vídeo). Ao voltar para o começo, o chão clareia aos poucos, junto com o tom
+    colorido, que também cobre o reflexo do piso (antes, o tom cobria o chão por inteiro até desligar: o chão ficava
+    escuro, "fosco", e clareava de repente, bem na hora da troca).
+  - Conferido imagem por imagem: na troca, a diferença no carro fica abaixo do que ele muda sozinho em 0,1 s. Os
+    vídeos (1920×1440; vitrine 6,2 MB e fim 6,6 MB) só são baixados no computador, depois do carro 3D.
 - **Menos trabalho por quadro:** a cor das faixas e a cor das etapas do topo só são atualizadas quando mudam de
   verdade; o tom colorido do topo é desenhado dentro da cena 3D (antes era uma camada do CSS com `mix-blend-mode`,
   que obrigava o navegador a misturar a tela inteira a cada quadro); o ponto da linha dos passos anda com
