@@ -107,11 +107,14 @@ detector-clausulas-abusivas/
         │   │   ├── topo-cores.js   cores das 3 etapas do topo
         │   │   ├── iceberg.js      iceberg 3D da faixa "O problema"
         │   │   ├── montanha.js     montanha 3D da faixa "Nota de confiabilidade"
-        │   │   └── carro-comparacao.js  carro 3D da faixa "Antes × depois" (com tela cheia)
+        │   │   ├── carro-comparacao.js  carro girando em vídeo na faixa "Antes × depois"
+        │   │   ├── carro-tela-cheia.js  o mesmo carro em 3D, em tela cheia (baixado só quando a pessoa pede)
+        │   │   └── carro-3d.js     cena 3D do carro do "Antes × depois" (luzes, reflexos, sombra e câmera)
         │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, envia e monta o resultado
         │   └── paginas.js          FAQ, Sobre e Contato: liga os cartões 3D
-        ├── models/                 modelos 3D: car.glb (topo), audi_rs5.glb (antes × depois), ice.glb (iceberg)
+        ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg)
         ├── videos/topo/            giro parado do carro do topo em vídeo (computador): vitrine e fim
+        ├── videos/comparacao/      carro do "Antes × depois" girando em vídeo (computador e celular) e as capas
         └── vendor/three/           biblioteca Three.js r160 (cópia local, sem depender de CDN externa)
 ```
 
@@ -259,13 +262,14 @@ Só os nomes aparecem aqui. Os valores ficam no seu `.env` (computador) ou no pa
 
 ## 12. Desempenho
 
-A página inicial tem quatro cenas 3D. Para rodar bem em notebooks:
+A página inicial tem três cenas 3D (carro do topo, iceberg e montanha); o carro do "Antes × depois" gira em vídeo e
+só vira 3D na tela cheia. Para rodar bem em notebooks:
 
-- **Cenas montadas sob demanda:** iceberg, montanha e carro do "Antes × depois" só são criados quando a pessoa chega
-  perto deles (`inicio/principal.js`).
+- **Cenas montadas sob demanda:** iceberg e montanha só são criados (e o vídeo do carro do "Antes × depois" só é
+  baixado) quando a pessoa chega perto deles (`inicio/principal.js`).
 - **Nada é desenhado fora da tela:** cada cena para quando sai da tela, e as animações de CSS das faixas que não
   aparecem ficam pausadas (classe `.fora-da-tela`).
-- **30 quadros por segundo com a página parada:** sem rolagem, as quatro cenas 3D desenham metade dos quadros (o
+- **30 quadros por segundo com a página parada:** sem rolagem, as três cenas 3D desenham metade dos quadros (o
   carro continua girando suave e o notebook esquenta bem menos); rolando a página, voltam ao ritmo cheio da tela
   (`comum/desempenho.js`).
 - **Resolução que se adapta:** só diminui se a lentidão durar alguns segundos e volta a subir quando o aparelho folga.
@@ -275,9 +279,9 @@ A página inicial tem quatro cenas 3D. Para rodar bem em notebooks:
 - **Modo leve automático:** em placas de vídeo integradas mais simples (Intel, AMD Radeon Graphics/Vega) ou sem placa
   de vídeo, o `comum/desempenho.js` põe `<html data-desempenho="leve">`. Aí o brilho que corre nos títulos anda em
   12 passos por segundo, os elementos entram sem desfoque, o reflexo do piso do topo é desenhado a cada 3 quadros
-  (no celular, também menor), o carro do "Antes × depois" fica sem a luz vermelha e verde por cima (uma camada de
-  mistura de cores, refeita a cada quadro do 3D) e o 3D começa em resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o
-  ritmo nem na menor resolução.
+  (no celular, também menor), no cartão do "Antes × depois" a luz vermelha e verde por cima do carro some e as luzes
+  do fundo deixam de misturar cores (as duas camadas eram refeitas a cada quadro do vídeo), e o 3D começa em
+  resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o ritmo nem na menor resolução.
 - **Giro parado em vídeo (computador):** com a página parada no começo ou depois da etapa verde, o carro do topo
   gira num vídeo gravado da própria cena 3D (uma volta em 36 s, 30 quadros por segundo) e a cena 3D para de desenhar:
   tocar vídeo é trabalho do decodificador da placa de vídeo, bem mais leve. O vídeo entra aos poucos (0,5 s) por cima
@@ -292,6 +296,22 @@ A página inicial tem quatro cenas 3D. Para rodar bem em notebooks:
     da cena 3D ficava mais borrado ("fosco") que o do vídeo e mudava de repente na troca.
   - Conferido imagem por imagem: na troca, a diferença no carro fica abaixo do que ele muda sozinho em 0,1 s. Os
     vídeos (1920×1440; vitrine 6,2 MB e fim 6,6 MB) só são baixados no computador, depois do carro 3D.
+- **Carro do "Antes × depois" em vídeo:** o Polo do cartão gira num vídeo gravado da própria cena 3D
+  (`inicio/carro-3d.js`): uma volta em 21 s, 30 quadros por segundo, emendando sem corte. São dois vídeos, escolhidos
+  pela largura da tela: computador (1536×512, 2,3 MB) e celular (768×432, 1,4 MB), cada um com uma capa WebP de
+  menos de 20 KB, que aparece enquanto o vídeo baixa. O vídeo só é baixado quando a pessoa chega perto da faixa, só
+  toca enquanto aparece na tela e pausa com a tela cheia aberta (`inicio/carro-comparacao.js`).
+  - **3D só na tela cheia:** o `polo.glb` (3,2 MB) e o código da tela cheia só são baixados quando a pessoa passa o
+    mouse, toca ou chega com o teclado no botão de tela cheia, e a cena só é montada quando ela abre
+    (`inicio/carro-tela-cheia.js`). Ali dá para ver o carro inteiro, girar e aproximar. A tela cheia começa no
+    ângulo em que o vídeo estava e gira no mesmo ritmo até a pessoa pegar o carro; ao fechar (botão ou Esc), o vídeo
+    continua do ângulo em que o carro ficou. As luzes acompanham a câmera, então o carro tem o mesmo brilho e as
+    mesmas cores do vídeo em qualquer ângulo.
+  - **Medido** (Chrome sem placa de vídeo, 6 s parado na faixa): o navegador trabalhou 0,6 s, contra 6,2 s com o
+    carro antigo em 3D; a página passou de 11 para 60 quadros por segundo; e a faixa baixa 2,3 MB no computador
+    (1,4 MB no celular), contra 4,1 MB.
+  - Com "reduzir movimento" ligado no aparelho, o carro fica parado no primeiro quadro (na tela cheia, só gira com
+    a mão).
 - **Menos trabalho por quadro:** a cor das faixas e a cor das etapas do topo só são atualizadas quando mudam de
   verdade; o tom colorido do topo é desenhado dentro da cena 3D (antes era uma camada do CSS com `mix-blend-mode`,
   que obrigava o navegador a misturar a tela inteira a cada quadro); o ponto da linha dos passos anda com
@@ -305,13 +325,15 @@ A página inicial tem quatro cenas 3D. Para rodar bem em notebooks:
 
   | Modelo | Antes | Depois |
   | --- | --- | --- |
-  | `audi_rs5.glb` (Antes × depois) | 13,3 MB · 757 chamadas de desenho por quadro | 4,1 MB · 32 chamadas |
+  | `polo.glb` (Antes × depois, tela cheia) | 12,3 MB · 213 chamadas de desenho por quadro | 3,2 MB · 23 chamadas |
   | `car.glb` (topo) | 7,5 MB · 79 chamadas de desenho por quadro | 4,3 MB · 46 chamadas |
   | `ice.glb` (iceberg) | 0,9 MB | sem mudança |
 
   Os modelos foram otimizados com [glTF-Transform](https://gltf-transform.dev/) (Node.js, fora do projeto). O
   navegador abre o formato comprimido com o `meshopt_decoder` que acompanha o Three.js
-  (`vendor/three/addons/libs/`). Os arquivos originais continuam no histórico do Git.
+  (`vendor/three/addons/libs/`). O `car.glb` original continua no histórico do Git; o Polo original ficou fora do
+  repositório. No Polo, a pintura amarela virou prata, as placas ficaram em branco e os vidros trocaram a
+  transmissão (que obriga o Three.js a desenhar o carro duas vezes por quadro) por uma transparência simples.
 
 ## 13. Padrões de organização do código
 

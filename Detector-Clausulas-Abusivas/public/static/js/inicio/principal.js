@@ -1,6 +1,6 @@
 /* Página inicial: liga cada parte na ordem certa.
-   As cenas 3D das seções só são montadas quando a pessoa chega perto delas (ou quando o navegador fica
-   ocioso): a página abre mais rápido e o computador não desenha o que ninguém está vendo. */
+   As cenas 3D das seções (e o vídeo do carro do antes × depois) só são montadas quando a pessoa chega perto delas
+   (ou quando o navegador fica ocioso): a página abre mais rápido e o computador não desenha o que ninguém está vendo. */
 import { iniciarCartoes3D } from '../comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from '../comum/desempenho.js';
 import { quandoChegarPerto } from '../comum/utilidades.js';
