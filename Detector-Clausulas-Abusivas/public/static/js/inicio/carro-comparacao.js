@@ -1,6 +1,6 @@
-/* Seção "Antes × depois": carro 3D (public/static/models/audi_rs5.glb) girando no cartão.
-   O botão de tela cheia leva o mesmo canvas para uma camada por cima da página, onde dá para
-   girar, aproximar e afastar com o mouse ou com os dedos. */
+/* Seção "Antes × depois": carro 3D (public/static/models/audi_rs5.glb) girando no palco do comparador.
+   No cartão, quem recebe o mouse e os dedos é a divisória (o canvas fica por baixo dela). O botão de tela cheia
+   leva o mesmo canvas para uma camada por cima da página, onde dá para girar, aproximar e afastar. */
 import * as THREE from 'three'; // biblioteca 3D. Ex.: new THREE.PerspectiveCamera(24, 2, 0.05, 100)
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; // girar a câmera com mouse/dedos. Ex.: new OrbitControls(camera, canvas)
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'; // "sala" que dá reflexos realistas. Ex.: new RoomEnvironment()
@@ -237,7 +237,7 @@ function fecharTelaCheia(estado) {
 
 /** Monta a cena do carro, liga o giro e o botão de tela cheia. */
 export function iniciarCarroComparacao() {
-  const moldura = document.querySelector('.carro .carro-visor');
+  const moldura = document.querySelector('#comparador .carro-visor');
   const canvas = moldura.querySelector('.tela-carro-3d');
   const renderizador = new THREE.WebGLRenderer({
     canvas,
@@ -299,5 +299,4 @@ export function iniciarCarroComparacao() {
     atualizarLaco(estado);
   });
   pecas.botaoTelaCheia.addEventListener('click', () => abrirTelaCheia(estado));
-  canvas.addEventListener('click', () => abrirTelaCheia(estado));
 }
