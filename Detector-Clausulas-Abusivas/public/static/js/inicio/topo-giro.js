@@ -117,10 +117,12 @@ export function tentarEntrar(giroEmVideo, nome, quadroDaCena) {
       entrada.quadro = (Math.floor(quadroDaCena) + entrada.margem) % quadros;
       irParaQuadro(sequencia.video, entrada.quadro);
     } else if (falta < 1 || falta > quadros / 2) {
-      sequencia.video.classList.add('visivel');
+      sequencia.video.classList.add('visivel'); // aparece aos poucos, em 0,5 s (inicio.css)
       sequencia.video.play().catch(() => {}); // se o navegador recusar, o vídeo fica parado nesse quadro
       giroEmVideo.ativo = nome;
       giroEmVideo.entrada = null;
+      giroEmVideo.aparecendo = true;
+      giroEmVideo.limiteDaEntrada = performance.now() + 2000; // se o fim da transição não chegar, para de esperar
       entrou = true;
     }
   }
@@ -139,10 +141,11 @@ export function sairDoGiro(giroEmVideo) {
   video.pause();
   const quadro = quadroAtual(video);
   giroEmVideo.ativo = '';
+  giroEmVideo.aparecendo = false;
   return quadro;
 }
 
-/** Tira os vídeos da frente (a cena 3D já desenhou o quadro dela por baixo). */
+/** Tira os vídeos da frente na hora (a cena 3D já desenhou o quadro dela por baixo). */
 export function esconderGiro(giroEmVideo) {
   Object.values(giroEmVideo.sequencias).forEach((sequencia) => sequencia.video.classList.remove('visivel'));
 }
@@ -163,12 +166,17 @@ export function criarGiroEmVideo(elemento) {
     sequencias: {},
     ativo: '', // '', 'vitrine' ou 'fim': qual vídeo está na tela no lugar da cena 3D
     entrada: null, // troca em preparo: { nome, quadro, margem }
+    aparecendo: false, // o vídeo que acabou de entrar ainda está aparecendo por cima da cena 3D (até o fim da transição)
+    limiteDaEntrada: 0,
     carregando: false,
     desligado: false,
   };
   elemento.querySelectorAll('video').forEach((video) => {
     video.muted = true; // vídeo sem som: o navegador deixa tocar sozinho
     video.addEventListener('loadedmetadata', () => acordarVideo(video)); // no Safari, prepara os quadros
+    video.addEventListener('transitionend', () => {
+      giroEmVideo.aparecendo = false; // o vídeo terminou de aparecer: a cena 3D por baixo já pode descansar
+    });
     giroEmVideo.sequencias[video.dataset.giro] = { video, pronto: false, url: '' };
   });
   return giroEmVideo;

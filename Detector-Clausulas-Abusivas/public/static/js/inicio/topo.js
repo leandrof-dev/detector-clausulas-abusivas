@@ -4,7 +4,7 @@
    textos e números em conteudo.js. */
 import * as THREE from 'three'; // biblioteca 3D. Ex.: THREE.MathUtils.lerp(0, 10, 0.5) → 5
 import { conteudoDoTopo } from './conteudo.js';
-import { criarCenaDoTopo, mudarResolucao } from './topo-cena.js';
+import { criarCenaDoTopo, enquadramentoDoComputador, mudarResolucao } from './topo-cena.js';
 import { corDaEtapa, luminancia, misturarOklab, paletaDoTopo } from './topo-cores.js';
 import {
   anguloDoQuadro,
@@ -196,7 +196,8 @@ function girarCarro(estado, segundos, parado) {
 }
 
 /** Câmera: distância que enquadra o carro; aproxima um pouco no fim.
-    Computador e celular deitado: o carro ocupa cerca de 46% da largura da tela.
+    Computador e celular deitado: o carro ocupa cerca de 46% da largura da tela. No computador a câmera é fixa
+    (quadro 4:3 de inicio/topo-cena.js, o mesmo dos vídeos do giro parado); no celular deitado, vem da largura.
     Celular em pé: cerca de 86% da largura, cabendo (com o reflexo) no espaço reservado para ele; a câmera
     sobe junto com a distância para olhar o carro do mesmo ângulo que no computador. */
 function posicionarCamera(estado) {
@@ -214,7 +215,10 @@ function posicionarCamera(estado) {
       distancia * (1 - 0.05 * progresso),
     );
   } else {
-    const distancia = limitar(4.3 / (0.46 * vistaPorUnidade * camera.aspect), 7, 14);
+    const distancia =
+      arranjo === 'computador'
+        ? enquadramentoDoComputador().distancia
+        : limitar(4.3 / (0.46 * vistaPorUnidade * camera.aspect), 7, 14);
     camera.position.set(0, 1.7 - 0.15 * progresso, distancia * (1 - 0.05 * progresso));
   }
   camera.lookAt(0, 0.8, 0);
@@ -317,6 +321,7 @@ function giroContinua(estado, alvo) {
 function voltarParaCena(estado) {
   const nome = estado.giro.ativo;
   const angulo = anguloDoQuadro(nome, sairDoGiro(estado.giro));
+  estado.pecas.reflexo.redesenhar = true; // o reflexo guardado é de antes do vídeo, com o carro em outro ângulo
   if (nome === 'vitrine') {
     estado.anguloVitrine = angulo;
   } else {
@@ -328,8 +333,7 @@ function voltarParaCena(estado) {
 
 /** Com o carro girando parado (no começo, já sem o efeito da rolagem; no fim, já na velocidade final), prepara a
     troca da cena 3D pelo vídeo do giro (topo-giro.js). Os vídeos só são baixados no computador, depois do carro 3D.
-    Com o vídeo na tela, a cena 3D fica escondida por baixo: no fim do topo o vídeo esmaece um pouco (a saída) e,
-    sem isso, o último quadro da cena (com o carro em outra posição) aparecia por trás dele. */
+    O vídeo entra aos poucos por cima da cena 3D, que continua desenhando, no mesmo ângulo, até ele cobrir tudo. */
 function prepararGiroEmVideo(estado, alvo) {
   const { giro, pecas } = estado;
   const pode = pecas.arranjo === 'computador' && pecas.carroPronto;
@@ -345,19 +349,22 @@ function prepararGiroEmVideo(estado, alvo) {
   if (naVitrine) entrou = tentarEntrar(giro, 'vitrine', quadroDaVitrine(estado.anguloVitrine));
   else if (noFim) entrou = tentarEntrar(giro, 'fim', quadroDoFim(estado.giroExtra + estado.deslize));
   else cancelarEntrada(giro);
-  if (entrou) pecas.canvas.style.visibility = 'hidden';
 }
 
 /** Um pedido de quadro do navegador. Com a página parada, desenha no máximo 30 quadros por segundo;
     rolando (ou com o carro ainda alcançando a rolagem), desenha todos (comum/desempenho.js).
-    Com o giro parado em vídeo na tela, a cena 3D não desenha nada: só a saída do topo acompanha a rolagem. */
+    Com o giro parado em vídeo na tela, a cena 3D não desenha nada (fica escondida: no fim do topo o vídeo esmaece um
+    pouco, e o último quadro da cena, com o carro em outro ângulo, apareceria por trás dele); só a saída do topo
+    acompanha a rolagem. Enquanto o vídeo ainda está aparecendo, a cena continua girando por baixo, junto com ele. */
 function desenharQuadro(estado, agora) {
   const alturaRolavel = Math.max(1, estado.pagina.trilho.offsetHeight - innerHeight);
   const alvo = limitar(scrollY / alturaRolavel);
   const noVideo = estado.giro.ativo !== '' && giroContinua(estado, alvo);
   const saindoDoVideo = estado.giro.ativo !== '' && !noVideo;
+  const videoAparecendo = noVideo && estado.giro.aparecendo && agora < estado.giro.limiteDaEntrada;
 
-  if (noVideo) {
+  if (noVideo && !videoAparecendo) {
+    if (estado.pecas.canvas.style.visibility !== 'hidden') estado.pecas.canvas.style.visibility = 'hidden';
     atualizarSaida(estado, alturaRolavel); // depois do fim do topo, a rolagem ainda esmaece texto e painel
     atualizarSeta(estado);
   } else if (saindoDoVideo || quadroDaVez(estado.ritmo, agora, Math.abs(alvo - estado.progresso) > 0.0005)) {
@@ -389,7 +396,7 @@ function desenharQuadro(estado, agora) {
       // o vídeo sai da frente e a cena reaparece depois de desenhar o quadro novo (no mesmo quadro da tela)
       esconderGiro(estado.giro);
       estado.pecas.canvas.style.visibility = '';
-    } else {
+    } else if (!videoAparecendo) {
       prepararGiroEmVideo(estado, alvo);
     }
   }

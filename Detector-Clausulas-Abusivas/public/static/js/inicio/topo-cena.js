@@ -87,13 +87,17 @@ function gradienteRedondo(paradas) {
   return textura;
 }
 
-/** Fundo: escuro onde há texto, cinza-azulado claro ao redor do carro e no piso (o piso espelha este fundo). */
-function desenharFundo() {
+/** Fundo: escuro onde há texto, cinza-azulado claro ao redor do carro e no piso (o piso espelha este fundo).
+    `margem` (em pixels) estende o desenho para cima e para baixo, sem esticar nada: é o fundo do quadro 4:3 do
+    computador, em que o desenho original fica na faixa 16:9 do meio.
+    Ex.: desenharFundo() → 1024×512 · desenharFundo(85) → 1024×682, com o desenho de sempre entre y 85 e 597 */
+function desenharFundo(margem = 0) {
   const tela = document.createElement('canvas');
   tela.width = 1024;
-  tela.height = 512;
+  tela.height = 512 + 2 * margem;
   const contexto = tela.getContext('2d');
-  // degradê vertical
+  contexto.translate(0, margem); // daqui em diante, as mesmas coordenadas do desenho original (0 a 512)
+  // degradê vertical (acima e abaixo dele continuam as cores das pontas)
   const vertical = contexto.createLinearGradient(0, 0, 0, 512);
   [
     [0, '#060a13'],
@@ -109,14 +113,14 @@ function desenharFundo() {
     [1, '#161d2c'],
   ].forEach(([posicao, cor]) => vertical.addColorStop(posicao, cor));
   contexto.fillStyle = vertical;
-  contexto.fillRect(0, 0, 1024, 512);
+  contexto.fillRect(0, -margem, 1024, 512 + 2 * margem);
   // clarão atrás do carro
   const clarao = contexto.createRadialGradient(640, 230, 0, 640, 230, 430);
   clarao.addColorStop(0, 'rgba(215,226,247,.34)');
   clarao.addColorStop(0.6, 'rgba(150,170,205,.1)');
   clarao.addColorStop(1, 'rgba(150,170,205,0)');
   contexto.fillStyle = clarao;
-  contexto.fillRect(0, 0, 1024, 512);
+  contexto.fillRect(0, -margem, 1024, 512 + 2 * margem);
   // escurece a esquerda, onde fica o texto
   const lateral = contexto.createLinearGradient(0, 0, 1024, 0);
   lateral.addColorStop(0, 'rgba(4,7,13,.66)');
@@ -124,7 +128,7 @@ function desenharFundo() {
   lateral.addColorStop(0.5, 'rgba(4,7,13,.28)');
   lateral.addColorStop(0.78, 'rgba(4,7,13,0)');
   contexto.fillStyle = lateral;
-  contexto.fillRect(0, 0, 1024, 512);
+  contexto.fillRect(0, -margem, 1024, 512 + 2 * margem);
   // arcos de luz e a linha do horizonte
   contexto.shadowColor = 'rgba(150,190,255,.8)';
   contexto.shadowBlur = 24;
@@ -246,7 +250,9 @@ function criarPiso(cena, reflexo) {
   piso.material.depthWrite = false;
   piso.renderOrder = 2;
   piso.onBeforeRender = function (renderer, scene, ...resto) {
-    if (contagem.quadro++ % reflexo.saltos === 0) {
+    const naVez = contagem.quadro++ % reflexo.saltos === 0;
+    if (naVez || reflexo.redesenhar) {
+      reflexo.redesenhar = false; // pedido avulso (o reflexo guardado ficou velho ou foi apagado)
       const fundo = scene.background;
       const alfa = renderer.getClearAlpha();
       scene.background = null;
@@ -486,29 +492,80 @@ function trocarFundoEmPe(pecas, centro, proporcao) {
   pecas.cena.background = fundo.textura;
 }
 
-/** Tamanho do quadro desenhado. No computador o desenho é sempre 16:9, como os vídeos do giro parado (gravados em
-    1920×1080), e o CSS corta as sobras para cobrir a tela (object-fit: cover), igual faz com o vídeo: assim o vídeo
-    e a cena 3D mostram o carro no mesmo tamanho e lugar, e a troca entre eles não aparece.
-    Ex.: quadroDoDesenho('computador', 1440, 900) → { largura: 1600, altura: 900 } */
-function quadroDoDesenho(arranjo, largura, altura) {
-  const dezesseisPorNove =
-    arranjo === 'computador'
-      ? { largura: Math.max(largura, (altura * 16) / 9), altura: Math.max(altura, (largura * 9) / 16) }
-      : null;
-  const quadro = dezesseisPorNove || { largura, altura };
-  return quadro;
+/** Enquadramento do carro no computador: um quadro virtual 4:3 visto por uma câmera fixa, com a mesma largura de cena
+    à vista do 16:9 de antes (o carro ocupa a mesma fração da largura) e mais cena acima e abaixo. Em telas 16:9 ou
+    mais largas aparece a faixa do meio desse quadro (igual a antes); nas mais estreitas, até 4:3, aparece mais da
+    altura e o carro continua do mesmo tamanho (com o quadro 16:9, ele era ampliado para cobrir a altura: numa janela
+    de 1263×900, ficava 27% maior). Os vídeos do giro parado são gravados nesse quadro (1920×1440), com esta câmera.
+    Ex.: enquadramentoDoComputador() → { proporcao: 1.33, campoDeVisao: 39.3, distancia: 9.81, faixa16por9: 0.75, … } */
+export function enquadramentoDoComputador() {
+  const meiaAltura = Math.tan(0.2618); // campo de visão de 30° no quadro 16:9 de antes
+  const proporcao = 4 / 3;
+  const enquadramento = {
+    proporcao,
+    campoDeVisao: THREE.MathUtils.radToDeg(2 * Math.atan((meiaAltura * 16) / 9 / proporcao)),
+    distancia: 4.3 / (0.46 * 2 * meiaAltura * (16 / 9)), // a mesma do 16:9 de antes
+    faixa16por9: (9 / 16) * proporcao, // altura da faixa 16:9 dentro do quadro (as manchas de cor ficam nela)
+    // reflexo do piso no quadro inteiro: o mesmo dos vídeos do giro (metade de 1920×1440), em qualquer tela. Pela
+    // resolução da tela, o chão da cena 3D saía mais borrado ("fosco") que o do vídeo em telas menores, no modo leve
+    // ou com a resolução reduzida, e mudava de repente quando o vídeo assumia
+    reflexo: { largura: 960, altura: 720 },
+  };
+  return enquadramento;
+}
+
+/** Fundo do quadro 4:3: o desenho de sempre na faixa 16:9 do meio, continuando acima e abaixo (feito uma vez só). */
+function fundoDoComputador(pecas, faixa16por9) {
+  if (!pecas.fundoComputador) {
+    pecas.fundoComputador = desenharFundo(Math.round((512 * (1 / faixa16por9 - 1)) / 2));
+  }
+  return pecas.fundoComputador;
+}
+
+/** Computador: mostra a parte da tela do quadro virtual 4:3, como o object-fit: cover do CSS faz com o vídeo do giro
+    (o quadro cobre a tela e as sobras são cortadas igualmente dos dois lados), mas desenhando só a parte que aparece.
+    O carro fica 7% à direita do meio do quadro; o fundo e as manchas de cor acompanham o quadro. */
+function enquadrarComputador(pecas, largura, altura) {
+  const { proporcao, campoDeVisao, faixa16por9, reflexo } = enquadramentoDoComputador();
+  const quadro = { largura: Math.max(largura, altura * proporcao) };
+  quadro.altura = quadro.largura / proporcao;
+  const sobra = { x: (quadro.largura - largura) / 2, y: (quadro.altura - altura) / 2 }; // cortado de cada lado
+  const inicioDaFaixa = (1 - faixa16por9) / 2;
+  const fundo = fundoDoComputador(pecas, faixa16por9);
+  // o desenho original (512 de altura) fica exatamente na faixa 16:9 (corrige o arredondamento da margem)
+  const escalaVertical = 512 / fundo.image.height / faixa16por9;
+  const tom = pecas.tom.material.uniforms;
+  // mancha de cor (centro e raios em frações da faixa 16:9) → frações da parte que aparece
+  const mancha = (x, y, raioX, raioY) => [
+    (x * quadro.largura - sobra.x) / largura,
+    ((inicioDaFaixa + y * faixa16por9) * quadro.altura - sobra.y) / altura,
+    (raioX * quadro.largura) / largura,
+    (raioY * faixa16por9 * quadro.altura) / altura,
+  ];
+
+  pecas.camera.aspect = proporcao;
+  pecas.camera.fov = campoDeVisao;
+  pecas.camera.setViewOffset(quadro.largura, quadro.altura, sobra.x - quadro.largura * 0.07, sobra.y, largura, altura);
+  pecas.cena.background = fundo;
+  fundo.repeat.set(largura / quadro.largura, (altura / quadro.altura) * escalaVertical);
+  fundo.offset.set(sobra.x / quadro.largura, 0.5 - (0.5 - sobra.y / quadro.altura) * escalaVertical);
+  tom.uMancha1.value.set(...mancha(0.66, 0.62, 0.38, 0.48));
+  tom.uMancha2.value.set(...mancha(0.66, 0.92, 0.6, 0.3));
+  pecas.piso
+    .getRenderTarget()
+    .setSize(
+      Math.round((reflexo.largura * largura) / quadro.largura),
+      Math.round((reflexo.altura * altura) / quadro.altura),
+    );
 }
 
 /** Ajusta o desenho à tela e ao arranjo. Computador: carro um pouco à direita do meio (o texto ocupa a esquerda).
     Celular em pé: carro centralizado no espaço reservado para ele (.lugar-do-carro), acima do texto.
     Celular deitado: carro bem à direita. */
 function ajustarTamanho(pecas) {
+  const largura = Math.max(1, pecas.canvas.clientWidth);
+  const altura = Math.max(1, pecas.canvas.clientHeight);
   const arranjo = arranjoDoTopo(pecas.canvas);
-  const { largura, altura } = quadroDoDesenho(
-    arranjo,
-    Math.max(1, pecas.canvas.clientWidth),
-    Math.max(1, pecas.canvas.clientHeight),
-  );
   const deslocamento = { x: -largura * 0.07, y: 0 };
   const tom = pecas.tom.material.uniforms;
 
@@ -516,7 +573,10 @@ function ajustarTamanho(pecas) {
   pecas.alturaDaTela = altura;
   pecas.renderizador.setSize(largura, altura, false);
   pecas.camera.aspect = largura / altura;
-  if (arranjo === 'empilhado' && pecas.lugarDoCarro) {
+  pecas.camera.fov = 30;
+  if (arranjo === 'computador') {
+    enquadrarComputador(pecas, largura, altura);
+  } else if (arranjo === 'empilhado' && pecas.lugarDoCarro) {
     const lugar = pecas.lugarDoCarro.getBoundingClientRect();
     const tela = pecas.canvas.getBoundingClientRect();
     const centro = Math.min(0.6, Math.max(0.15, (lugar.top - tela.top + lugar.height * 0.47) / altura));
@@ -532,10 +592,14 @@ function ajustarTamanho(pecas) {
     tom.uMancha1.value.set(arranjo === 'deitado' ? 0.76 : 0.66, 0.62, 0.38, 0.48);
     tom.uMancha2.value.set(arranjo === 'deitado' ? 0.76 : 0.66, 0.92, 0.6, 0.3);
   }
-  pecas.camera.setViewOffset(largura, altura, deslocamento.x, deslocamento.y, largura, altura);
-  pecas.piso
-    .getRenderTarget()
-    .setSize(largura * pecas.resolucao * pecas.reflexo.escala, altura * pecas.resolucao * pecas.reflexo.escala);
+  if (arranjo !== 'computador') {
+    // celular: o desenho tem o formato da tela e o reflexo acompanha a resolução dele
+    pecas.camera.setViewOffset(largura, altura, deslocamento.x, deslocamento.y, largura, altura);
+    pecas.piso
+      .getRenderTarget()
+      .setSize(largura * pecas.resolucao * pecas.reflexo.escala, altura * pecas.resolucao * pecas.reflexo.escala);
+  }
+  pecas.reflexo.redesenhar = true; // mudar o tamanho apaga o reflexo guardado: redesenha já no próximo quadro
 }
 
 /** Muda a resolução do desenho (a regra que decide quando fica em comum/desempenho.js). */
@@ -545,8 +609,9 @@ export function mudarResolucao(pecas, valor) {
   ajustarTamanho(pecas);
 }
 
-/** Reflexo do piso: no computador, em metade da resolução e a cada 2 quadros; no celular, com um pouco menos
-    de resolução; no modo leve, ainda menor e a cada 3 quadros. */
+/** Reflexo do piso: desenhado a cada 2 quadros (3 no modo leve). No celular, com um pouco menos de resolução que o
+    desenho (no modo leve, ainda menor). No computador, a resolução é fixa, a mesma dos vídeos do giro
+    (enquadramentoDoComputador); a escala abaixo só vale se uma janela pequena virar um arranjo de celular. */
 function configurarReflexo(reflexo) {
   const leve = modoLeve();
   reflexo.escala = leve ? 0.3 : telaComMouse() ? 0.5 : 0.35;
@@ -563,7 +628,7 @@ export function criarCenaDoTopo(resolucao) {
   const luzPrincipal = new THREE.RectAreaLight(0xffffff, 6, 6, 2.6);
   const contraluz = new THREE.RectAreaLight(0x2f7dff, 6, 7, 2.2);
   const perolado = { cor: { value: new THREE.Color() }, forca: { value: 0 } };
-  const reflexo = { escala: 0.5, saltos: 2 };
+  const reflexo = { escala: 0.5, saltos: 2, redesenhar: false };
 
   configurarReflexo(reflexo);
   renderizador.setPixelRatio(resolucao);
@@ -590,6 +655,7 @@ export function criarCenaDoTopo(resolucao) {
     carro: criarGrupoDoCarro(cena),
     tom: criarTomDoAmbiente(cena),
     fundoDeitado: desenharFundo(),
+    fundoComputador: null, // feito na primeira vez que o arranjo do computador aparece
     fundoEmPe: { textura: null, centro: 0, proporcao: 0 },
     perolado,
     resolucao,

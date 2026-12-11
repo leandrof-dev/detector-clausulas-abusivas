@@ -70,13 +70,14 @@ function ativarModoLeve() {
 
 /** Resoluções do 3D para este aparelho, em pixels por ponto da tela: a inicial, a maior e a menor.
     Celular e tablet: até 2 (telas densas, como a do iPhone, ficam nítidas) e nunca abaixo de 1.
-    Computador: até 1,5 e no mínimo 0,7; no modo leve começa em 1,25 (pode subir se o aparelho folgar).
+    Computador: até 1,5 e no mínimo 1 (abaixo disso o carro fica pixelado; se o aparelho não aguentar nem em 1, entra
+    o modo leve); no modo leve começa em 1,25 (pode subir se o aparelho folgar).
     Ex.: iPhone (densidade 3) → { inicial: 2, maxima: 2, minima: 1 } */
 export function resolucoesDoAparelho() {
   const densidade = window.devicePixelRatio || 1;
   const toque = !telaComMouse();
   const maxima = Math.min(densidade, toque ? 2 : 1.5);
-  const minima = Math.min(densidade, toque ? 1 : 0.7);
+  const minima = Math.min(densidade, 1);
   const inicial = modoLeve() ? Math.min(maxima, 1.25) : maxima;
   const resolucoes = { inicial, maxima, minima };
   return resolucoes;
@@ -165,13 +166,16 @@ function avaliarJanela(ritmo, agora) {
   ritmo.janela = { soma: 0, esperado: 0, quadros: 0, plenos: 0 };
 }
 
-/** Soma um quadro desenhado na janela de medição (ignora os primeiros segundos, em que o modelo ainda carrega,
-    e as pausas de mais de 1 segundo, como a aba escondida ou a cena fora da tela). */
+/** Soma um quadro desenhado na janela de medição. Ignora os primeiros segundos, em que o modelo ainda carrega, e as
+    pausas de mais de 1 segundo (aba escondida, topo fora da tela, giro em vídeo), mais os 2 s depois delas: os
+    primeiros quadros depois de uma pausa costumam sair lentos e não querem dizer que o aparelho não aguenta. */
 function medirQuadro(ritmo, agora, intervalo, pleno) {
   const tela = Math.max(1000 / 60, Math.min(ritmo.intervaloDaTela, 1000 / 20)); // ritmo da tela, no máximo 60 por segundo
   const esperado = pleno ? tela : Math.max(1000 / 30, tela);
   if (intervalo > 1000) {
     ritmo.janela = { soma: 0, esperado: 0, quadros: 0, plenos: 0 };
+    ritmo.lentas = 0;
+    ritmo.pausaAte = agora + 2000;
   } else if (agora - ritmo.inicio > 2500 && agora > ritmo.pausaAte) {
     ritmo.janela.soma += intervalo;
     ritmo.janela.esperado += esperado;
