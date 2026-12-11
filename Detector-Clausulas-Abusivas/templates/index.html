@@ -395,144 +395,112 @@
         </div>
       </section>
 
-      <!-- 5 · Antes × depois: o carro gira num vídeo e abre em 3D na tela cheia (inicio/carro-comparacao.js);
-           divisória, tabela e contas no inicio/secoes.js -->
-      <section class="faixa" style="--cor: #7fd4ff">
+      <!-- 5 · Antes × depois: o mesmo financiamento com a taxa e os encargos do banco e com os da média do mercado. O carro
+           gira num pódio, em vídeo, e abre em 3D na tela cheia (inicio/carro-comparacao.js); a resposta, a tabela e as
+           barras são preenchidas pelo inicio/secoes.js -->
+      <section class="faixa faixa-comparacao" style="--cor: #7fd4ff">
         <div class="grade">
-          <div>
+          <div class="comparacao-texto">
             <span class="etiqueta revelar">Antes × depois</span>
             <h2 class="revelar">Quanto custa pagar <span class="destaque">acima do mercado?</span></h2>
             <p class="subtitulo revelar">
-              <b class="cor-original">Em vermelho</b>, o financiamento como o banco ofereceu.
-              <b class="cor-ajustado">Em verde</b>, o mesmo financiamento com taxa e encargos na média do mercado.
-            </p>
-            <!-- a resposta do título: o valor "corre" do zero quando aparece (inicio/secoes.js) -->
-            <div class="resposta-comparacao revelar" id="resposta-comparacao">
-              <small>No fim das 48 parcelas, a diferença é de</small>
-              <b data-campo="economia"></b>
-              <span data-campo="economia-em-parcelas"></span>
-            </div>
-            <p class="observacao revelar">
-              VW Polo Highline 2026 pela tabela FIPE (setembro/2026), R$&nbsp;114.777: entrada de R$&nbsp;36.777 e
-              R$&nbsp;78.000 financiados em 48 parcelas, o mesmo contrato do painel do topo. Taxas e encargos são
-              ilustrativos.
+              O mesmo financiamento duas vezes: com a taxa e os encargos que o banco ofereceu (original) e com os da
+              média do mercado (ajustado).
             </p>
           </div>
           <div class="revelar">
-            <div class="cartao cartao-comparacao" data-inclinacao="suave">
-              <!-- palco: o carro girando em vídeo, com luz vermelha à esquerda da divisória (original) e verde à
-                   direita (ajustado). O <input range> invisível é a divisória; o botão abre o carro em 3D -->
-              <div class="comparador" id="comparador">
+            <!-- cartão reto (data-inclinacao="nenhuma"): o vídeo do carro e os números ficam nítidos -->
+            <div class="cartao cartao-comparacao" data-inclinacao="nenhuma">
+              <!-- palco: o carro girando no pódio; o botão abre o carro em 3D, em tela cheia -->
+              <figure class="palco-carro" id="palco-carro">
                 <video class="giro-comparacao" muted playsinline loop preload="none" aria-hidden="true"></video>
-                <i class="luz-fundo" aria-hidden="true"></i>
-                <i class="luz-lados" aria-hidden="true"></i>
-                <span class="rotulo-lado original" aria-hidden="true"><i></i>Original</span>
-                <span class="rotulo-lado ajustado" aria-hidden="true">Ajustado<i></i></span>
-                <i class="divisoria" aria-hidden="true"></i>
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  value="50"
-                  aria-label="Divisória entre o contrato original e o ajustado"
-                />
+                <figcaption>VW Polo Plus 2021</figcaption>
                 <button
                   type="button"
                   class="botao-tela-cheia"
-                  aria-label="Ver o carro em 3D, em tela cheia"
+                  aria-label="Ver em 3D, em tela cheia"
                   title="Ver em 3D (tela cheia)"
                 >
                   <svg viewBox="0 0 24 24">
-                    <rect x="4" y="8" width="12" height="12" rx="2" />
-                    <path d="M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2" />
+                    <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" />
+                    <path d="M4 7.5 12 12l8-4.5M12 12v9" />
                   </svg>
+                  <span>Ver em 3D</span>
                 </button>
-              </div>
-              <!-- tabela: o original num fundo vermelho, o ajustado num fundo verde e a diferença (inicio/secoes.js) -->
-              <div class="tabela-contratos" role="table" aria-label="Contrato original e ajustado">
-                <div class="tabela-cabecalho" role="row">
-                  <span role="columnheader" aria-label="Item"></span>
-                  <span class="original" role="columnheader">Original</span>
-                  <span aria-hidden="true"></span>
-                  <span class="ajustado" role="columnheader">Ajustado</span>
-                  <span class="diferenca" role="columnheader">Diferença</span>
+              </figure>
+              <div class="comparacao-numeros">
+                <!-- a resposta do título: o valor "corre" do zero quando aparece -->
+                <div class="resposta-comparacao" id="resposta-comparacao">
+                  <small>
+                    <span>Financiando R$&nbsp;50.000 em 48 parcelas,</span>
+                    <span>a diferença no fim é de</span>
+                  </small>
+                  <b data-campo="economia"></b>
+                  <span data-campo="economia-em-parcelas"></span>
                 </div>
-                <div class="tabela-linha" role="row" data-linha="parcela" style="--ordem: 1">
-                  <span class="tabela-nome" role="rowheader">
-                    <i class="tabela-icone azul">
-                      <svg viewBox="0 0 24 24">
-                        <rect x="3" y="5" width="18" height="16" rx="2" />
-                        <path d="M3 10h18M8 3v4M16 3v4" />
-                      </svg>
-                    </i>
-                    Parcela
-                  </span>
-                  <b class="original" role="cell" data-coluna="original"></b>
-                  <i class="tabela-seta" aria-hidden="true">→</i>
-                  <b class="ajustado" role="cell" data-coluna="ajustado"></b>
-                  <em role="cell"><span data-coluna="diferenca"></span></em>
-                </div>
-                <div class="tabela-linha" role="row" data-linha="juros" style="--ordem: 2">
-                  <span class="tabela-nome" role="rowheader">
-                    <i class="tabela-icone laranja">
-                      <svg viewBox="0 0 24 24">
-                        <path d="M19 5 5 19" />
-                        <circle cx="7" cy="7" r="2.5" />
-                        <circle cx="17" cy="17" r="2.5" />
-                      </svg>
-                    </i>
-                    Taxa de juros
-                  </span>
-                  <b class="original" role="cell" data-coluna="original"></b>
-                  <i class="tabela-seta" aria-hidden="true">→</i>
-                  <b class="ajustado" role="cell" data-coluna="ajustado"></b>
-                  <em role="cell"><span data-coluna="diferenca"></span></em>
-                </div>
-                <div class="tabela-linha" role="row" data-linha="encargos" style="--ordem: 3">
-                  <span class="tabela-nome" role="rowheader">
-                    <i class="tabela-icone laranja">
-                      <svg viewBox="0 0 24 24">
-                        <path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z" />
-                        <path d="M9 8h6M9 12h6" />
-                      </svg>
-                    </i>
-                    Encargos
-                  </span>
-                  <b class="original" role="cell" data-coluna="original"></b>
-                  <i class="tabela-seta" aria-hidden="true">→</i>
-                  <b class="ajustado" role="cell" data-coluna="ajustado"></b>
-                  <em role="cell"><span data-coluna="diferenca"></span></em>
-                </div>
-              </div>
-              <!-- total das 48 parcelas: o valor financiado (azul) e os juros e encargos (laranja), na mesma escala -->
-              <div class="resultado">
-                <div class="resultado-topo">
-                  <span>Total pago nas 48 parcelas</span>
-                  <span class="legenda-barras" aria-hidden="true">
-                    <span class="cor-financiado">valor financiado</span>
-                    <span class="cor-custo">juros e encargos</span>
-                    <span class="cor-economia">diferença</span>
-                  </span>
-                </div>
-                <div class="barra-total original">
-                  <span>Original</span>
-                  <div class="trilho" aria-hidden="true">
-                    <i class="parte-financiado"></i>
-                    <i class="parte-custo"></i>
+                <!-- tabela: o original, o ajustado e a diferença de cada item -->
+                <div class="tabela-contratos" role="table" aria-label="Contrato original e ajustado">
+                  <div class="tabela-cabecalho" role="row">
+                    <span role="columnheader" aria-label="Item"></span>
+                    <span role="columnheader">Original</span>
+                    <span role="columnheader">Ajustado</span>
+                    <span role="columnheader">Diferença</span>
                   </div>
-                  <b data-campo="total"></b>
-                </div>
-                <div class="barra-total ajustado">
-                  <span>Ajustado</span>
-                  <div class="trilho" aria-hidden="true">
-                    <i class="parte-financiado"></i>
-                    <i class="parte-custo"></i>
-                    <i class="parte-economia"></i>
+                  <div class="tabela-linha" role="row" data-linha="parcela" style="--ordem: 1">
+                    <span role="rowheader">Parcela</span>
+                    <b class="original" role="cell" data-coluna="original"></b>
+                    <b class="ajustado" role="cell" data-coluna="ajustado"></b>
+                    <em role="cell" data-coluna="diferenca"></em>
                   </div>
-                  <b data-campo="total"></b>
+                  <div class="tabela-linha" role="row" data-linha="juros" style="--ordem: 2">
+                    <span role="rowheader">Taxa de juros</span>
+                    <b class="original" role="cell" data-coluna="original"></b>
+                    <b class="ajustado" role="cell" data-coluna="ajustado"></b>
+                    <em role="cell" data-coluna="diferenca"></em>
+                  </div>
+                  <div class="tabela-linha" role="row" data-linha="encargos" style="--ordem: 3">
+                    <span role="rowheader">Encargos</span>
+                    <b class="original" role="cell" data-coluna="original"></b>
+                    <b class="ajustado" role="cell" data-coluna="ajustado"></b>
+                    <em role="cell" data-coluna="diferenca"></em>
+                  </div>
+                </div>
+                <!-- total das 48 parcelas: o valor financiado e os juros e encargos, na mesma escala; no ajustado, a diferença
+                     fica tracejada no fim da barra -->
+                <div class="resultado">
+                  <div class="resultado-topo">
+                    <span>Total pago nas 48 parcelas</span>
+                    <span class="legenda-barras" aria-hidden="true">
+                      <span class="cor-financiado">valor financiado</span>
+                      <span class="cor-custo">juros e encargos</span>
+                      <span class="cor-economia">diferença</span>
+                    </span>
+                  </div>
+                  <div class="barra-total original">
+                    <span>Original</span>
+                    <div class="trilho" aria-hidden="true">
+                      <i class="parte-financiado"></i>
+                      <i class="parte-custo"></i>
+                    </div>
+                    <b data-campo="total"></b>
+                  </div>
+                  <div class="barra-total ajustado">
+                    <span>Ajustado</span>
+                    <div class="trilho" aria-hidden="true">
+                      <i class="parte-financiado"></i>
+                      <i class="parte-custo"></i>
+                      <i class="parte-economia"></i>
+                    </div>
+                    <b data-campo="total"></b>
+                  </div>
                 </div>
               </div>
             </div>
+            <p class="observacao">
+              Valor de referência: Polo 1.6 MSI automático 2021 na tabela FIPE (novembro/2026), R$&nbsp;70.876, com
+              entrada de R$&nbsp;20.876 e R$&nbsp;50.000 financiados. O Polo Plus é vendido na China e não aparece na
+              FIPE. Taxas e encargos são ilustrativos.
+            </p>
           </div>
         </div>
       </section>

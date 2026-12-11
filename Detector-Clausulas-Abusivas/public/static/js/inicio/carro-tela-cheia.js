@@ -1,5 +1,5 @@
-/* Tela cheia do carro do "Antes × depois": o Polo em 3D (a mesma cena do vídeo do cartão, inicio/carro-3d.js), que a
-   pessoa gira e aproxima. Este arquivo só é baixado quando o mouse ou o dedo chega no botão de tela cheia
+/* Tela cheia do carro do "Antes × depois": o Polo em 3D no pódio (a mesma cena do vídeo do cartão, inicio/carro-3d.js),
+   que a pessoa gira e aproxima. Este arquivo só é baixado quando o mouse ou o dedo chega no botão de tela cheia
    (inicio/carro-comparacao.js); o modelo começa a baixar junto, e a cena 3D só é montada na primeira vez que a tela
    cheia abre. A câmera começa no ângulo em que o vídeo estava e o carro continua girando devagar, como no vídeo, até
    a pessoa pegar nele. Ao fechar, a cena para de desenhar (fica guardada para a próxima vez).
@@ -8,13 +8,27 @@
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'; // girar a câmera com mouse/dedos. Ex.: new OrbitControls(camera, canvas)
 import { resolucoesDoAparelho } from '../comum/desempenho.js';
 import { movimentoReduzido } from '../comum/utilidades.js';
-import { ajustarTamanho, carregarCarro, distanciaDaTelaCheia, montarCenaDoCarro } from './carro-3d.js';
+import { ajustarTamanho, carregarCarro, enquadrarPodio, montarCenaDoCarro } from './carro-3d.js';
 import { conteudoDoAntesDepois } from './conteudo.js';
 
-/** Endereço do modelo 3D e velocidade do giro sozinho, em radianos por segundo (a do vídeo: uma volta em 21 s). */
+/** Endereço do modelo 3D, velocidade do giro sozinho em radianos por segundo (a do vídeo: uma volta em 21 s), quanto
+    a câmera olha de cima no começo (16°, a mesma do vídeo) e a folga em volta do pódio: pouca nos lados e mais em
+    cima e embaixo, onde ficam o nome do carro e a dica. */
 function configuracao() {
-  const valores = { modelo: '/static/models/polo.glb', giroPorSegundo: (2 * Math.PI) / 21 };
+  const valores = {
+    modelo: '/static/models/polo.glb',
+    giroPorSegundo: (2 * Math.PI) / 21,
+    elevacao: (16 * Math.PI) / 180,
+    margens: { lados: 0.06, altura: 0.14 },
+  };
   return valores;
+}
+
+/** Enquadramento do pódio inteiro na tela de agora (veja enquadrarPodio no inicio/carro-3d.js): { alvo, distancia }. */
+function enquadramentoDaTela(telaCheia) {
+  const { elevacao, margens } = configuracao();
+  const enquadramento = enquadrarPodio(telaCheia.pecas, telaCheia.medidas, elevacao, margens);
+  return enquadramento;
 }
 
 /** Monta a camada da tela cheia: o canvas do 3D, nome e resumo do carro, botão de fechar, aviso de carregando e dica. */
@@ -68,12 +82,11 @@ function criarControles(camera, canvas) {
   return controles;
 }
 
-/** Limites do zoom: de perto sem entrar no carro; de longe até um pouco além do enquadramento do carro inteiro. */
+/** Limites do zoom: de perto sem entrar no pódio; de longe até um pouco além do enquadramento do pódio inteiro. */
 function ajustarLimites(telaCheia) {
-  const { pecas, controles, medidas } = telaCheia;
-  const distancia = distanciaDaTelaCheia(pecas, medidas);
-  controles.minDistance = medidas.comprimento * 0.6;
-  controles.maxDistance = Math.max(distancia * 1.6, medidas.comprimento * 2);
+  const { controles, medidas } = telaCheia;
+  controles.minDistance = medidas.podio.raio * 1.2;
+  controles.maxDistance = enquadramentoDaTela(telaCheia).distancia * 1.5;
 }
 
 /** Acompanha o tamanho da tela (girar o celular, redimensionar a janela). */
@@ -99,12 +112,19 @@ function montarCena(telaCheia) {
   new ResizeObserver(() => aoRedimensionar(telaCheia)).observe(canvas);
 }
 
-/** Põe a câmera no ângulo pedido (o do vídeo), à distância em que o carro inteiro aparece com folga. */
+/** Põe a câmera no ângulo pedido (o do vídeo), olhando de cima como no vídeo, à distância em que o pódio inteiro (e o
+    carro em cima dele) aparece com folga. */
 function posicionarCamera(telaCheia, angulo) {
-  const { pecas, controles, medidas } = telaCheia;
-  const distancia = distanciaDaTelaCheia(pecas, medidas);
-  controles.target.set(0, medidas.altura * 0.4, 0);
-  pecas.camera.position.set(Math.sin(-angulo) * distancia, medidas.altura * 1.3, Math.cos(-angulo) * distancia);
+  const { pecas, controles } = telaCheia;
+  const { elevacao } = configuracao();
+  const { alvo, distancia } = enquadramentoDaTela(telaCheia);
+  const noChao = Math.cos(elevacao) * distancia; // distância medida no chão, do eixo do giro até a câmera
+  controles.target.set(0, alvo, 0);
+  pecas.camera.position.set(
+    Math.sin(-angulo) * noChao,
+    alvo + Math.sin(elevacao) * distancia,
+    Math.cos(-angulo) * noChao,
+  );
   controles.update();
 }
 
@@ -141,6 +161,8 @@ function avisarFalha(telaCheia) {
   telaCheia.camada.querySelector('.tela-cheia-aviso').textContent = 'Não foi possível carregar o carro em 3D agora.';
 }
 
+/** Abre a tela cheia com o carro no ângulo pedido (o do vídeo). Na primeira vez, monta a cena; o carro aparece quando
+    o modelo termina de carregar. Ao fechar, chama `aoFechar(angulo)`. */
 function abrir(telaCheia, angulo, aoFechar) {
   if (!telaCheia.aberta) {
     const { camada } = telaCheia;
@@ -161,6 +183,8 @@ function abrir(telaCheia, angulo, aoFechar) {
   }
 }
 
+/** Fecha a tela cheia: a cena para de desenhar (fica guardada) e o cartão recebe o ângulo em que a pessoa deixou o
+    carro. */
 function fechar(telaCheia) {
   if (telaCheia.aberta) {
     const { pecas, camada } = telaCheia;

@@ -1,8 +1,8 @@
-/* Seção "Antes × depois": o carro do palco gira num vídeo gravado da cena 3D (inicio/carro-3d.js), bem mais leve que
-   desenhar o 3D o tempo todo (quem trabalha é o decodificador de vídeo do aparelho). Cada vídeo
+/* Seção "Antes × depois": o carro do palco gira no pódio num vídeo gravado da cena 3D (inicio/carro-3d.js), bem mais
+   leve que desenhar o 3D o tempo todo (quem trabalha é o decodificador de vídeo do aparelho). Cada vídeo
    (public/static/videos/comparacao) é uma volta inteira em 630 quadros a 30 por segundo (21 s); o quadro k mostra o
-   carro no ângulo −0,5 − 2πk/630. São dois, na mesma proporção do palco (inicio.css): computador (3:1) e celular
-   (16:9, até 600px de largura). A capa de cada um (.webp) é o primeiro quadro.
+   carro no ângulo −0,5 − 2πk/630. São dois, na proporção do palco (3:2, inicio.css): computador (1200×800) e celular
+   (840×560, até 600px de largura). A capa de cada um (.webp) é o primeiro quadro.
    O botão de tela cheia abre o carro em 3D (inicio/carro-tela-cheia.js, baixado quando o mouse ou o dedo chega no
    botão): a câmera começa no ângulo do vídeo e, ao fechar, o vídeo continua do ângulo em que a pessoa deixou. */
 import { movimentoReduzido, observarVisibilidade } from '../comum/utilidades.js';
@@ -28,7 +28,7 @@ function irParaAngulo(video, angulo) {
   video.currentTime = (dentroDaVolta + 0.5) / porSegundo;
 }
 
-/** Qual vídeo combina com a tela agora: o do celular (16:9) até 600px de largura, o do computador (3:1) acima. */
+/** Qual vídeo combina com a tela agora: o do celular (mais leve) até 600px de largura, o do computador acima. */
 function varianteDaTela(estado) {
   const variante = estado.telaEstreita.matches ? 'celular' : 'computador';
   return variante;
@@ -136,11 +136,10 @@ async function abrirTelaCheia(estado) {
 
 /** Liga o vídeo do palco (baixado agora, quando a pessoa chega perto da seção) e o botão de tela cheia. */
 export function iniciarCarroComparacao() {
-  const comparador = document.getElementById('comparador');
+  const palco = document.getElementById('palco-carro');
   const estado = {
-    comparador,
-    video: comparador.querySelector('.giro-comparacao'),
-    botao: comparador.querySelector('.botao-tela-cheia'),
+    video: palco.querySelector('.giro-comparacao'),
+    botao: palco.querySelector('.botao-tela-cheia'),
     telaEstreita: matchMedia('(max-width: 600px)'),
     variante: '', // 'computador' ou 'celular': o último vídeo pedido
     endereco: '', // endereço do vídeo na memória (URL.createObjectURL)
@@ -156,7 +155,7 @@ export function iniciarCarroComparacao() {
   estado.video.muted = true; // vídeo sem som: o navegador deixa tocar sozinho
   carregar();
   estado.telaEstreita.addEventListener('change', carregar); // girou o celular ou mudou o tamanho da janela
-  observarVisibilidade(comparador, (visivel) => {
+  observarVisibilidade(palco, (visivel) => {
     estado.visivel = visivel;
     atualizarReproducao(estado);
   });

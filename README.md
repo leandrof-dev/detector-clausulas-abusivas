@@ -94,12 +94,12 @@ detector-clausulas-abusivas/
         │   ├── comum/              usado por mais de uma página
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
-        │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse
+        │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
         │   │   └── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
         │   ├── inicio/             página inicial
         │   │   ├── principal.js    liga tudo e monta as cenas 3D só quando a pessoa chega perto
         │   │   ├── efeitos.js      aparecer ao rolar, títulos palavra por palavra, parallax, barra de progresso
-        │   │   ├── secoes.js       interações de cada faixa (iceberg, caso real, quiz, comparador...)
+        │   │   ├── secoes.js       interações de cada faixa (iceberg, caso real, quiz, antes × depois...)
         │   │   ├── conteudo.js     textos e números que o JavaScript coloca na página
         │   │   ├── topo.js         topo da página (etapas, painel e animação do carro)
         │   │   ├── topo-cena.js    cena 3D do topo (piso espelhado, luzes, tom do ambiente, carro)
@@ -109,7 +109,7 @@ detector-clausulas-abusivas/
         │   │   ├── montanha.js     montanha 3D da faixa "Nota de confiabilidade"
         │   │   ├── carro-comparacao.js  carro girando em vídeo na faixa "Antes × depois"
         │   │   ├── carro-tela-cheia.js  o mesmo carro em 3D, em tela cheia (baixado só quando a pessoa pede)
-        │   │   └── carro-3d.js     cena 3D do carro do "Antes × depois" (luzes, reflexos, sombra e câmera)
+        │   │   └── carro-3d.js     cena 3D do carro do "Antes × depois" (pódio espelhado, luzes, sombra e câmera)
         │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, envia e monta o resultado
         │   └── paginas.js          FAQ, Sobre e Contato: liga os cartões 3D
         ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg)
@@ -279,9 +279,8 @@ só vira 3D na tela cheia. Para rodar bem em notebooks:
 - **Modo leve automático:** em placas de vídeo integradas mais simples (Intel, AMD Radeon Graphics/Vega) ou sem placa
   de vídeo, o `comum/desempenho.js` põe `<html data-desempenho="leve">`. Aí o brilho que corre nos títulos anda em
   12 passos por segundo, os elementos entram sem desfoque, o reflexo do piso do topo é desenhado a cada 3 quadros
-  (no celular, também menor), no cartão do "Antes × depois" a luz vermelha e verde por cima do carro some e as luzes
-  do fundo deixam de misturar cores (as duas camadas eram refeitas a cada quadro do vídeo), e o 3D começa em
-  resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o ritmo nem na menor resolução.
+  (no celular, também menor) e o 3D começa em resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o
+  ritmo nem na menor resolução.
 - **Giro parado em vídeo (computador):** com a página parada no começo ou depois da etapa verde, o carro do topo
   gira num vídeo gravado da própria cena 3D (uma volta em 36 s, 30 quadros por segundo) e a cena 3D para de desenhar:
   tocar vídeo é trabalho do decodificador da placa de vídeo, bem mais leve. O vídeo entra aos poucos (0,5 s) por cima
@@ -296,20 +295,24 @@ só vira 3D na tela cheia. Para rodar bem em notebooks:
     da cena 3D ficava mais borrado ("fosco") que o do vídeo e mudava de repente na troca.
   - Conferido imagem por imagem: na troca, a diferença no carro fica abaixo do que ele muda sozinho em 0,1 s. Os
     vídeos (1920×1440; vitrine 6,2 MB e fim 6,6 MB) só são baixados no computador, depois do carro 3D.
-- **Carro do "Antes × depois" em vídeo:** o Polo do cartão gira num vídeo gravado da própria cena 3D
-  (`inicio/carro-3d.js`): uma volta em 21 s, 30 quadros por segundo, emendando sem corte. São dois vídeos, escolhidos
-  pela largura da tela: computador (1536×512, 2,3 MB) e celular (768×432, 1,4 MB), cada um com uma capa WebP de
-  menos de 20 KB, que aparece enquanto o vídeo baixa. O vídeo só é baixado quando a pessoa chega perto da faixa, só
-  toca enquanto aparece na tela e pausa com a tela cheia aberta (`inicio/carro-comparacao.js`).
+- **Carro do "Antes × depois" em vídeo:** o Polo Plus 2021 do cartão gira em cima de um pódio escuro e espelhado,
+  num vídeo gravado da própria cena 3D (`inicio/carro-3d.js`): uma volta em 21 s, 30 quadros por segundo, emendando
+  sem corte. Cada quadro é desenhado 1,5 vez maior e reduzido na montagem do vídeo, o que deixa o carro mais nítido.
+  São dois vídeos 3:2, escolhidos pela largura da tela: computador (1200×800, 2,7 MB) e celular (840×560, 1,6 MB),
+  cada um com uma capa WebP (38 KB e 23 KB) que aparece enquanto o vídeo baixa. O vídeo só é baixado quando a pessoa
+  chega perto da faixa, só toca enquanto aparece na tela e pausa com a tela cheia aberta
+  (`inicio/carro-comparacao.js`). O cartão não inclina com o mouse (`data-inclinacao="nenhuma"`): inclinado, o vídeo
+  perdia nitidez.
   - **3D só na tela cheia:** o `polo.glb` (3,2 MB) e o código da tela cheia só são baixados quando a pessoa passa o
     mouse, toca ou chega com o teclado no botão de tela cheia, e a cena só é montada quando ela abre
-    (`inicio/carro-tela-cheia.js`). Ali dá para ver o carro inteiro, girar e aproximar. A tela cheia começa no
+    (`inicio/carro-tela-cheia.js`). Ali dá para ver o carro inteiro em cima do pódio, girar e aproximar: a câmera
+    mede o carro e o pódio na tela e enquadra os dois em qualquer formato (`enquadrarPodio`). A tela cheia começa no
     ângulo em que o vídeo estava e gira no mesmo ritmo até a pessoa pegar o carro; ao fechar (botão ou Esc), o vídeo
     continua do ângulo em que o carro ficou. As luzes acompanham a câmera, então o carro tem o mesmo brilho e as
     mesmas cores do vídeo em qualquer ângulo.
-  - **Medido** (Chrome sem placa de vídeo, 6 s parado na faixa): o navegador trabalhou 0,6 s, contra 6,2 s com o
-    carro antigo em 3D; a página passou de 11 para 60 quadros por segundo; e a faixa baixa 2,3 MB no computador
-    (1,4 MB no celular), contra 4,1 MB.
+  - **Medido** (Chrome sem placa de vídeo, 6 s parado na faixa): o navegador trabalhou 0,3 s, contra 6,2 s com o
+    carro antigo em 3D; a página passou de 11 para 60 quadros por segundo; e a faixa baixa 2,8 MB no computador
+    (1,6 MB no celular), contra 4,1 MB.
   - Com "reduzir movimento" ligado no aparelho, o carro fica parado no primeiro quadro (na tela cheia, só gira com
     a mão).
 - **Menos trabalho por quadro:** a cor das faixas e a cor das etapas do topo só são atualizadas quando mudam de

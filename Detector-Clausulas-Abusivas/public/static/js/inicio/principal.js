@@ -29,6 +29,8 @@ function quandoOcioso(acao, limite) {
   }
 }
 
+/** Liga a página inicial: primeiro o modo de desempenho, depois os efeitos, os cartões e as seções; as cenas 3D e o
+    vídeo do carro esperam a pessoa chegar perto. */
 function iniciarPaginaInicial() {
   const montarIceberg = criarMontadorDeCena('./iceberg.js', 'iniciarIceberg');
   const montarMontanha = criarMontadorDeCena('./montanha.js', 'iniciarMontanha');
@@ -43,7 +45,7 @@ function iniciarPaginaInicial() {
   addEventListener('load', () => quandoOcioso(montarIceberg, 2500));
   quandoChegarPerto(document.getElementById('iceberg'), '150%', montarIceberg);
   quandoChegarPerto(document.getElementById('cartao-montanha'), '150%', montarMontanha);
-  quandoChegarPerto(document.getElementById('comparador'), '200%', montarCarro);
+  quandoChegarPerto(document.getElementById('palco-carro'), '200%', montarCarro);
 }
 
 iniciarPaginaInicial();
