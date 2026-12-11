@@ -310,7 +310,10 @@ function criarBrilhoEAneis(cena) {
 /* Tom colorido do ambiente: duas manchas de luz na cor da etapa, somadas à imagem como a mistura "screen"
    (clareia sem escurecer nada). Antes era uma camada do CSS com mix-blend-mode, que obrigava o navegador a
    misturar a tela inteira a cada quadro; desenhada aqui, custa um retângulo só. Mancha = centro x, centro y,
-   raio x, raio y, em frações da tela (y de cima para baixo), como no radial-gradient do CSS. */
+   raio x, raio y, em frações da tela (y de cima para baixo), como no radial-gradient do CSS.
+   O retângulo também entra no desenho do reflexo do piso, e lá o alfa dele (uCobertura) decide o quanto o chão
+   espelhado cobre o fundo: rolando, o chão vira um espelho escuro na cor da etapa; parado no começo, mostra o
+   fundo claro. Com o alfa sempre 1, o chão ficava escuro até o tom desligar e então clareava de uma vez. */
 function shaderDoTom() {
   const shader = {
     vertexShader: `
@@ -322,6 +325,7 @@ function shaderDoTom() {
     fragmentShader: `
     uniform vec3 uCor;
     uniform float uForca;
+    uniform float uCobertura;
     uniform vec4 uMancha1;
     uniform vec4 uMancha2;
     varying vec2 vUv;
@@ -332,7 +336,7 @@ function shaderDoTom() {
     void main() {
       float a1 = mancha(uMancha1, 0.22, 0.72);
       float a2 = mancha(uMancha2, 0.16, 0.70);
-      gl_FragColor = vec4(uCor * (a1 + a2 - a1 * a2) * uForca, 1.0);
+      gl_FragColor = vec4(uCor * (a1 + a2 - a1 * a2) * uForca, uCobertura);
     }`,
   };
   return shader;
@@ -343,6 +347,7 @@ function criarTomDoAmbiente(cena) {
   const uniforms = {
     uCor: { value: new THREE.Color(1, 0.33, 0.4) }, // cor da etapa, já em sRGB (como no CSS)
     uForca: { value: 0 }, // 0 parado no começo; até 0,75 rolando
+    uCobertura: { value: 0 }, // quanto o chão espelhado cobre o fundo: 0 parado no começo; até 1 rolando
     uMancha1: { value: new THREE.Vector4(0.66, 0.62, 0.38, 0.48) },
     uMancha2: { value: new THREE.Vector4(0.66, 0.92, 0.6, 0.3) },
   };
@@ -359,6 +364,9 @@ function criarTomDoAmbiente(cena) {
       blendEquation: THREE.AddEquation,
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcColorFactor, // resultado = tom + imagem × (1 − tom): a mistura "screen"
+      // no alfa, uma camada comum: no reflexo do piso, o chão fica coberto na medida de uCobertura
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     }),
   );
   tom.frustumCulled = false;

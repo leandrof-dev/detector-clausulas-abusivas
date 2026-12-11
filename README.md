@@ -287,8 +287,10 @@ A página inicial tem quatro cenas 3D. Para rodar bem em notebooks:
     mostra a parte dele que cabe na tela, como o `object-fit: cover` faz com o vídeo (`inicio/topo-cena.js`). Assim
     o carro tem o mesmo tamanho em telas de 4:3 até as mais largas (com um quadro 16:9, telas mais estreitas, como
     uma janela de 1263×900, mostravam o carro até 27% maior).
-  - **Mesmo chão:** o reflexo do piso tem a resolução dos vídeos em qualquer tela. Pela resolução da tela, o chão
-    da cena 3D ficava mais borrado ("fosco") que o do vídeo e mudava de repente na troca.
+  - **Mesmo chão:** o reflexo do piso tem a resolução dos vídeos em qualquer tela (pela resolução da tela, o chão da
+    cena 3D ficava mais borrado que o do vídeo). Ao voltar para o começo, o chão clareia aos poucos, junto com o tom
+    colorido, que também cobre o reflexo do piso (antes, o tom cobria o chão por inteiro até desligar: o chão ficava
+    escuro, "fosco", e clareava de repente, bem na hora da troca).
   - Conferido imagem por imagem: na troca, a diferença no carro fica abaixo do que ele muda sozinho em 0,1 s. Os
     vídeos (1920×1440; vitrine 6,2 MB e fim 6,6 MB) só são baixados no computador, depois do carro 3D.
 - **Menos trabalho por quadro:** a cor das faixas e a cor das etapas do topo só são atualizadas quando mudam de

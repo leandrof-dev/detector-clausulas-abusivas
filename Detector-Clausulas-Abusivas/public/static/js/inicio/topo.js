@@ -263,6 +263,7 @@ function atualizarCoresEPainel(estado) {
   pecas.perolado.forca.value = 0.1 + 0.1 * atividade;
   tom.uCor.value.copy(corDaInterface).convertLinearToSRGB();
   tom.uForca.value = 0.75 * atividade;
+  tom.uCobertura.value = atividade; // o chão escurece e clareia aos poucos, junto com o tom (topo-cena.js)
   pecas.tom.visible = atividade > 0.002;
   mudarEstilo(estado.pagina.topo, '--cor-etapa', '#' + corDoCss.getHexString());
 
