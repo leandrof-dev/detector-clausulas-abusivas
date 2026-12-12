@@ -361,11 +361,10 @@ function iniciarControleDaMontanha() {
 /* ---------- antes × depois: contas dos dois contratos (parcelas pela tabela Price), tabela e barras do total ---------- */
 
 /** Contas de um contrato, em reais redondos (como aparecem na tela, para as diferenças baterem com o que se lê):
-    parcela fixa, total das parcelas e quanto desse total é juros e encargos. */
+    parcela fixa e total das parcelas. */
 function contasDoContrato(conteudo, contrato) {
   const parcela = parcelaPrice(conteudo.financiado + contrato.encargos, contrato.juros, conteudo.parcelas);
-  const total = Math.round(parcela * conteudo.parcelas);
-  const contas = { parcela: Math.round(parcela), total, custo: total - conteudo.financiado };
+  const contas = { parcela: Math.round(parcela), total: Math.round(parcela * conteudo.parcelas) };
   return contas;
 }
 
@@ -433,9 +432,8 @@ function mostrarContas(cartao, resposta, conteudo) {
   });
   ['original', 'ajustado'].forEach((lado) => {
     const barra = cartao.querySelector(`.barra-total.${lado}`);
-    // barra do total: valor financiado + juros e encargos, na escala do contrato mais caro
-    barra.style.setProperty('--financiado', (conteudo.financiado / maiorTotal) * 100 + '%');
-    barra.style.setProperty('--custo', (contas[lado].custo / maiorTotal) * 100 + '%');
+    // barra do total, na escala do contrato mais caro
+    barra.style.setProperty('--total', (contas[lado].total / maiorTotal) * 100 + '%');
     barra.querySelector('[data-campo=total]').textContent = formatarReais(contas[lado].total);
   });
   resposta.querySelector('[data-campo=economia]').textContent = formatarReais(economia);

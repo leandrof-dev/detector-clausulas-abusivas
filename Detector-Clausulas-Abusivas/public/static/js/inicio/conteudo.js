@@ -104,7 +104,8 @@ export function conteudoDaMontanha() {
     2021 na tabela FIPE (novembro/2026), R$ 70.876: o Polo Plus é vendido na China e não aparece na FIPE. Com R$ 20.876
     de entrada, ficam R$ 50.000 financiados. A parcela, o total, as diferenças e a economia são calculados a partir
     daqui (inicio/secoes.js). Se mudar o carro, o valor financiado ou o número de parcelas, mude também os textos fixos
-    da seção no index.html (o nome no palco, o financiamento na resposta, "48 parcelas" no total e a observação).
+    da seção no index.html (o nome no palco, a conta do financiamento embaixo dele, "48 parcelas" no total e a
+    observação).
     `carro`: textos da tela cheia (inicio/carro-tela-cheia.js). */
 export function conteudoDoAntesDepois() {
   const conteudo = {

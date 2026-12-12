@@ -31,7 +31,8 @@
      --cor-camada                                cor de cada camada do iceberg, em "r,g,b"
      --cor-ponto                                 cor de cada ponto do caso real
      --cor-nota, --valor                         cor da nota e posição do controle da montanha (inicio/secoes.js)
-     --financiado, --custo                       partes das barras do total do antes × depois (inicio/secoes.js)
+     --total                                     comprimento das barras do total do antes × depois (inicio/secoes.js)
+     --cor-original, --cor-ajustado              vermelho do contrato original e verde do ajustado (antes × depois)
    ========================================================================== */
 
 /* ---------- 1. Barra de progresso e desempenho ---------- */
@@ -1163,10 +1164,36 @@
 }
 /* ---------- 10. Seção "Antes × depois" ---------- */
 /* cartão largo e reto: o carro no pódio à esquerda e os números à direita (em telas estreitas, um embaixo do outro).
-   Pouca cor: verde só no que o ajustado deixa de cobrar e laranja só nos juros e encargos */
+   Duas cores, sempre com o mesmo sentido: vermelho é o contrato original (o do banco) e verde, o ajustado (a média do
+   mercado) */
+.faixa-comparacao {
+  --cor-original: #ff6b7a;
+  --cor-ajustado: #5fe0a8;
+}
 .cartao-comparacao {
-  padding: clamp(14px, 1.9vw, 30px);
+  padding: clamp(16px, 2.2vw, 34px);
   font-variant-numeric: tabular-nums;
+}
+/* no subtítulo, "original" e "ajustado" ficam sublinhados na cor de cada contrato (as letras continuam brancas: em
+   vermelho, sobre o fundo da faixa, ficariam difíceis de ler) */
+.faixa-comparacao .cor-original,
+.faixa-comparacao .cor-ajustado {
+  font-weight: 650;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--cor-original);
+  text-underline-offset: 0.24em;
+}
+.faixa-comparacao .cor-ajustado {
+  text-decoration-color: var(--cor-ajustado);
+}
+/* lado do carro: o palco e, embaixo dele, a conta do financiamento (as letras da conta acompanham a largura deste
+   lado: 1cqw = 1% dela) */
+.lado-carro {
+  container-type: inline-size;
+  display: grid;
+  gap: clamp(12px, 1.5vw, 20px);
+  min-width: 0;
 }
 /* palco: o vídeo do giro, na proporção dele (3:2). O fundo gravado no vídeo (#151d2f) aparece como #141b2b depois de
    decodificado: o palco usa essa cor, e o vídeo se encaixa sem emenda */
@@ -1267,14 +1294,43 @@
 .botao-tela-cheia.carregando svg {
   animation: piscar 0.9s ease-in-out infinite alternate;
 }
+/* a conta do financiamento, numa caixa embaixo do carro: valor FIPE − entrada = financiado (no celular, uma linha
+   para cada) */
+.conta-do-financiamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7em clamp(20px, 2.6vw, 40px);
+  margin: 0;
+  padding: 0.85em 1.1em;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: clamp(12.5px, 2.3cqw, 16px);
+}
+.conta-do-financiamento dt {
+  color: #8d99ae;
+}
+.conta-do-financiamento dd {
+  margin: 0.2em 0 0;
+  color: #e3e9f2;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.conta-do-financiamento > div:last-child dd {
+  color: #fff;
+}
+.conta-do-financiamento .operador {
+  margin-right: 0.3em;
+  color: #9aa6ba;
+}
 /* números: a resposta, a tabela e o total (as letras acompanham a largura da coluna: 1cqw = 1% dela) */
 .comparacao-numeros {
   container-type: inline-size;
   min-width: 0;
 }
-/* resposta do título: quanto o contrato ajustado deixa de cobrar (o valor "corre" do zero, inicio/secoes.js) */
+/* resposta do título: quanto o contrato ajustado economiza (o valor "corre" do zero, inicio/secoes.js) */
 .resposta-comparacao {
-  padding-bottom: clamp(12px, 3.6cqw, 20px);
+  padding-bottom: clamp(14px, 4.4cqw, 24px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   font-size: clamp(13px, 3.3cqw, 16px);
 }
@@ -1283,14 +1339,10 @@
   color: #a3aec0;
   font-size: 1em;
 }
-/* a frase do financiamento tem dois trechos: quando não cabe numa linha só, quebra na vírgula */
-.resposta-comparacao small span {
-  display: inline-block;
-}
 .resposta-comparacao b {
   display: block;
-  margin: 0.06em 0 0.04em;
-  color: #5fe0a8;
+  margin: 0.1em 0 0.08em;
+  color: var(--cor-ajustado);
   font-size: clamp(32px, 10cqw, 50px);
   font-weight: 700;
   letter-spacing: -0.03em;
@@ -1298,12 +1350,12 @@
 }
 .resposta-comparacao > span {
   display: block;
-  color: #e3e9f2;
+  color: #c6cfdc;
 }
-/* tabela: os valores alinhados à direita, o ajustado em destaque e só a diferença colorida. As linhas entram uma
-   depois da outra (--ordem), como as dos outros cartões */
+/* tabela: o original em vermelho, o ajustado em verde e a diferença em branco, com os valores alinhados à direita.
+   As linhas entram uma depois da outra (--ordem), como as dos outros cartões */
 .tabela-contratos {
-  margin-top: clamp(10px, 3cqw, 18px);
+  margin-top: clamp(14px, 4.2cqw, 26px);
   font-size: clamp(13px, 3.4cqw, 17px);
 }
 .tabela-cabecalho,
@@ -1325,8 +1377,14 @@
   text-align: right;
   text-transform: uppercase;
 }
+.tabela-cabecalho .original {
+  color: var(--cor-original);
+}
+.tabela-cabecalho .ajustado {
+  color: var(--cor-ajustado);
+}
 .tabela-linha > * {
-  padding: 0.72em 0;
+  padding: 0.85em 0;
   text-align: right;
   white-space: nowrap;
 }
@@ -1335,15 +1393,15 @@
   text-align: left;
 }
 .tabela-linha .original {
-  color: #a3aec0;
-  font-weight: 500;
+  color: var(--cor-original);
+  font-weight: 600;
 }
 .tabela-linha .ajustado {
-  color: #fff;
+  color: var(--cor-ajustado);
   font-weight: 650;
 }
 .tabela-linha em {
-  color: #5fe0a8;
+  color: #eef2f8;
   font-style: normal;
   font-weight: 600;
 }
@@ -1358,11 +1416,11 @@
   opacity: 1;
   translate: none;
 }
-/* total das 48 parcelas: barras finas na mesma escala (--financiado e --custo vêm do inicio/secoes.js), com o valor
-   financiado em cinza, os juros e encargos em laranja e, no ajustado, a diferença tracejada em verde. Crescem quando
-   o bloco aparece (.visivel, do inicio/secoes.js) */
+/* total das 48 parcelas: barras finas na mesma escala (--total vem do inicio/secoes.js), a do original em vermelho e
+   a do ajustado em verde, com a economia tracejada no fim. Crescem quando o bloco aparece (.visivel, do
+   inicio/secoes.js) */
 .resultado {
-  margin-top: clamp(14px, 4cqw, 24px);
+  margin-top: clamp(18px, 5.4cqw, 32px);
   font-size: clamp(12px, 3.2cqw, 15px);
 }
 .resultado-topo {
@@ -1371,33 +1429,23 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 0.3em 1em;
-  margin-bottom: 0.45em;
+  margin-bottom: 0.55em;
   color: #c6cfdc;
 }
-.legenda-barras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3em 0.9em;
+.legenda-economia {
   color: #8995aa;
   font-size: 0.9em;
 }
-.legenda-barras span::before {
+.legenda-economia::before {
   content: "";
   display: inline-block;
+  box-sizing: border-box;
   width: 0.75em;
   height: 0.75em;
   margin-right: 0.4em;
+  border: 1px dashed var(--cor-ajustado);
   border-radius: 2px;
   vertical-align: -0.06em;
-  background: #7d8ba3;
-}
-.legenda-barras .cor-custo::before {
-  background: #f0a55c;
-}
-.legenda-barras .cor-economia::before {
-  box-sizing: border-box;
-  border: 1px dashed #5fe0a8;
-  background: none;
 }
 .barra-total {
   display: grid;
@@ -1406,7 +1454,7 @@
   align-items: center;
   column-gap: 0.9em;
   row-gap: 0.35em;
-  padding: 0.4em 0;
+  padding: 0.45em 0;
 }
 .barra-total span {
   grid-area: nome;
@@ -1415,9 +1463,12 @@
 .barra-total b {
   grid-area: total;
   min-width: 6.3em;
-  color: #fff;
+  color: var(--cor-original);
   font-weight: 650;
   text-align: right;
+}
+.barra-total.ajustado b {
+  color: var(--cor-ajustado);
 }
 .trilho {
   grid-area: trilho;
@@ -1436,29 +1487,26 @@
 .trilho i {
   min-width: 0;
 }
-.trilho .parte-financiado {
-  width: var(--financiado);
+.trilho .parte-total {
+  width: var(--total);
+  border-radius: 5px;
+  background: var(--cor-original);
+}
+.barra-total.ajustado .parte-total {
   border-radius: 5px 0 0 5px;
-  background: #7d8ba3;
-}
-.trilho .parte-custo {
-  width: var(--custo);
-  background: #f0a55c;
-}
-.barra-total.original .parte-custo {
-  border-radius: 0 5px 5px 0;
+  background: var(--cor-ajustado);
 }
 .trilho .parte-economia {
   flex: 1;
   border: 1px dashed rgba(95, 224, 168, 0.8);
   border-radius: 0 5px 5px 0;
 }
-/* observação embaixo do cartão: de onde vem o valor do carro */
+/* observação embaixo do cartão: por que o valor de referência é o de outro Polo */
 .faixa-comparacao .observacao {
   max-width: none;
   margin-top: 1.1em;
-  color: #8d99ae;
-  font-size: clamp(12px, 0.85vw, 14px);
+  color: #c1cad8;
+  font-size: clamp(12.5px, 0.9vw, 14px);
 }
 /* tela cheia do carro em 3D (camada criada pelo inicio/carro-tela-cheia.js) */
 .tela-cheia {
@@ -2063,7 +2111,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
     align-items: center;
-    column-gap: clamp(22px, 3vw, 48px);
+    column-gap: clamp(26px, 3.6vw, 56px);
   }
 }
 /* celular e tablet: no antes × depois, os números ficam embaixo do palco do carro */
@@ -2142,6 +2190,27 @@
   }
   .barra-total b {
     min-width: 0;
+  }
+  /* a conta do financiamento vira uma lista: o nome à esquerda e o valor à direita */
+  .conta-do-financiamento {
+    display: grid;
+    gap: 0;
+    padding: 0.2em 1em;
+    font-size: 14px;
+  }
+  .conta-do-financiamento > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1em;
+    padding: 0.5em 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .conta-do-financiamento > div:first-child {
+    border-top: 0;
+  }
+  .conta-do-financiamento dd {
+    margin: 0;
   }
 }
 /* Modo leve (aparelhos modestos: <html data-desempenho="leve">, posto pelo comum/desempenho.js).

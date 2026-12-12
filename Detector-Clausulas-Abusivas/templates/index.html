@@ -403,47 +403,63 @@
           <div class="comparacao-texto">
             <span class="etiqueta revelar">Antes × depois</span>
             <h2 class="revelar">Quanto custa pagar <span class="destaque">acima do mercado?</span></h2>
+            <!-- "original" e "ajustado" sublinhados com a cor de cada contrato (vermelho e verde, como no cartão) -->
             <p class="subtitulo revelar">
-              O mesmo financiamento duas vezes: com a taxa e os encargos que o banco ofereceu (original) e com os da
-              média do mercado (ajustado).
+              Mesmo carro, mesmo prazo. Só mudam a taxa e os encargos: no <span class="cor-original">original</span>, os
+              do banco; no <span class="cor-ajustado">ajustado</span>, os da média do mercado.
             </p>
           </div>
           <div class="revelar">
             <!-- cartão reto (data-inclinacao="nenhuma"): o vídeo do carro e os números ficam nítidos -->
             <div class="cartao cartao-comparacao" data-inclinacao="nenhuma">
-              <!-- palco: o carro girando no pódio; o botão abre o carro em 3D, em tela cheia -->
-              <figure class="palco-carro" id="palco-carro">
-                <video class="giro-comparacao" muted playsinline loop preload="none" aria-hidden="true"></video>
-                <figcaption>VW Polo Plus 2021</figcaption>
-                <button
-                  type="button"
-                  class="botao-tela-cheia"
-                  aria-label="Ver em 3D, em tela cheia"
-                  title="Ver em 3D (tela cheia)"
-                >
-                  <svg viewBox="0 0 24 24">
-                    <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" />
-                    <path d="M4 7.5 12 12l8-4.5M12 12v9" />
-                  </svg>
-                  <span>Ver em 3D</span>
-                </button>
-              </figure>
+              <!-- lado do carro: o carro girando no pódio e, embaixo, de onde vem o valor financiado -->
+              <div class="lado-carro">
+                <!-- palco: o botão abre o carro em 3D, em tela cheia -->
+                <figure class="palco-carro" id="palco-carro">
+                  <video class="giro-comparacao" muted playsinline loop preload="none" aria-hidden="true"></video>
+                  <figcaption>VW Polo Plus 2021</figcaption>
+                  <button
+                    type="button"
+                    class="botao-tela-cheia"
+                    aria-label="Ver em 3D, em tela cheia"
+                    title="Ver em 3D (tela cheia)"
+                  >
+                    <svg viewBox="0 0 24 24">
+                      <path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" />
+                      <path d="M4 7.5 12 12l8-4.5M12 12v9" />
+                    </svg>
+                    <span>Ver em 3D</span>
+                  </button>
+                </figure>
+                <!-- a conta do financiamento: o valor do carro na FIPE menos a entrada dá o valor financiado -->
+                <dl class="conta-do-financiamento">
+                  <div>
+                    <dt>Valor FIPE (nov/2026)</dt>
+                    <dd>R$&nbsp;70.876</dd>
+                  </div>
+                  <div>
+                    <dt>Entrada</dt>
+                    <dd><span class="operador">−</span> R$&nbsp;20.876</dd>
+                  </div>
+                  <div>
+                    <dt>Financiado</dt>
+                    <dd><span class="operador">=</span> R$&nbsp;50.000</dd>
+                  </div>
+                </dl>
+              </div>
               <div class="comparacao-numeros">
                 <!-- a resposta do título: o valor "corre" do zero quando aparece -->
                 <div class="resposta-comparacao" id="resposta-comparacao">
-                  <small>
-                    <span>Financiando R$&nbsp;50.000 em 48 parcelas,</span>
-                    <span>a diferença no fim é de</span>
-                  </small>
+                  <small>Economia com o contrato ajustado</small>
                   <b data-campo="economia"></b>
                   <span data-campo="economia-em-parcelas"></span>
                 </div>
-                <!-- tabela: o original, o ajustado e a diferença de cada item -->
+                <!-- tabela: o original em vermelho, o ajustado em verde e a diferença de cada item -->
                 <div class="tabela-contratos" role="table" aria-label="Contrato original e ajustado">
                   <div class="tabela-cabecalho" role="row">
                     <span role="columnheader" aria-label="Item"></span>
-                    <span role="columnheader">Original</span>
-                    <span role="columnheader">Ajustado</span>
+                    <span class="original" role="columnheader">Original</span>
+                    <span class="ajustado" role="columnheader">Ajustado</span>
                     <span role="columnheader">Diferença</span>
                   </div>
                   <div class="tabela-linha" role="row" data-linha="parcela" style="--ordem: 1">
@@ -465,30 +481,23 @@
                     <em role="cell" data-coluna="diferenca"></em>
                   </div>
                 </div>
-                <!-- total das 48 parcelas: o valor financiado e os juros e encargos, na mesma escala; no ajustado, a diferença
-                     fica tracejada no fim da barra -->
+                <!-- total das 48 parcelas: as duas barras na mesma escala; no ajustado, a economia fica tracejada no fim -->
                 <div class="resultado">
                   <div class="resultado-topo">
                     <span>Total pago nas 48 parcelas</span>
-                    <span class="legenda-barras" aria-hidden="true">
-                      <span class="cor-financiado">valor financiado</span>
-                      <span class="cor-custo">juros e encargos</span>
-                      <span class="cor-economia">diferença</span>
-                    </span>
+                    <span class="legenda-economia" aria-hidden="true">economia</span>
                   </div>
                   <div class="barra-total original">
                     <span>Original</span>
                     <div class="trilho" aria-hidden="true">
-                      <i class="parte-financiado"></i>
-                      <i class="parte-custo"></i>
+                      <i class="parte-total"></i>
                     </div>
                     <b data-campo="total"></b>
                   </div>
                   <div class="barra-total ajustado">
                     <span>Ajustado</span>
                     <div class="trilho" aria-hidden="true">
-                      <i class="parte-financiado"></i>
-                      <i class="parte-custo"></i>
+                      <i class="parte-total"></i>
                       <i class="parte-economia"></i>
                     </div>
                     <b data-campo="total"></b>
@@ -497,9 +506,8 @@
               </div>
             </div>
             <p class="observacao">
-              Valor de referência: Polo 1.6 MSI automático 2021 na tabela FIPE (novembro/2026), R$&nbsp;70.876, com
-              entrada de R$&nbsp;20.876 e R$&nbsp;50.000 financiados. O Polo Plus é vendido na China e não aparece na
-              FIPE. Taxas e encargos são ilustrativos.
+              O Polo Plus é vendido só na China e não está na tabela FIPE. Por isso, a referência é o Polo 1.6 MSI
+              automático 2021, o modelo brasileiro mais parecido. Taxas e encargos são ilustrativos.
             </p>
           </div>
         </div>
