@@ -17,7 +17,7 @@
      11. Seção "Você assinaria?" (quiz)
      12. Seção "Privacidade"
      13. Glossário e botão final
-     14. Telas menores e preferências do sistema
+     14. Telas menores, modo leve, animações pausadas e alto contraste
      15. Animações (@keyframes)
 
    Variáveis (custom properties) usadas aqui
@@ -65,11 +65,9 @@
 }
 /* faixa na tela: os arcos de luz que andam com o parallax viram camadas próprias da placa de vídeo,
    e mover os arcos não obriga o navegador a redesenhar a faixa inteira a cada quadro da rolagem */
-@media (prefers-reduced-motion: no-preference) {
-  .faixa:not(.fora-da-tela)::before,
-  .faixa:not(.fora-da-tela)::after {
-    will-change: translate;
-  }
+:root:not([data-movimento="pausado"]) .faixa:not(.fora-da-tela)::before,
+:root:not([data-movimento="pausado"]) .faixa:not(.fora-da-tela)::after {
+  will-change: translate;
 }
 /* ---------- 2. Topo: título que troca, painel e cena 3D ---------- */
 /* #trilho-topo é alto para dar rolagem à animação; #topo fica preso na tela enquanto isso */
@@ -138,7 +136,7 @@
   align-items: center;
   gap: 0.7em;
   margin-bottom: 1.3em;
-  font-size: clamp(11px, 0.85vw, 14px);
+  font-size: calc(clamp(11px, 0.85vw, 14px) * var(--texto));
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -160,7 +158,7 @@
 .titulo-topo {
   position: relative;
   height: 3.3em;
-  font-size: clamp(34px, 4.4vw, 82px);
+  font-size: calc(clamp(34px, 4.4vw, 82px) * var(--texto));
   font-weight: 650;
   line-height: 1.05;
   letter-spacing: -0.032em;
@@ -203,7 +201,7 @@
   position: relative;
   height: 4.6em;
   margin-top: 1.1em;
-  font-size: clamp(14px, 1.4vw, 24px);
+  font-size: calc(clamp(14px, 1.4vw, 24px) * var(--texto));
   font-weight: 500;
   line-height: 1.35;
   color: #eef2fa;
@@ -260,7 +258,7 @@
   align-items: center;
   gap: 12px;
   color: #e6ecf7;
-  font-size: clamp(13px, 1.1vw, 19px);
+  font-size: calc(clamp(13px, 1.1vw, 19px) * var(--texto));
   padding-bottom: 0.75em;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
@@ -268,7 +266,7 @@
   display: flex;
   align-items: center;
   gap: 0.55em;
-  font-size: clamp(10px, 0.8vw, 13px);
+  font-size: calc(clamp(10px, 0.8vw, 13px) * var(--texto));
   color: #d3dbe9;
   margin: 0.85em 0 0.15em;
   min-height: 1.4em;
@@ -290,7 +288,7 @@
   gap: 10px;
   padding: 0.62em 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: clamp(11px, 0.98vw, 17px);
+  font-size: calc(clamp(11px, 0.98vw, 17px) * var(--texto));
   color: #e8edf6;
 }
 .painel-linha b {
@@ -502,7 +500,7 @@
   gap: 14px;
   padding: 0.75em 0;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: clamp(12px, 1vw, 17px);
+  font-size: calc(clamp(12px, 1vw, 17px) * var(--texto));
   color: #e8edf6;
 }
 .linha small {
@@ -538,7 +536,7 @@
   display: grid;
   gap: clamp(14px, 1.6vw, 22px);
   margin-top: 1.1em;
-  font-size: clamp(13px, 1.05vw, 17px);
+  font-size: calc(clamp(13px, 1.05vw, 17px) * var(--texto));
 }
 .passos::before {
   content: "";
@@ -639,7 +637,7 @@
   transform: translateY(-50%);
   max-width: 44%;
   text-align: right;
-  font-size: clamp(11px, 0.95vw, 15px);
+  font-size: calc(clamp(11px, 0.95vw, 15px) * var(--texto));
   line-height: 1.25;
   color: #fff;
 }
@@ -677,12 +675,12 @@
 .resumo-contrato small {
   display: block;
   color: #8d99ae;
-  font-size: clamp(10px, 0.72vw, 12px);
+  font-size: calc(clamp(10px, 0.72vw, 12px) * var(--texto));
 }
 .resumo-contrato b {
   display: block;
   margin-top: 0.15em;
-  font-size: clamp(12px, 0.98vw, 16px);
+  font-size: calc(clamp(12px, 0.98vw, 16px) * var(--texto));
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -705,7 +703,7 @@
   background: rgba(255, 255, 255, 0.025);
   color: #e8edf6;
   font: inherit;
-  font-size: clamp(12px, 0.92vw, 15px);
+  font-size: calc(clamp(12px, 0.92vw, 15px) * var(--texto));
   text-align: left;
   cursor: pointer;
   transition:
@@ -747,7 +745,6 @@
 .pontos-contrato .ponto:hover,
 .pontos-contrato .ponto.ativo,
 .pontos-contrato .ponto:focus-visible {
-  outline: none;
   background: color-mix(in srgb, var(--cor-ponto) 12%, transparent);
   border-color: color-mix(in srgb, var(--cor-ponto) 55%, transparent);
   transform: translateX(4px);
@@ -765,7 +762,7 @@
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid color-mix(in srgb, var(--cor-ponto) 45%, transparent);
-  font-size: clamp(12px, 0.92vw, 15px);
+  font-size: calc(clamp(12px, 0.92vw, 15px) * var(--texto));
   transition: border-color 0.3s;
 }
 .explicacao .selo-cheio {
@@ -840,9 +837,14 @@
   cursor: default;
   transition: background 0.4s;
 }
+/* com o texto maior (painel de acessibilidade), o nome do ponto pede mais espaço: quando não cabe, o selo desce para
+   a linha de baixo (encostado à direita) em vez de espremer o texto. No tamanho normal a base é 0, como sempre foi */
 .apontamentos .linha > span {
-  flex: 1;
+  flex: 1 1 calc((var(--texto) - 1) * 40em);
   min-width: 0;
+}
+.apontamentos .linha > .selo {
+  margin-left: auto;
 }
 .icone-assunto {
   flex: none;
@@ -947,7 +949,7 @@
   box-shadow:
     0 12px 40px rgba(0, 0, 0, 0.45),
     0 0 0 1px rgba(255, 255, 255, 0.4);
-  font-size: clamp(9.5px, 0.8vw, 13px);
+  font-size: calc(clamp(9.5px, 0.8vw, 13px) * var(--texto));
   line-height: 1.3;
   animation: flutuar 6s ease-in-out infinite;
 }
@@ -1034,13 +1036,12 @@
 .folha-pdf .folha-confiabilidade em {
   font-style: normal;
   font-size: 1.5em;
-  color: var(--cor-nota);
-  filter: brightness(0.82);
+  color: color-mix(in srgb, var(--cor-nota) 45%, #000); /* a cor da nota, escurecida para ler bem no papel branco */
   font-variant-numeric: tabular-nums;
 }
 .folha-pdf .folha-rodape {
   margin-top: 0.5em;
-  color: #7a849c;
+  color: #5a6378;
   font-size: 0.82em;
 }
 /* nota em % e barra */
@@ -1051,14 +1052,14 @@
   margin-top: 0.6em;
 }
 .placar b {
-  font-size: clamp(34px, 4vw, 62px);
+  font-size: calc(clamp(34px, 4vw, 62px) * var(--texto));
   font-weight: 600;
   color: var(--cor-nota);
   font-variant-numeric: tabular-nums;
 }
 .placar span {
   color: #d3dbe9;
-  font-size: clamp(12px, 1vw, 16px);
+  font-size: calc(clamp(12px, 1vw, 16px) * var(--texto));
 }
 .barra-nota {
   height: 8px;
@@ -1087,7 +1088,6 @@
   background: rgba(255, 255, 255, 0.12);
   cursor: grab;
   touch-action: none;
-  outline: none;
 }
 .controle::before {
   content: "";
@@ -1139,7 +1139,7 @@
   justify-content: space-between;
   margin-top: 0.55em;
   color: #8d99ae;
-  font-size: clamp(11px, 0.85vw, 13px);
+  font-size: calc(clamp(11px, 0.85vw, 13px) * var(--texto));
 }
 /* dica "role ou arraste o controle" com o mouse animado */
 .dica-rolar {
@@ -1148,7 +1148,7 @@
   gap: 0.5em;
   margin-top: 0.9em;
   color: #c3cddd;
-  font-size: clamp(11px, 0.85vw, 13px);
+  font-size: calc(clamp(11px, 0.85vw, 13px) * var(--texto));
   transition: opacity 0.4s;
 }
 #cartao-montanha .dica-rolar svg {
@@ -1187,6 +1187,10 @@
 .faixa-comparacao .cor-ajustado {
   text-decoration-color: var(--cor-ajustado);
 }
+/* subtítulo em branco: o fundo desta faixa é mais claro atrás dele */
+.faixa-comparacao .subtitulo {
+  color: #fff;
+}
 /* lado do carro: o palco e, embaixo dele, a conta do financiamento (as letras da conta acompanham a largura deste
    lado: 1cqw = 1% dela) */
 .lado-carro {
@@ -1222,7 +1226,7 @@
   top: clamp(10px, 3.4cqw, 20px);
   max-width: calc(100% - 150px);
   color: #f1f5fb;
-  font-size: clamp(12.5px, 2.6cqw, 16px);
+  font-size: calc(clamp(12.5px, 2.6cqw, 16px) * var(--texto));
   font-weight: 600;
   line-height: 1.3;
   pointer-events: none;
@@ -1260,7 +1264,6 @@
 }
 .botao-tela-cheia:hover,
 .botao-tela-cheia:focus-visible {
-  outline: none;
   background: rgba(40, 60, 100, 0.75);
   border-color: rgba(156, 194, 255, 0.7);
   transform: scale(1.06);
@@ -1275,7 +1278,7 @@
   padding: 0 14px 0 11px;
   border-radius: 999px;
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--texto));
   font-weight: 600;
 }
 @container palco (max-width: 420px) {
@@ -1305,7 +1308,7 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.025);
-  font-size: clamp(12.5px, 2.3cqw, 16px);
+  font-size: calc(clamp(12.5px, 2.3cqw, 16px) * var(--texto));
 }
 .conta-do-financiamento dt {
   color: #8d99ae;
@@ -1328,7 +1331,7 @@
 .resposta-comparacao {
   padding-bottom: clamp(14px, 4.4cqw, 24px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: clamp(13px, 3.3cqw, 16px);
+  font-size: calc(clamp(13px, 3.3cqw, 16px) * var(--texto));
 }
 .resposta-comparacao small {
   display: block;
@@ -1337,9 +1340,9 @@
 }
 .resposta-comparacao b {
   display: block;
-  margin: 0.1em 0 0.08em;
+  margin: 0.26em 0 0.08em;
   color: var(--cor-ajustado);
-  font-size: clamp(32px, 10cqw, 50px);
+  font-size: calc(clamp(32px, 10cqw, 50px) * var(--texto));
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -1347,8 +1350,11 @@
 /* tabela: o original em vermelho, o ajustado em verde e a diferença em branco, com os valores alinhados à direita.
    As linhas entram uma depois da outra (--ordem), como as dos outros cartões */
 .tabela-contratos {
+  container: tabela / inline-size;
   margin-top: clamp(14px, 4.2cqw, 26px);
-  font-size: clamp(13px, 3.4cqw, 17px);
+  /* com o texto maior (painel de acessibilidade), as letras crescem até onde os três valores ainda cabem lado a lado
+     (5.5cqw, no celular mais estreito), mas nunca ficam menores que no tamanho normal */
+  font-size: min(calc(clamp(13px, 3.4cqw, 17px) * var(--texto)), max(clamp(13px, 3.4cqw, 17px), 5.5cqw));
 }
 .tabela-cabecalho,
 .tabela-linha {
@@ -1363,7 +1369,7 @@
 .tabela-cabecalho > span {
   padding-bottom: 0.6em;
   color: #8995aa;
-  font-size: max(10px, 0.7em);
+  font-size: max(calc(10px * var(--texto)), 0.7em);
   font-weight: 600;
   letter-spacing: 0.09em;
   text-align: right;
@@ -1408,12 +1414,43 @@
   opacity: 1;
   translate: none;
 }
+/* quando a tabela não cabe numa linha só (no celular em pé ou com o texto maior do painel de acessibilidade), cada
+   linha vira dois andares: o nome em cima e, embaixo, o original, o ajustado e a diferença. 27.5em = a largura que
+   ela precisa numa linha, medida nas letras da própria tabela (que crescem junto com o texto) */
+@container tabela (max-width: 27.5em) {
+  .tabela-cabecalho,
+  .tabela-linha {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "nome nome nome"
+      "original ajustado diferenca";
+  }
+  .tabela-cabecalho > span:first-child {
+    display: none;
+  }
+  .tabela-linha > span {
+    grid-area: nome;
+    padding: 0.75em 0 0.15em;
+  }
+  .tabela-linha .original {
+    grid-area: original;
+  }
+  .tabela-linha .ajustado {
+    grid-area: ajustado;
+  }
+  .tabela-linha em {
+    grid-area: diferenca;
+  }
+  .tabela-linha > :not(span) {
+    padding: 0.2em 0 0.7em;
+  }
+}
 /* total das 48 parcelas: barras finas na mesma escala (--total vem do inicio/secoes.js), a do original em vermelho e
    a do ajustado em verde, com a economia tracejada no fim. Crescem quando o bloco aparece (.visivel, do
    inicio/secoes.js) */
 .resultado {
   margin-top: clamp(18px, 5.4cqw, 32px);
-  font-size: clamp(12px, 3.2cqw, 15px);
+  font-size: calc(clamp(12px, 3.2cqw, 15px) * var(--texto));
 }
 .resultado-topo {
   display: flex;
@@ -1497,8 +1534,8 @@
 .faixa-comparacao .observacao {
   max-width: none;
   margin-top: 1.1em;
-  color: #c1cad8;
-  font-size: clamp(12.5px, 0.9vw, 14px);
+  color: #eef2f8;
+  font-size: calc(clamp(12.5px, 0.9vw, 14px) * var(--texto));
 }
 /* tela cheia do carro em 3D (camada criada pelo inicio/carro-tela-cheia.js) */
 .tela-cheia {
@@ -1572,7 +1609,7 @@
   border-radius: 20px;
   background: rgba(10, 16, 30, 0.6);
   color: #c3cddd;
-  font-size: 14px;
+  font-size: calc(14px * var(--texto));
   pointer-events: none;
 }
 .tela-cheia-aviso::before {
@@ -1601,7 +1638,7 @@
   border-radius: 20px;
   background: rgba(10, 16, 30, 0.6);
   color: #aab5c8;
-  font-size: 13px;
+  font-size: calc(13px * var(--texto));
   text-align: center;
   pointer-events: none;
 }
@@ -1621,7 +1658,7 @@
     background 0.3s;
 }
 .pergunta p {
-  font-size: clamp(13px, 1vw, 16px);
+  font-size: calc(clamp(13px, 1vw, 16px) * var(--texto));
   color: #eef2fa;
 }
 .opcoes {
@@ -1638,7 +1675,7 @@
   background: rgba(10, 16, 32, 0.5);
   color: #dbe6f7;
   font: inherit;
-  font-size: clamp(11px, 0.85vw, 13px);
+  font-size: calc(clamp(11px, 0.85vw, 13px) * var(--texto));
   cursor: pointer;
   transition:
     background 0.2s,
@@ -1671,7 +1708,7 @@
 }
 .resposta p {
   margin-top: 0.6em;
-  font-size: clamp(12px, 0.9vw, 14px) !important;
+  font-size: calc(clamp(12px, 0.9vw, 14px) * var(--texto)) !important;
   color: #c9d3e3 !important;
 }
 .resposta em {
@@ -1701,7 +1738,7 @@
   min-height: 2.2em;
 }
 .quiz-placar {
-  font-size: clamp(13px, 1vw, 16px);
+  font-size: calc(clamp(13px, 1vw, 16px) * var(--texto));
   color: #d3dbe9;
 }
 .refazer {
@@ -1727,7 +1764,7 @@
   display: block;
   margin-top: 0.15em;
   color: #aab5c8;
-  font-size: clamp(11px, 0.85vw, 13.5px);
+  font-size: calc(clamp(11px, 0.85vw, 13.5px) * var(--texto));
   line-height: 1.4;
 }
 /* avatar com ondas e cadeado */
@@ -1835,7 +1872,6 @@
 .termo {
   border-bottom: 1px dashed color-mix(in srgb, var(--cor, #9cc2ff) 75%, #fff);
   cursor: help;
-  outline: none;
 }
 .termo:focus-visible {
   background: rgba(255, 255, 255, 0.12);
@@ -1852,15 +1888,22 @@
   background: rgba(10, 16, 30, 0.96);
   border: 1px solid rgba(110, 165, 255, 0.45);
   color: #dbe6f7;
-  font-size: 13px;
+  font-size: calc(13px * var(--texto));
   line-height: 1.45;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.18s;
+  visibility: hidden; /* escondido também para o leitor de tela (ele lê a explicação junto com o termo) */
+  transition:
+    opacity 0.18s,
+    visibility 0s 0.18s;
 }
+/* com o balão aberto, o mouse pode passar para cima dele sem que ele feche */
 #balao-termo.ativo {
   opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
 }
 #balao-termo b {
   display: block;
@@ -1874,7 +1917,7 @@
   border-radius: 40px;
   background: var(--cor);
   color: #06101c;
-  font-size: clamp(14px, 1.05vw, 16px);
+  font-size: calc(clamp(14px, 1.05vw, 16px) * var(--texto));
   font-weight: 650;
   text-decoration: none;
   transition:
@@ -1883,11 +1926,10 @@
 }
 .botao-verde:hover,
 .botao-verde:focus-visible {
-  outline: none;
   transform: translateY(-1px);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--cor) 40%, transparent);
 }
-/* ---------- 14. Telas menores, modo leve e preferências do sistema ---------- */
+/* ---------- 14. Telas menores, modo leve, animações pausadas e alto contraste ---------- */
 /* celular e tablet em pé (até 900px de largura), no estilo da Apple: o carro em cima, o texto embaixo dele e os
    valores do painel em cartõezinhos que deslizam para o lado. Nada fica por cima do carro.
    O #topo vira uma coluna: menu · espaço do carro (.lugar-do-carro, fica com o que sobrar) · texto · cartões;
@@ -1913,14 +1955,22 @@
     margin: 0 6vw;
     transform: none !important;
   }
+  /* a etiqueta fica perto do reflexo do chão (cinza-azulado): a cor da etapa clareada e uma sombra escura e esfumada
+     em volta das letras, para ler bem mesmo quando o texto maior a empurra para cima do chão (a bolinha continua na
+     cor forte) */
   .etapa {
     margin-bottom: 0.9em;
-    font-size: 11px;
+    font-size: calc(11px * var(--texto));
+    color: color-mix(in srgb, var(--cor-etapa, #ff5566) 25%, #fff);
+    text-shadow:
+      0 0 2px rgba(5, 8, 16, 0.95),
+      0 0 6px rgba(5, 8, 16, 0.85),
+      0 0 12px rgba(5, 8, 16, 0.6);
   }
   /* altura das caixas = a da frase mais alta (--altura-frases, medida pelo inicio/topo.js) */
   .titulo-topo {
     height: var(--altura-frases, 3.25em);
-    font-size: clamp(27px, 7.6vw, 46px);
+    font-size: calc(clamp(27px, 7.6vw, 46px) * var(--texto));
   }
   /* sem o brilho borrado em volta da parte colorida: no Safari do iPhone ele deixava o título sem nitidez */
   .titulo-topo .destaque {
@@ -1929,7 +1979,7 @@
   .subtitulo-topo {
     height: var(--altura-frases, 4.3em);
     margin-top: 0.75em;
-    font-size: clamp(13.5px, 3.6vw, 19px);
+    font-size: calc(clamp(13.5px, 3.6vw, 19px) * var(--texto));
   }
   .linha-topo {
     margin-top: 0.4em;
@@ -1963,11 +2013,11 @@
     padding-bottom: 0;
     border-bottom: 0;
     gap: 9px;
-    font-size: 13.5px;
+    font-size: calc(13.5px * var(--texto));
   }
   .painel-legenda {
     margin: 5px 6vw 10px;
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--texto));
   }
   #painel-linhas {
     display: flex;
@@ -1993,12 +2043,12 @@
     border: 1px solid rgba(110, 165, 255, 0.32);
     border-radius: 16px;
     background: linear-gradient(160deg, rgba(18, 26, 44, 0.9), rgba(8, 13, 25, 0.86));
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--texto));
     line-height: 1.3;
     scroll-snap-align: start;
   }
   .painel-linha b {
-    font-size: 19px;
+    font-size: calc(19px * var(--texto));
   }
   .painel-barra {
     height: 4px;
@@ -2011,10 +2061,10 @@
 /* celular em pé com a tela baixa (iPhone SE, por exemplo): letras um pouco menores para o carro caber */
 @media (max-width: 900px) and (orientation: portrait) and (max-height: 620px) {
   .titulo-topo {
-    font-size: clamp(24px, 6.8vw, 30px);
+    font-size: calc(clamp(24px, 6.8vw, 30px) * var(--texto));
   }
   .subtitulo-topo {
-    font-size: 13px;
+    font-size: calc(13px * var(--texto));
   }
   .painel-legenda {
     display: none;
@@ -2030,7 +2080,7 @@
     padding: 10px 12px 11px;
   }
   .painel-linha b {
-    font-size: 17px;
+    font-size: calc(17px * var(--texto));
   }
 }
 @media (max-width: 900px) and (orientation: portrait) and (max-height: 500px) {
@@ -2049,14 +2099,14 @@
     width: 47vw;
   }
   .titulo-topo {
-    font-size: clamp(22px, 3.7vw, 32px);
+    font-size: calc(clamp(22px, 3.7vw, 32px) * var(--texto));
   }
   .titulo-topo .destaque {
     filter: none;
   }
   .subtitulo-topo {
     height: 4.2em;
-    font-size: 13px;
+    font-size: calc(13px * var(--texto));
   }
   #painel,
   #seta-rolar {
@@ -2146,34 +2196,8 @@
   .resumo-contrato {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* antes × depois: cada linha da tabela em dois andares (o nome em cima e, embaixo, o original, o ajustado e a
-     diferença); no total, o nome e o valor em cima e a barra embaixo */
-  .tabela-cabecalho,
-  .tabela-linha {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-template-areas:
-      "nome nome nome"
-      "original ajustado diferenca";
-  }
-  .tabela-cabecalho > span:first-child {
-    display: none;
-  }
-  .tabela-linha > span {
-    grid-area: nome;
-    padding: 0.75em 0 0.15em;
-  }
-  .tabela-linha .original {
-    grid-area: original;
-  }
-  .tabela-linha .ajustado {
-    grid-area: ajustado;
-  }
-  .tabela-linha em {
-    grid-area: diferenca;
-  }
-  .tabela-linha > :not(span) {
-    padding: 0.2em 0 0.7em;
-  }
+  /* antes × depois: no total, o nome e o valor em cima e a barra embaixo (a tabela em dois andares fica junto dela,
+     no @container tabela) */
   .barra-total {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -2188,7 +2212,7 @@
     display: grid;
     gap: 0;
     padding: 0.2em 1em;
-    font-size: 14px;
+    font-size: calc(14px * var(--texto));
   }
   .conta-do-financiamento > div {
     display: flex;
@@ -2221,50 +2245,88 @@
 :root[data-desempenho="leve"] .revelar.revelado .privacidade .dado-pessoal i {
   animation-timing-function: steps(29);
 }
-/* "reduzir movimento" ligado no sistema: tudo aparece direto, sem brilhos correndo */
-@media (prefers-reduced-motion: reduce) {
-  .revelar,
-  .faixa h2.palavra-a-palavra .palavra,
-  .cartao .linha,
-  .cartao .passo,
-  .cartao .tabela-linha {
-    transition: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    filter: none !important;
-    translate: none !important;
-  }
-  .titulo-topo .destaque {
-    animation: none;
-  }
-  .marcador-lateral,
-  .apontamentos .detalhe {
-    transition: none;
-  }
-  .apontamentos .linha.ativo .selo {
-    animation: none;
-  }
-  .privacidade .linha {
-    opacity: 1;
-    translate: none;
-  }
-  .dado-pessoal i {
-    transform: scaleX(1);
-    animation: none !important;
-  }
-  .dado-pessoal em {
-    filter: blur(6px);
-    opacity: 0.3;
-  }
-  .avatar .onda {
-    animation: none;
-  }
-  .botao-tela-cheia.carregando svg {
-    animation: none;
-  }
-  .trilho {
-    transition: none;
-  }
+/* animações pausadas (<html data-movimento="pausado">, ver o comum.css): tudo aparece direto, sem transições, sem
+   barra de progresso e sem o horizonte que sobe com a rolagem */
+:root[data-movimento="pausado"] .revelar,
+:root[data-movimento="pausado"] .faixa h2.palavra-a-palavra .palavra,
+:root[data-movimento="pausado"] .cartao .linha,
+:root[data-movimento="pausado"] .cartao .passo,
+:root[data-movimento="pausado"] .cartao .tabela-linha {
+  transition: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+  translate: none !important;
+}
+:root[data-movimento="pausado"] .marcador-lateral,
+:root[data-movimento="pausado"] .apontamentos .detalhe,
+:root[data-movimento="pausado"] .trilho {
+  transition: none;
+}
+:root[data-movimento="pausado"] .privacidade .linha {
+  opacity: 1;
+  translate: none;
+}
+:root[data-movimento="pausado"] .dado-pessoal i {
+  transform: scaleX(1);
+}
+:root[data-movimento="pausado"] .dado-pessoal em {
+  filter: blur(6px);
+  opacity: 0.3;
+}
+:root[data-movimento="pausado"] #progresso {
+  display: none;
+}
+:root[data-movimento="pausado"] #pagina::after {
+  transform: none;
+}
+/* o indicador de "carregando" da tela cheia continua girando: parado, pareceria que a página travou */
+:root[data-movimento="pausado"] .tela-cheia-aviso::before {
+  animation: girar 0.8s linear infinite !important;
+}
+/* alto contraste (<html data-contraste="alto">, ver o comum.css): o fundo cinza-azulado da página fica escuro e os
+   textos cinza ficam brancos (as cores do original, do ajustado e da nota continuam) */
+:root[data-contraste="alto"] #pagina::before {
+  background: #04070d;
+}
+:root[data-contraste="alto"] #pagina::after {
+  display: none;
+}
+:root[data-contraste="alto"]
+  :is(
+    .painel-legenda,
+    .linha small,
+    .passo small,
+    .camada small,
+    .resumo-contrato small,
+    .pontos-contrato .ponto .ponto-texto,
+    .explicacao p,
+    .apontamentos .detalhe p,
+    .placar span,
+    .controle-legenda,
+    .dica-rolar,
+    .conta-do-financiamento dt,
+    .resposta-comparacao small,
+    .tabela-cabecalho > span:not(.original, .ajustado),
+    .tabela-linha > span,
+    .resultado-topo,
+    .legenda-economia,
+    .barra-total span,
+    .tela-cheia-topo small,
+    .tela-cheia-aviso,
+    .tela-cheia-dica,
+    .quiz-placar,
+    .pessoa small,
+    #balao-termo
+  ) {
+  color: #fff;
+}
+:root[data-contraste="alto"] .resposta p {
+  color: #fff !important;
+}
+/* na folha de PDF branca, as letras cinza ficam quase pretas */
+:root[data-contraste="alto"] .folha-pdf :is(.folha-etiqueta, .folha-legenda, .medida small, .folha-rodape) {
+  color: #1a2036;
 }
 /* ---------- 15. Animações (@keyframes) ---------- */
 /* seta "role para baixo" */

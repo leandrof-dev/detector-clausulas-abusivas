@@ -1,0 +1,34 @@
+<!-- botão "Acessibilidade" do menu e o painel que ele abre: tamanho do texto, alto contraste e pausa das animações
+     (static/js/comum/acessibilidade.js liga tudo; o visual fica no comum.css) -->
+<div class="acessibilidade">
+  <button class="acess-botao" type="button" aria-expanded="false" aria-controls="acess-painel">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="4.6" r="1.9" />
+      <path d="M4.8 8.6c2.4.8 4.8 1.1 7.2 1.1s4.8-.3 7.2-1.1M12 9.7v4.6M12 14.3l-3.2 6.5M12 14.3l3.2 6.5" />
+    </svg>
+    <span class="acess-nome">Acessibilidade</span>
+  </button>
+  <div class="acess-painel" id="acess-painel" role="group" aria-labelledby="acess-titulo" hidden>
+    <p class="acess-titulo" id="acess-titulo">Acessibilidade</p>
+    <div class="acess-texto" role="group" aria-labelledby="acess-texto-rotulo">
+      <p class="acess-rotulo">
+        <span id="acess-texto-rotulo">Tamanho do texto</span>
+        <span class="acess-valor" id="acess-texto-valor">100%</span>
+      </p>
+      <div class="acess-tamanhos">
+        <button type="button" data-texto="menor">A−<span class="so-leitor"> (diminuir o texto)</span></button>
+        <button type="button" data-texto="normal">A<span class="so-leitor"> (tamanho normal)</span></button>
+        <button type="button" data-texto="maior">A+<span class="so-leitor"> (aumentar o texto)</span></button>
+      </div>
+    </div>
+    <button class="acess-chave" type="button" role="switch" aria-checked="false" data-opcao="contraste">
+      Alto contraste <i aria-hidden="true"></i>
+    </button>
+    <button class="acess-chave" type="button" role="switch" aria-checked="false" data-opcao="movimento">
+      Pausar animações <i aria-hidden="true"></i>
+    </button>
+    <button class="acess-restaurar" type="button" data-opcao="restaurar">Restaurar o padrão</button>
+    <!-- avisos para quem usa leitor de tela (ex.: "Texto em 115%") -->
+    <p class="so-leitor" id="acess-aviso" aria-live="polite"></p>
+  </div>
+</div>

@@ -43,9 +43,11 @@ export function parcelaPrice(financiado, jurosAoMes, parcelas) {
   return parcela;
 }
 
-/** true quando a pessoa pediu ao sistema para reduzir animações. */
+/** true quando as animações estão pausadas: pelo botão "Pausar animações" do painel de acessibilidade ou, sem escolha
+    no painel, pelo "reduzir movimento" do sistema. Os dois viram <html data-movimento="pausado">
+    (comum/acessibilidade.js). */
 export function movimentoReduzido() {
-  const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduzido = document.documentElement.dataset.movimento === 'pausado';
   return reduzido;
 }
 

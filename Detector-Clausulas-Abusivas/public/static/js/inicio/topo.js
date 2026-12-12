@@ -24,6 +24,7 @@ import {
   formatarDecimal,
   formatarReais,
   limitar,
+  movimentoReduzido,
   observarVisibilidade,
   seguir,
   suavizar,
@@ -164,9 +165,10 @@ function normalizarAngulo(angulo) {
 }
 
 /** Rotação: vitrine em repouso → giro guiado pela rolagem → depois do verde continua girando;
-    ao subir, esse giro extra se desfaz suavemente até a volta inteira mais próxima. */
+    ao subir, esse giro extra se desfaz suavemente até a volta inteira mais próxima.
+    Com as animações pausadas, o carro só gira com a rolagem (parado no começo e no fim). */
 function girarCarro(estado, segundos, parado) {
-  const velocidade = velocidadeDoGiro(); // a mesma do vídeo do giro parado (uma volta em 36 s)
+  const velocidade = movimentoReduzido() ? 0 : velocidadeDoGiro(); // como no vídeo do giro parado: uma volta em 36 s
   if (estado.chegouAoFim) {
     estado.velocidadeGiro += (velocidade - estado.velocidadeGiro) * (1 - Math.exp(-segundos * 1.6));
     estado.giroExtra += estado.velocidadeGiro * segundos;
@@ -311,10 +313,11 @@ function atualizarSeta(estado) {
 }
 
 /** O vídeo do giro parado continua na tela? Vitrine: a página ainda está no começo. Fim: a página está no fim do
-    topo (ou depois dele). */
+    topo (ou depois dele). Com as animações pausadas, o vídeo sai e o carro para. */
 function giroContinua(estado, alvo) {
   const nome = estado.giro.ativo;
-  const continua = estado.pecas.arranjo === 'computador' && (nome === 'vitrine' ? alvo < 0.004 : alvo >= 1);
+  const continua =
+    estado.pecas.arranjo === 'computador' && !movimentoReduzido() && (nome === 'vitrine' ? alvo < 0.004 : alvo >= 1);
   return continua;
 }
 
@@ -334,10 +337,11 @@ function voltarParaCena(estado) {
 
 /** Com o carro girando parado (no começo, já sem o efeito da rolagem; no fim, já na velocidade final), prepara a
     troca da cena 3D pelo vídeo do giro (topo-giro.js). Os vídeos só são baixados no computador, depois do carro 3D.
-    O vídeo entra aos poucos por cima da cena 3D, que continua desenhando, no mesmo ângulo, até ele cobrir tudo. */
+    O vídeo entra aos poucos por cima da cena 3D, que continua desenhando, no mesmo ângulo, até ele cobrir tudo.
+    Com as animações pausadas, o carro não gira sozinho: nada de vídeo (nem de baixar os vídeos). */
 function prepararGiroEmVideo(estado, alvo) {
   const { giro, pecas } = estado;
-  const pode = pecas.arranjo === 'computador' && pecas.carroPronto;
+  const pode = pecas.arranjo === 'computador' && pecas.carroPronto && !movimentoReduzido();
   const naVitrine = pode && alvo < 0.004 && estado.progresso < 0.01 && estado.atividade < 0.002;
   const noFim =
     pode &&

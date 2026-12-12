@@ -4,7 +4,7 @@
    3. parallax, cor de destaque que acompanha a faixa no meio da tela e barra de progresso no topo;
    4. animações de faixas fora da tela ficam pausadas (o processador descansa);
    5. o ponto que desce pela linha dos passos recebe a altura da linha (--percurso). */
-import { limitar, movimentoReduzido, observarVisibilidade } from '../comum/utilidades.js';
+import { limitar, observarVisibilidade } from '../comum/utilidades.js';
 
 /* ---------- 1. aparecer ao rolar: quem tem .revelar ganha .revelado ao entrar na tela (o CSS faz a animação) ---------- */
 function revelarAoRolar() {
@@ -172,21 +172,18 @@ function acompanharRolagem(faixas) {
     pedido: 0,
   };
 
-  if (movimentoReduzido()) {
-    estado.barraDeProgresso.style.display = 'none';
-  } else {
-    addEventListener(
-      'scroll',
-      () => {
-        if (!estado.pedido) {
-          estado.pedido = requestAnimationFrame(() => aoRolar(estado));
-        }
-      },
-      { passive: true },
-    );
-    addEventListener('resize', () => aoRolar(estado));
-    aoRolar(estado);
-  }
+  // com as animações pausadas, o CSS esconde a barra e tira o parallax (a cor da faixa continua acompanhando a tela)
+  addEventListener(
+    'scroll',
+    () => {
+      if (!estado.pedido) {
+        estado.pedido = requestAnimationFrame(() => aoRolar(estado));
+      }
+    },
+    { passive: true },
+  );
+  addEventListener('resize', () => aoRolar(estado));
+  aoRolar(estado);
 }
 
 /* ---------- 4. faixas fora da tela: animações pausadas (o CSS lê a classe .fora-da-tela) ---------- */

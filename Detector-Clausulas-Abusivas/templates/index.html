@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Você sabe o que está pagando?</title>
+    {% include "acessibilidade-preferencias.html" %}
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
     <!-- comum.css = visual geral do site (menu, faixas, cartões, rodapé); inicio.css = só o que é desta página -->
     <link rel="stylesheet" href="/static/css/comum.css" />
@@ -16,10 +17,12 @@
     </script>
   </head>
   <body>
+    <!-- atalho para quem navega pelo teclado: aparece com o Tab e pula o topo animado -->
+    <a class="pular-para-conteudo" href="#pagina">Pular para o conteúdo</a>
     <!-- barra de progresso da rolagem (topo da janela) -->
     <div id="progresso"></div>
     <!-- TOPO: #trilho-topo é alto (430vh) para dar rolagem à animação; #topo fica preso na tela enquanto isso (inicio/topo.js) -->
-    <div id="trilho-topo">
+    <header id="trilho-topo">
       <section id="topo">
         <canvas id="tela-topo" aria-hidden="true"></canvas>
         <!-- giro parado do carro em vídeo, só no computador (inicio/topo-giro.js): com a página parada, o vídeo gravado
@@ -29,11 +32,12 @@
           <video data-giro="fim" muted playsinline loop preload="none"></video>
         </div>
         <nav>
-          <a href="/" class="ativo">Início</a>
+          <a href="/" class="ativo" aria-current="page">Início</a>
           <a href="/enviar_pdf">Envie seu PDF</a>
           <a href="/faq">FAQ</a>
           <a href="/sobre">Sobre nós</a>
           <a href="/contato">Contato</a>
+          {% include "acessibilidade-painel.html" %}
         </nav>
         <!-- espaço do carro no celular em pé (o carro fica em cima e o texto embaixo, sem nada por cima dele) -->
         <div class="lugar-do-carro" aria-hidden="true"></div>
@@ -46,7 +50,7 @@
           <div class="subtitulo-topo" id="subtitulo-topo"></div>
           <div class="linha-topo"></div>
         </div>
-        <aside id="painel">
+        <div id="painel">
           <div class="painel-titulo">
             <span class="icone">
               <svg id="icone-alerta" viewBox="0 0 24 24">
@@ -61,11 +65,13 @@
             Análise do seu contrato
           </div>
           <div class="painel-legenda" id="painel-legenda"></div>
-          <div id="painel-linhas"></div>
+          <!-- no celular, os valores deslizam para o lado: o Tab chega até eles e as setas rolam -->
+          <div id="painel-linhas" tabindex="0" role="region" aria-label="Valores do contrato"></div>
           <div class="painel-barra"><i id="painel-barra-cheia"></i></div>
-        </aside>
+        </div>
         <svg
           id="seta-rolar"
+          aria-hidden="true"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -76,9 +82,9 @@
           <path d="M5 9l7 7 7-7" />
         </svg>
       </section>
-    </div>
+    </header>
     <!-- PÁGINA: cada .faixa é uma seção; --cor é a cor de destaque dela -->
-    <main id="pagina">
+    <main id="pagina" tabindex="-1">
       <!-- 1 · O problema: iceberg 3D (inicio/iceberg.js) + camadas que aparecem ao rolar (inicio/secoes.js) -->
       <section class="faixa" style="--cor: #ff5566">
         <div class="grade">
@@ -456,7 +462,7 @@
                 <!-- tabela: o original em vermelho, o ajustado em verde e a diferença de cada item -->
                 <div class="tabela-contratos" role="table" aria-label="Contrato original e ajustado">
                   <div class="tabela-cabecalho" role="row">
-                    <span role="columnheader" aria-label="Item"></span>
+                    <span role="columnheader"><span class="so-leitor">Item</span></span>
                     <span class="original" role="columnheader">Original</span>
                     <span class="ajustado" role="columnheader">Ajustado</span>
                     <span role="columnheader">Diferença</span>
@@ -788,7 +794,7 @@
       <footer class="rodape">
         <div class="rodape-colunas">
           <div class="rodape-coluna" role="navigation" aria-label="Rodapé">
-            <h5>Navegação</h5>
+            <h2>Navegação</h2>
             <a href="/" data-topo="">Início</a>
             <a href="/enviar_pdf">Envie seu PDF</a>
             <a href="/faq">FAQ</a>
@@ -797,7 +803,7 @@
             <a href="#">Políticas e termos</a>
           </div>
           <div class="rodape-coluna">
-            <h5>Projeto</h5>
+            <h2>Projeto</h2>
             <span>Projeto integrador</span>
             <span>Fatec Taquaritinga</span>
             <span>Protótipo em desenvolvimento</span>

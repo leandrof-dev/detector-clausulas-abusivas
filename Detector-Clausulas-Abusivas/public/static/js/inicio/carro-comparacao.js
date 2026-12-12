@@ -50,7 +50,7 @@ function esperarToque(estado) {
 }
 
 /** Toca o vídeo só quando ele está pronto, com o palco na tela e a tela cheia fechada; senão, pausa (o decodificador
-    descansa). Com "reduzir movimento" no sistema, o carro fica parado (na tela cheia, a pessoa gira com a mão). */
+    descansa). Com as animações pausadas, o carro fica parado (na tela cheia, a pessoa gira com a mão). */
 function atualizarReproducao(estado) {
   const { video } = estado;
   const tocar = estado.pronto && estado.visivel && !estado.telaCheiaAberta && !movimentoReduzido();
@@ -163,4 +163,5 @@ export function iniciarCarroComparacao() {
     estado.botao.addEventListener(evento, preparar, { passive: true }),
   );
   estado.botao.addEventListener('click', () => abrirTelaCheia(estado));
+  addEventListener('mudou-acessibilidade', () => atualizarReproducao(estado)); // pausou ou voltou as animações
 }

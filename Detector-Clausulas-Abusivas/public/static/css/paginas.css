@@ -12,7 +12,7 @@
 .pagina-info .info-faixa:last-child > .grade {
   padding-bottom: clamp(110px, 18vh, 220px);
 }
-.pagina-info .faixa h2 {
+.pagina-info .faixa :is(h1, h2):not(:where(.cartao *)) {
   max-width: 12em;
 }
 .info-botao {
@@ -30,7 +30,6 @@
 }
 .info-botao:hover,
 .info-botao:focus-visible {
-  outline: none;
   transform: translateY(-2px);
   box-shadow: 0 10px 30px -10px rgba(63, 240, 166, 0.7);
 }
@@ -148,7 +147,6 @@
 }
 .info-pessoa a:hover,
 .info-pessoa a:focus-visible {
-  outline: none;
   text-decoration: underline;
 }
 /* Contato: formulário */
@@ -195,4 +193,26 @@
   .pagina-info .info-faixa:first-child > .grade {
     padding-top: 24px;
   }
+}
+/* alto contraste (<html data-contraste="alto">, ver o comum.css): textos cinza em branco, links sublinhados e campos
+   do formulário com borda mais forte */
+:root[data-contraste="alto"]
+  :is(
+    .info-faq p,
+    .info-lista li,
+    .info-passos li,
+    .info-pessoa,
+    .info-pessoa small,
+    .info-form label,
+    .info-form small,
+    .info-vazio
+  ) {
+  color: #fff;
+}
+:root[data-contraste="alto"] .info-pessoa a {
+  text-decoration: underline;
+}
+:root[data-contraste="alto"] .info-form :is(input, textarea) {
+  border-color: rgba(255, 255, 255, 0.75);
+  background: #000;
 }
