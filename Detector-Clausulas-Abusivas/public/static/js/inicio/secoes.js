@@ -414,9 +414,9 @@ function linhasDaTabela(conteudo, contas) {
   return linhas;
 }
 
-/** Preenche a tabela, as barras do total e a resposta (quanto o contrato ajustado deixa de cobrar e quantas parcelas
-    isso dá). Devolve esse valor. */
-function mostrarContas(cartao, resposta, conteudo) {
+/** Preenche a tabela, as barras do total, a resposta (quanto o contrato ajustado deixa de cobrar) e, na observação
+    embaixo do cartão, quantas parcelas isso dá. Devolve esse valor. */
+function mostrarContas(cartao, resposta, observacao, conteudo) {
   const contas = {
     original: contasDoContrato(conteudo, conteudo.original),
     ajustado: contasDoContrato(conteudo, conteudo.ajustado),
@@ -437,8 +437,10 @@ function mostrarContas(cartao, resposta, conteudo) {
     barra.querySelector('[data-campo=total]').textContent = formatarReais(contas[lado].total);
   });
   resposta.querySelector('[data-campo=economia]').textContent = formatarReais(economia);
-  resposta.querySelector('[data-campo=economia-em-parcelas]').textContent =
-    'o mesmo que ' + emParcelas(economia, contas.original.parcela);
+  observacao.querySelector('[data-campo=economia-em-parcelas]').textContent = emParcelas(
+    economia,
+    contas.original.parcela,
+  );
   return economia;
 }
 
@@ -474,12 +476,13 @@ function revelarResultado(cartao, resposta, economia) {
   quandoAparecer(resposta, 0.6, contar);
 }
 
-/** Antes × depois: preenche a resposta, a tabela e as barras do total; as barras crescem e a resposta "corre" quando
-    aparecem (com "reduzir movimento" no sistema, tudo já aparece pronto). */
+/** Antes × depois: preenche a resposta, a tabela, as barras do total e a observação; as barras crescem e a resposta
+    "corre" quando aparecem (com "reduzir movimento" no sistema, tudo já aparece pronto). */
 function iniciarAntesDepois() {
   const cartao = document.querySelector('.cartao-comparacao');
   const resposta = document.getElementById('resposta-comparacao');
-  const economia = mostrarContas(cartao, resposta, conteudoDoAntesDepois());
+  const observacao = document.getElementById('observacao-comparacao');
+  const economia = mostrarContas(cartao, resposta, observacao, conteudoDoAntesDepois());
   if (movimentoReduzido()) {
     cartao.querySelector('.resultado').classList.add('visivel');
   } else {

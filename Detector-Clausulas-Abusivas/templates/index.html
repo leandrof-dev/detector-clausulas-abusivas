@@ -431,7 +431,7 @@
                     <span>Ver em 3D</span>
                   </button>
                 </figure>
-                <!-- a conta do financiamento: o valor do carro na FIPE menos a entrada dá o valor financiado -->
+                <!-- a conta do financiamento: o valor do carro na FIPE, a entrada e o que sobra para financiar -->
                 <dl class="conta-do-financiamento">
                   <div>
                     <dt>Valor FIPE (nov/2026)</dt>
@@ -439,11 +439,11 @@
                   </div>
                   <div>
                     <dt>Entrada</dt>
-                    <dd><span class="operador">−</span> R$&nbsp;20.876</dd>
+                    <dd>R$&nbsp;20.876</dd>
                   </div>
                   <div>
                     <dt>Financiado</dt>
-                    <dd><span class="operador">=</span> R$&nbsp;50.000</dd>
+                    <dd>R$&nbsp;50.000</dd>
                   </div>
                 </dl>
               </div>
@@ -452,7 +452,6 @@
                 <div class="resposta-comparacao" id="resposta-comparacao">
                   <small>Economia com o contrato ajustado</small>
                   <b data-campo="economia"></b>
-                  <span data-campo="economia-em-parcelas"></span>
                 </div>
                 <!-- tabela: o original em vermelho, o ajustado em verde e a diferença de cada item -->
                 <div class="tabela-contratos" role="table" aria-label="Contrato original e ajustado">
@@ -505,9 +504,13 @@
                 </div>
               </div>
             </div>
-            <p class="observacao">
+            <!-- uma linha para cada coisa: de onde vem o valor do carro e quanto a economia vale em parcelas (o
+                 número de parcelas vem de inicio/secoes.js) -->
+            <p class="observacao" id="observacao-comparacao">
               O Polo Plus é vendido só na China e não está na tabela FIPE. Por isso, a referência é o Polo 1.6 MSI
-              automático 2021, o modelo brasileiro mais parecido. Taxas e encargos são ilustrativos.
+              automático 2021, o modelo brasileiro mais parecido.<br />
+              Taxas e encargos são ilustrativos, mas dão uma boa ideia da economia: ela equivale a
+              <span data-campo="economia-em-parcelas"></span> do contrato original.
             </p>
           </div>
         </div>

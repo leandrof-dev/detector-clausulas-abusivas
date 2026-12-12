@@ -1294,7 +1294,7 @@
 .botao-tela-cheia.carregando svg {
   animation: piscar 0.9s ease-in-out infinite alternate;
 }
-/* a conta do financiamento, numa caixa embaixo do carro: valor FIPE − entrada = financiado (no celular, uma linha
+/* a conta do financiamento, numa caixa embaixo do carro: valor FIPE, entrada e financiado (no celular, uma linha
    para cada) */
 .conta-do-financiamento {
   display: flex;
@@ -1318,10 +1318,6 @@
 }
 .conta-do-financiamento > div:last-child dd {
   color: #fff;
-}
-.conta-do-financiamento .operador {
-  margin-right: 0.3em;
-  color: #9aa6ba;
 }
 /* números: a resposta, a tabela e o total (as letras acompanham a largura da coluna: 1cqw = 1% dela) */
 .comparacao-numeros {
@@ -1347,10 +1343,6 @@
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
-}
-.resposta-comparacao > span {
-  display: block;
-  color: #c6cfdc;
 }
 /* tabela: o original em vermelho, o ajustado em verde e a diferença em branco, com os valores alinhados à direita.
    As linhas entram uma depois da outra (--ordem), como as dos outros cartões */
