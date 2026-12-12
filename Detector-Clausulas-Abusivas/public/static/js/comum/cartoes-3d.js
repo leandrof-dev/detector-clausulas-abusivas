@@ -1,5 +1,6 @@
 /* Cartões de vidro (.cartao) que inclinam na direção do mouse, com mola suave, profundidade, sombra e reflexo.
-   Só funciona com mouse (não em telas de toque) e sem "reduzir movimento".
+   Só funciona com mouse (não em telas de toque) e sem "reduzir movimento". Com data-inclinacao="suave", o cartão
+   inclina menos; com data-inclinacao="nenhuma", fica reto (o CSS tira a inclinação) e só o brilho segue o mouse.
    O JavaScript só calcula variáveis (--giro-lateral, --mouse-em-cima…); quem desenha a inclinação é o CSS.
    Usado pela página inicial, pela página de envio e pelas páginas informativas. */
 import { movimentoReduzido, observarVisibilidade, telaComMouse } from './utilidades.js';
@@ -20,7 +21,7 @@ function criarEstadoDoCartao(elemento) {
     forca: 0, // 0 = parado, 1 = mouse em cima
     parado: true,
     visivel: false,
-    intensidade: elemento.dataset.inclinacao === 'suave' ? 0.35 : 1, // data-inclinacao="suave" inclina menos
+    intensidade: { suave: 0.35, nenhuma: 0 }[elemento.dataset.inclinacao] ?? 1, // quanto inclina (veja o início)
   };
   observarVisibilidade(estado.area, (visivel) => {
     estado.visivel = visivel;

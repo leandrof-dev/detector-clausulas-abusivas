@@ -473,6 +473,13 @@ nav a.ativo::after {
     transform: perspective(1400px) rotateY(-8deg) rotateX(2deg) !important;
   }
 }
+/* cartão reto (data-inclinacao="nenhuma", em qualquer tela): sem inclinação, sem zoom e sem profundidade, para vídeo e
+   letras ficarem nítidos; o brilho que segue o mouse continua */
+.cartao[data-inclinacao="nenhuma"],
+.cartao[data-inclinacao="nenhuma"] > * {
+  transform: none !important;
+  transform-style: flat;
+}
 /* celular bem estreito (até 360px, como o iPhone SE de primeira geração): o menu cabe inteiro na largura */
 @media (max-width: 360px) {
   nav {

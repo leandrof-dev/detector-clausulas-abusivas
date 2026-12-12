@@ -99,18 +99,23 @@ export function conteudoDaMontanha() {
   return conteudo;
 }
 
-/** Seção "Antes × depois": juros e CET ao mês (0.028 = 2,8%) e encargos em reais de cada contrato. A parcela, o total,
-    as diferenças e a economia são calculados a partir daqui (inicio/secoes.js). Se mudar o valor financiado ou o número
-    de parcelas, mude também os textos fixos da seção no index.html (ficha do carro e observação). */
+/** Seção "Antes × depois": o financiamento do VW Polo Plus 2021, com juros ao mês (0.028 = 2,8%) e encargos em reais
+    de cada contrato (as mesmas taxas e encargos do painel do topo). O valor do carro é o do Polo 1.6 MSI automático
+    2021 na tabela FIPE (novembro/2026), R$ 70.876: o Polo Plus é vendido na China e não aparece na FIPE. Com R$ 20.876
+    de entrada, ficam R$ 50.000 financiados. A parcela, o total, as diferenças e a economia são calculados a partir
+    daqui (inicio/secoes.js). Se mudar o carro, o valor financiado ou o número de parcelas, mude também os textos fixos
+    da seção no index.html (o nome no palco, a conta do financiamento embaixo dele, "48 parcelas" no total e a
+    observação).
+    `carro`: textos da tela cheia (inicio/carro-tela-cheia.js). */
 export function conteudoDoAntesDepois() {
   const conteudo = {
-    financiado: 719000,
+    financiado: 50000,
     parcelas: 48,
-    original: { juros: 0.028, encargos: 59700, cet: 0.034 },
-    ajustado: { juros: 0.024, encargos: 36400, cet: 0.029 },
+    original: { juros: 0.028, encargos: 6480 },
+    ajustado: { juros: 0.024, encargos: 3950 },
     carro: {
-      nome: 'Audi RS6 Avant 2026',
-      resumo: 'R$ 1.198.549 (FIPE out/2026) · R$ 719.000 financiados em 48 parcelas',
+      nome: 'VW Polo Plus 2021',
+      resumo: 'R$ 50.000 financiados em 48 parcelas · FIPE de referência: R$ 70.876 (nov/2026)',
       dica: 'Arraste para girar · role ou use dois dedos para aproximar',
     },
   };

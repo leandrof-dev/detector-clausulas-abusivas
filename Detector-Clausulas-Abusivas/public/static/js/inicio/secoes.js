@@ -1,6 +1,7 @@
 /* Interações de cada seção da página inicial, na ordem em que aparecem:
    iceberg (camadas) · caso real · apontamentos · montanha (controle e nota) · antes × depois · quiz ·
-   rodapé · glossário. As partes 3D ficam em iceberg.js, montanha.js e carro-comparacao.js. */
+   rodapé · glossário. As partes 3D ficam em iceberg.js e montanha.js; o carro do antes × depois fica em
+   carro-comparacao.js (vídeo no cartão) e carro-tela-cheia.js (3D na tela cheia). */
 import {
   conteudoDaMontanha,
   conteudoDoAntesDepois,
@@ -357,14 +358,13 @@ function iniciarControleDaMontanha() {
   mostrarDistancia(estado, distanciaPelaRolagem(estado));
 }
 
-/* ---------- antes × depois: divisória arrastável + contas dos dois contratos (parcelas pela tabela Price) ---------- */
+/* ---------- antes × depois: contas dos dois contratos (parcelas pela tabela Price), tabela e barras do total ---------- */
 
 /** Contas de um contrato, em reais redondos (como aparecem na tela, para as diferenças baterem com o que se lê):
-    parcela fixa, total das parcelas e quanto desse total é juros e encargos. */
+    parcela fixa e total das parcelas. */
 function contasDoContrato(conteudo, contrato) {
   const parcela = parcelaPrice(conteudo.financiado + contrato.encargos, contrato.juros, conteudo.parcelas);
-  const total = Math.round(parcela * conteudo.parcelas);
-  const contas = { parcela: Math.round(parcela), total, custo: total - conteudo.financiado };
+  const contas = { parcela: Math.round(parcela), total: Math.round(parcela * conteudo.parcelas) };
   return contas;
 }
 
@@ -374,143 +374,119 @@ function formatarTaxa(taxa) {
   return texto;
 }
 
-/** Valor em milhares, curto o bastante para caber dentro da barra. Ex.: formatarMil(719000) → "R$ 719 mil" */
-function formatarMil(valor) {
-  const texto = 'R$ ' + Math.round(valor / 1000).toLocaleString('pt-BR') + ' mil';
-  return texto;
-}
-
 /** Quanto uma taxa ficou menor que a outra. Ex.: quantoMenor(0.028, 0.024) → "14% menor" */
 function quantoMenor(antes, depois) {
   const texto = Math.round((1 - depois / antes) * 100) + '% menor';
   return texto;
 }
 
-/** Um valor contado em parcelas. Ex.: emParcelas(144829, 29692) → "quase 5 parcelas" */
+/** Um valor contado em parcelas, arredondado para a meia parcela mais perto.
+    Ex.: emParcelas(11929, 2154) → "mais de 5 parcelas e meia" · emParcelas(15716, 3221) → "quase 5 parcelas" */
 function emParcelas(valor, parcela) {
   const quantas = valor / parcela;
-  const inteiras = Math.max(1, Math.round(quantas));
-  const prefixo = quantas < inteiras - 0.05 ? 'quase ' : quantas > inteiras + 0.05 ? 'mais de ' : '';
-  const texto = prefixo + inteiras + (inteiras === 1 ? ' parcela' : ' parcelas');
+  const meias = Math.max(1, Math.round(quantas * 2) / 2); // 5,54 → 5,5
+  const inteiras = Math.floor(meias);
+  const prefixo = quantas < meias - 0.03 ? 'quase ' : quantas > meias + 0.03 ? 'mais de ' : '';
+  const texto = prefixo + inteiras + (inteiras === 1 ? ' parcela' : ' parcelas') + (meias > inteiras ? ' e meia' : '');
   return texto;
 }
 
-/** Preenche os dois lados (taxa, encargos, CET e parcela), as diferenças do lado ajustado, as barras do total e a
-    economia. Devolve quanto o contrato ajustado deixa de cobrar. */
-function mostrarContas(cartao, conteudo) {
+/** O que cada linha da tabela mostra no original, no ajustado e na diferença. */
+function linhasDaTabela(conteudo, contas) {
+  const { original, ajustado } = conteudo;
+  const linhas = {
+    parcela: {
+      original: formatarReais(contas.original.parcela),
+      ajustado: formatarReais(contas.ajustado.parcela),
+      diferenca: '−' + formatarReais(contas.original.parcela - contas.ajustado.parcela),
+    },
+    juros: {
+      original: formatarTaxa(original.juros),
+      ajustado: formatarTaxa(ajustado.juros),
+      diferenca: quantoMenor(original.juros, ajustado.juros),
+    },
+    encargos: {
+      original: formatarReais(original.encargos),
+      ajustado: formatarReais(ajustado.encargos),
+      diferenca: '−' + formatarReais(original.encargos - ajustado.encargos),
+    },
+  };
+  return linhas;
+}
+
+/** Preenche a tabela, as barras do total, a resposta (quanto o contrato ajustado deixa de cobrar) e, na observação
+    embaixo do cartão, quantas parcelas isso dá. Devolve esse valor. */
+function mostrarContas(cartao, resposta, observacao, conteudo) {
   const contas = {
     original: contasDoContrato(conteudo, conteudo.original),
     ajustado: contasDoContrato(conteudo, conteudo.ajustado),
   };
+  const linhas = linhasDaTabela(conteudo, contas);
   const maiorTotal = Math.max(contas.original.total, contas.ajustado.total);
   const economia = contas.original.total - contas.ajustado.total;
-  const menosPorMes = contas.original.parcela - contas.ajustado.parcela;
-  const campo = (lado, nome) => cartao.querySelector(`.comparador .${lado} [data-campo=${nome}]`);
-  const diferencas = {
-    juros: quantoMenor(conteudo.original.juros, conteudo.ajustado.juros),
-    encargos: '−' + formatarReais(conteudo.original.encargos - conteudo.ajustado.encargos),
-    cet: quantoMenor(conteudo.original.cet, conteudo.ajustado.cet),
-    parcela: '−' + formatarReais(menosPorMes),
-  };
 
+  cartao.querySelectorAll('.tabela-linha').forEach((linha) => {
+    linha.querySelectorAll('[data-coluna]').forEach((celula) => {
+      celula.textContent = linhas[linha.dataset.linha][celula.dataset.coluna];
+    });
+  });
   ['original', 'ajustado'].forEach((lado) => {
-    const contrato = conteudo[lado];
-    const quantidade = document.createElement('span');
     const barra = cartao.querySelector(`.barra-total.${lado}`);
-    quantidade.className = 'parcelas-qtd';
-    quantidade.textContent = `${conteudo.parcelas} × `;
-    campo(lado, 'juros').textContent = formatarTaxa(contrato.juros);
-    campo(lado, 'encargos').textContent = formatarReais(contrato.encargos);
-    campo(lado, 'cet').textContent = formatarTaxa(contrato.cet);
-    campo(lado, 'parcela').replaceChildren(quantidade, formatarReais(contas[lado].parcela));
-    // barra do total: valor financiado + juros e encargos, na escala do contrato mais caro
-    barra.style.setProperty('--financiado', (conteudo.financiado / maiorTotal) * 100 + '%');
-    barra.style.setProperty('--custo', (contas[lado].custo / maiorTotal) * 100 + '%');
+    // barra do total, na escala do contrato mais caro
+    barra.style.setProperty('--total', (contas[lado].total / maiorTotal) * 100 + '%');
     barra.querySelector('[data-campo=total]').textContent = formatarReais(contas[lado].total);
-    barra.querySelector('.parte-financiado').textContent = formatarMil(conteudo.financiado);
-    barra.querySelector('.parte-custo').textContent = formatarMil(contas[lado].custo);
   });
-  Object.entries(diferencas).forEach(([nome, texto]) => {
-    campo('ajustado', 'diferenca-' + nome).textContent = texto;
-  });
-  document.getElementById('economia-valor').textContent = formatarReais(economia);
-  document.getElementById('economia-equivale').textContent =
-    `${emParcelas(economia, contas.original.parcela)} a menos\n${formatarReais(menosPorMes)} a menos por mês`;
+  resposta.querySelector('[data-campo=economia]').textContent = formatarReais(economia);
+  observacao.querySelector('[data-campo=economia-em-parcelas]').textContent = emParcelas(
+    economia,
+    contas.original.parcela,
+  );
   return economia;
 }
 
-/** Quando o bloco do total aparece, as barras crescem e a economia "corre" de zero até o valor. */
-function revelarResultado(resultado, economia) {
-  const valor = document.getElementById('economia-valor');
+/** Chama `acao` uma única vez, quando a parte pedida do elemento aparecer na tela (0.5 = metade dele). */
+function quandoAparecer(elemento, parte, acao) {
   const observador = new IntersectionObserver(
     (entradas) => {
       if (entradas[0].isIntersecting) {
-        const inicio = performance.now();
-        const passo = (tempo) => {
-          const k = Math.min(1, (tempo - inicio) / 1600);
-          valor.textContent = formatarReais(economia * desacelerar(k));
-          if (k < 1) requestAnimationFrame(passo);
-        };
         observador.disconnect();
-        resultado.classList.add('visivel');
-        requestAnimationFrame(passo);
+        acao();
       }
     },
-    { threshold: 0.5 },
+    { threshold: parte },
   );
-  valor.textContent = formatarReais(0);
-  observador.observe(resultado);
+  observador.observe(elemento);
 }
 
-/** Ao aparecer, a divisória "espia" os dois lados uma vez, mostrando que dá para arrastar. */
-function espiarOsDoisLados(estado) {
-  const observador = new IntersectionObserver(
-    (entradas) => {
-      if (entradas[0].isIntersecting) {
-        const inicio = performance.now();
-        const passo = (tempo) => {
-          if (estado.espiando) {
-            const k = Math.min(1, (tempo - inicio) / 2200);
-            const balanco = Math.sin(k * Math.PI * 2) * 24 * (1 - k * 0.3); // vai e volta, cada vez menor
-            estado.divisoria.value = (estado.posicaoInicial + balanco).toFixed(1);
-            if (k >= 1) estado.divisoria.value = estado.posicaoInicial;
-            estado.atualizar();
-            if (k < 1) requestAnimationFrame(passo);
-          }
-        };
-        observador.disconnect();
-        setTimeout(() => requestAnimationFrame(passo), 600);
-      }
-    },
-    { threshold: 0.6 },
-  );
-  observador.observe(estado.comparador);
-}
-
-function iniciarAntesDepois() {
-  const comparador = document.getElementById('comparador');
-  const cartao = comparador.closest('.cartao');
-  const divisoria = comparador.querySelector('input');
-  const estado = {
-    comparador,
-    divisoria,
-    posicaoInicial: 50,
-    espiando: true,
-    atualizar: () => comparador.style.setProperty('--divisoria', divisoria.value + '%'),
+/** Quando aparecem, as barras do total crescem e o valor da resposta "corre" de zero até a economia. */
+function revelarResultado(cartao, resposta, economia) {
+  const resultado = cartao.querySelector('.resultado');
+  const valor = resposta.querySelector('[data-campo=economia]');
+  const contar = () => {
+    const inicio = performance.now();
+    const passo = (tempo) => {
+      const k = Math.min(1, (tempo - inicio) / 1600);
+      valor.textContent = formatarReais(economia * desacelerar(k));
+      if (k < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
   };
-  const economia = mostrarContas(cartao, conteudoDoAntesDepois());
-  divisoria.value = estado.posicaoInicial;
-  divisoria.addEventListener('input', () => {
-    estado.espiando = false;
-    comparador.classList.add('arrastado'); // a onda em volta da alça para de chamar
-    estado.atualizar();
-  });
-  estado.atualizar();
+  valor.textContent = formatarReais(0);
+  quandoAparecer(resultado, 0.5, () => resultado.classList.add('visivel'));
+  quandoAparecer(resposta, 0.6, contar);
+}
+
+/** Antes × depois: preenche a resposta, a tabela, as barras do total e a observação; as barras crescem e a resposta
+    "corre" quando aparecem (com "reduzir movimento" no sistema, tudo já aparece pronto). */
+function iniciarAntesDepois() {
+  const cartao = document.querySelector('.cartao-comparacao');
+  const resposta = document.getElementById('resposta-comparacao');
+  const observacao = document.getElementById('observacao-comparacao');
+  const economia = mostrarContas(cartao, resposta, observacao, conteudoDoAntesDepois());
   if (movimentoReduzido()) {
     cartao.querySelector('.resultado').classList.add('visivel');
   } else {
-    espiarOsDoisLados(estado);
-    revelarResultado(cartao.querySelector('.resultado'), economia);
+    revelarResultado(cartao, resposta, economia);
   }
 }
 

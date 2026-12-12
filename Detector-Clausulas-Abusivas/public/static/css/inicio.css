@@ -31,10 +31,8 @@
      --cor-camada                                cor de cada camada do iceberg, em "r,g,b"
      --cor-ponto                                 cor de cada ponto do caso real
      --cor-nota, --valor                         cor da nota e posição do controle da montanha (inicio/secoes.js)
-     --divisoria                                 posição da divisória do antes × depois (inicio/secoes.js)
-     --financiado, --custo                       partes das barras do total do antes × depois (inicio/secoes.js)
-     --altura-palco, --cor-lado, --entrada,      palco do carro, cor de cada lado (vermelho/verde), parte da entrada
-     --cor-item, --cor-contrato                  na ficha e cores da lista "como ler" e das barras do antes × depois
+     --total                                     comprimento das barras do total do antes × depois (inicio/secoes.js)
+     --cor-original, --cor-ajustado              vermelho do contrato original e verde do ajustado (antes × depois)
    ========================================================================== */
 
 /* ---------- 1. Barra de progresso e desempenho ---------- */
@@ -1165,361 +1163,71 @@
   animation: rodinha 1.6s ease-in-out infinite;
 }
 /* ---------- 10. Seção "Antes × depois" ---------- */
-/* "como ler" da coluna de texto: bolinha na cor de cada contrato e a alça da divisória */
-.como-ler {
-  display: grid;
-  gap: 0.6em;
-  max-width: 27em;
-  margin: 1.5em 0 0;
-  padding: 0;
-  list-style: none;
-  color: #d3dbe9;
-  font-size: clamp(13px, 1vw, 16px);
-  line-height: 1.45;
+/* cartão largo e reto: o carro no pódio à esquerda e os números à direita (em telas estreitas, um embaixo do outro).
+   Duas cores, sempre com o mesmo sentido: vermelho é o contrato original (o do banco) e verde, o ajustado (a média do
+   mercado) */
+.faixa-comparacao {
+  --cor-original: #ff6b7a;
+  --cor-ajustado: #5fe0a8;
 }
-.como-ler li {
-  position: relative;
-  padding-left: 2em;
-}
-.como-ler li::before {
-  content: "";
-  position: absolute;
-  left: 0.25em;
-  top: 0.35em;
-  width: 0.75em;
-  height: 0.75em;
-  border-radius: 50%;
-  background: var(--cor-item);
-  box-shadow: 0 0 10px var(--cor-item);
-}
-.como-ler .original {
-  --cor-item: #ff5566;
-}
-.como-ler .ajustado {
-  --cor-item: #3ff0a6;
-}
-.como-ler .arrastar::before {
-  content: "⇆";
-  left: 0;
-  top: 0.05em;
-  display: grid;
-  place-items: center;
-  width: 1.3em;
-  height: 1.3em;
-  background: #fff;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
-  color: #0b1220;
-  font-size: 0.85em;
-}
-.como-ler b {
-  color: #fff;
-  font-weight: 600;
-}
-/* título do cartão com o selo à direita */
-.cartao-comparacao .cartao-titulo {
-  flex-wrap: wrap;
-}
-.cartao-comparacao .cartao-titulo .selo {
-  margin-left: auto;
-}
-/* ficha do carro: nome e preço, barra entrada × financiado (--entrada = parte da entrada, escrita no HTML) */
-.ficha-carro {
-  margin-top: 0.9em;
-  padding: 0.7em 0.9em 0.75em;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-.ficha-topo {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1em;
-}
-.ficha-topo span {
-  color: #e6ecf7;
-  font-size: clamp(12px, 0.95vw, 15px);
-  font-weight: 600;
-}
-.ficha-topo small {
-  margin-left: 0.3em;
-  color: #8d99ae;
-  font-size: 0.85em;
-  font-weight: 400;
-}
-.ficha-topo b {
-  color: #fff;
-  font-size: clamp(17px, 1.5vw, 24px);
-  font-weight: 650;
+.cartao-comparacao {
+  padding: clamp(16px, 2.2vw, 34px);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
-.ficha-barra {
-  position: relative;
-  height: 8px;
-  margin-top: 0.65em;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.16);
-}
-.ficha-barra i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: calc(var(--entrada) + 3px);
-  right: 0;
-  border-radius: 8px;
-  background: linear-gradient(90deg, #5cc4ff, #a5e3ff);
-  box-shadow: 0 0 12px rgba(127, 212, 255, 0.55);
-}
-.ficha-partes {
-  display: grid;
-  grid-template-columns: var(--entrada) minmax(0, 1fr);
-  margin-top: 0.45em;
-  color: #8d99ae;
-  font-size: clamp(11px, 0.85vw, 13px);
-}
-.ficha-partes span + span {
-  padding-left: 3px;
-}
-.ficha-partes b {
-  margin-left: 0.25em;
-  color: #fff;
-  font-size: 1.08em;
+/* no subtítulo, "original" e "ajustado" ficam sublinhados na cor de cada contrato (as letras continuam brancas: em
+   vermelho, sobre o fundo da faixa, ficariam difíceis de ler) */
+.faixa-comparacao .cor-original,
+.faixa-comparacao .cor-ajustado {
   font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--cor-original);
+  text-underline-offset: 0.24em;
 }
-.ficha-partes span + span b {
-  color: #a5e3ff;
+.faixa-comparacao .cor-ajustado {
+  text-decoration-color: var(--cor-ajustado);
 }
-/* comparador: dois lados iguais, um por cima do outro; o de cima (ajustado) é recortado na divisória
-   (--divisoria vem do inicio/secoes.js). --cor-lado: vermelho no original, verde no ajustado */
-.comparador {
-  --altura-palco: clamp(180px, 15.5vw, 240px);
+/* lado do carro: o palco e, embaixo dele, a conta do financiamento (as letras da conta acompanham a largura deste
+   lado: 1cqw = 1% dela) */
+.lado-carro {
+  container-type: inline-size;
+  display: grid;
+  gap: clamp(12px, 1.5vw, 20px);
+  min-width: 0;
+}
+/* palco: o vídeo do giro, na proporção dele (3:2). O fundo gravado no vídeo (#151d2f) aparece como #141b2b depois de
+   decodificado: o palco usa essa cor, e o vídeo se encaixa sem emenda */
+.palco-carro {
+  container: palco / inline-size;
   position: relative;
-  isolation: isolate;
-  margin-top: 0.8em;
+  margin: 0;
+  aspect-ratio: 3 / 2;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  user-select: none;
-  -webkit-user-select: none;
+  background: #141b2b;
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
-.comparador .lado {
-  --cor-lado: #ff5566;
-  background: linear-gradient(180deg, #1f1221, #150d19 70%);
-}
-.comparador .lado.ajustado {
-  --cor-lado: #3ff0a6;
+.giro-comparacao {
   position: absolute;
   inset: 0;
-  z-index: 1;
-  background: linear-gradient(180deg, #0e2226, #0a171c 70%);
-  clip-path: inset(0 0 0 var(--divisoria, 50%));
-}
-/* palco atrás do carro: luz de cima, brilho na cor do lado, chão quadriculado e uma plataforma */
-.comparador .palco {
-  position: relative;
-  height: var(--altura-palco);
-  overflow: hidden;
-  background:
-    radial-gradient(48% 40% at 50% 72%, color-mix(in srgb, var(--cor-lado) 32%, transparent), transparent 75%),
-    radial-gradient(80% 70% at 50% -12%, rgba(205, 220, 255, 0.12), transparent 70%);
-}
-.comparador .palco::before {
-  content: "";
-  position: absolute;
-  left: -40%;
-  right: -40%;
-  bottom: 0;
-  height: 54%;
-  background:
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--cor-lado) 30%, transparent) 0 1px, transparent 1px 46px),
-    repeating-linear-gradient(180deg, color-mix(in srgb, var(--cor-lado) 24%, transparent) 0 1px, transparent 1px 24px);
-  transform: perspective(260px) rotateX(62deg);
-  transform-origin: 50% 100%;
-  -webkit-mask-image: linear-gradient(0deg, #000, transparent 85%);
-  mask-image: linear-gradient(0deg, #000, transparent 85%);
-}
-.comparador .palco::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 56%;
-  width: min(72%, 25em);
-  height: 34%;
-  translate: -50% 0;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--cor-lado) 60%, transparent);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--cor-lado) 16%, transparent), transparent);
-  box-shadow:
-    0 0 22px color-mix(in srgb, var(--cor-lado) 40%, transparent),
-    inset 0 0 18px color-mix(in srgb, var(--cor-lado) 30%, transparent);
-}
-/* nome de cada lado, nos cantos de cima do palco */
-.comparador .lado-rotulo {
-  position: absolute;
-  top: 0.85em;
-  left: 0.95em;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: auto auto;
-  column-gap: 0.5em;
-  align-items: center;
-  font-size: clamp(11px, 0.85vw, 13px);
-  line-height: 1.25;
-}
-.comparador .ajustado .lado-rotulo {
-  left: auto;
-  right: 0.95em;
-  text-align: right;
-}
-.comparador .lado-rotulo svg {
-  grid-row: 1 / 3;
-  width: 2em;
-  height: 2em;
-  color: var(--cor-lado);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cor-lado) 60%, transparent));
-}
-.comparador .ajustado .lado-rotulo svg {
-  grid-column: 2;
-}
-.comparador .lado-rotulo b {
-  color: var(--cor-lado);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.comparador .lado-rotulo small {
-  color: #c3cddd;
-}
-.comparador .ajustado .lado-rotulo b,
-.comparador .ajustado .lado-rotulo small {
-  grid-column: 1;
-}
-/* traços dos ícones desta seção (mesmo estilo dos ícones dos títulos) */
-.comparador .lado-rotulo svg,
-.comparador .linha-icone svg,
-.economia-icone svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-/* linhas da conta: ícone, nome, explicação e valor; no ajustado, o valor fica à direita com a diferença */
-.comparador .linhas {
-  padding: 0.15em 1em 0.35em;
-}
-.comparador .linha {
-  display: grid;
-  grid-template-columns: 2.1em minmax(0, 7.4em) auto minmax(0, 1fr);
-  grid-template-areas:
-    "icone nome valor ."
-    "icone explica explica explica";
-  column-gap: 0.8em;
-  align-items: center;
-  padding: 0.42em 0;
-  border-bottom-color: rgba(255, 255, 255, 0.07);
-  font-size: clamp(12px, 0.95vw, 15px);
-}
-.comparador .ajustado .linha {
-  grid-template-columns: 2.1em minmax(0, 7.4em) minmax(0, 1fr) auto auto;
-  grid-template-areas:
-    "icone nome . valor diferenca"
-    "icone explica explica explica explica";
-}
-.comparador .linha:last-child {
-  border-bottom: 0;
-}
-.comparador .linha-icone {
-  grid-area: icone;
-  display: grid;
-  place-items: center;
-  width: 2.1em;
-  height: 2.1em;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--cor-lado) 13%, transparent);
-  border: 1px solid color-mix(in srgb, var(--cor-lado) 32%, transparent);
-  color: var(--cor-lado);
-}
-.comparador .linha-icone svg {
-  width: 1.2em;
-  height: 1.2em;
-}
-.comparador .linha-nome {
-  grid-area: nome;
-  font-weight: 600;
-}
-.comparador .linha small {
-  grid-area: explica;
-  margin-top: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.comparador .linha b {
-  grid-area: valor;
-  color: color-mix(in srgb, var(--cor-lado) 50%, #fff);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.comparador .parcelas-qtd {
-  color: #aab5c8;
-  font-weight: 500;
-}
-/* a etiqueta da diferença não pode deixar a linha mais alta que a do lado original (as duas precisam bater) */
-.comparador .diferenca {
-  grid-area: diferenca;
-  margin: -0.2em 0 -0.2em 0.6em;
-  padding: 0.1em 0.6em;
-  line-height: 1.3;
-  border-radius: 20px;
-  background: rgba(63, 240, 166, 0.13);
-  border: 1px solid rgba(63, 240, 166, 0.38);
-  color: #7ff5c4;
-  font-size: 0.76em;
-  font-style: normal;
-  font-weight: 650;
-  white-space: nowrap;
-}
-/* carro 3D por cima dos dois palcos (o canvas não tem fundo) e botão de tela cheia */
-.comparador .carro-visor {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--altura-palco);
-  pointer-events: none;
-}
-.tela-carro-3d {
-  display: block;
   width: 100%;
-}
-.comparador .tela-carro-3d {
-  position: relative;
-  z-index: 2;
   height: 100%;
+  object-fit: cover;
 }
-/* luz por cima do carro: tinge de vermelho o lado original e de verde o ajustado */
-.comparador .luz-lados {
+/* nome do carro, no canto de cima do palco (o carro, girando, não chega lá). O financiamento fica na resposta, ao
+   lado: numa segunda linha aqui, o teto do carro encostava nela em palcos de 420 a 620 px */
+.palco-carro figcaption {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 3;
-  height: var(--altura-palco);
+  left: clamp(12px, 4cqw, 22px);
+  top: clamp(10px, 3.4cqw, 20px);
+  max-width: calc(100% - 150px);
+  color: #f1f5fb;
+  font-size: clamp(12.5px, 2.6cqw, 16px);
+  font-weight: 600;
+  line-height: 1.3;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 85, 102, 0.75) var(--divisoria, 50%),
-    rgba(63, 240, 166, 0.75) var(--divisoria, 50%)
-  );
-  mix-blend-mode: soft-light;
-  -webkit-mask-image: radial-gradient(48% 62% at 50% 58%, #000 35%, transparent 100%);
-  mask-image: radial-gradient(48% 62% at 50% 58%, #000 35%, transparent 100%);
 }
+/* botão de tela cheia (no palco, para abrir; na própria tela cheia, para fechar) */
 .botao-tela-cheia {
   position: absolute;
   top: 0.4em;
@@ -1542,13 +1250,6 @@
     border-color 0.2s,
     transform 0.2s;
 }
-.comparador .botao-tela-cheia {
-  top: auto;
-  bottom: 0.6em;
-  right: 0.6em;
-  z-index: 6;
-  pointer-events: auto;
-}
 .botao-tela-cheia svg {
   width: 17px;
   height: 17px;
@@ -1564,122 +1265,208 @@
   border-color: rgba(156, 194, 255, 0.7);
   transform: scale(1.06);
 }
-/* divisória: linha branca com brilho vermelho de um lado e verde do outro; a alça fica no meio */
-.comparador .divisoria {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: var(--divisoria, 50%);
-  z-index: 4;
-  width: 2px;
-  margin-left: -1px;
-  background: #fff;
-  box-shadow:
-    -3px 0 12px rgba(255, 85, 102, 0.75),
-    3px 0 12px rgba(63, 240, 166, 0.75);
-  pointer-events: none;
+/* no palco, o botão diz o que faz: "Ver em 3D". Em palcos estreitos (celular), o botão fica só com o ícone */
+.palco-carro .botao-tela-cheia {
+  top: clamp(10px, 3.4cqw, 20px);
+  right: clamp(10px, 3.4cqw, 20px);
+  grid-auto-flow: column;
+  gap: 7px;
+  width: auto;
+  padding: 0 14px 0 11px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
 }
-.comparador .divisoria::after {
-  content: "⇆";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  margin: -19px 0 0 -19px;
-  border-radius: 50%;
-  background: #fff;
-  color: #0b1220;
-  font-size: 18px;
-  box-shadow:
-    0 4px 18px rgba(0, 0, 0, 0.45),
-    0 0 0 4px rgba(255, 255, 255, 0.16);
+@container palco (max-width: 420px) {
+  .palco-carro figcaption {
+    max-width: calc(100% - 70px);
+  }
+  .palco-carro .botao-tela-cheia {
+    width: 34px;
+    padding: 0;
+  }
+  .palco-carro .botao-tela-cheia span {
+    display: none;
+  }
 }
-/* onda em volta da alça, chamando para arrastar (some no primeiro arraste: .arrastado, do inicio/secoes.js) */
-.comparador .divisoria::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 38px;
-  height: 38px;
-  margin: -19px 0 0 -19px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  animation: onda 2.2s ease-out infinite;
+/* enquanto o 3D da tela cheia carrega (inicio/carro-comparacao.js), o ícone do botão pulsa */
+.botao-tela-cheia.carregando svg {
+  animation: piscar 0.9s ease-in-out infinite alternate;
 }
-.comparador.arrastado .divisoria::before {
-  display: none;
-}
-/* o <input range> invisível cobre o comparador inteiro (carro e linhas): é ele que recebe o arraste */
-.comparador input {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  width: 100%;
-  height: 100%;
+/* a conta do financiamento, numa caixa embaixo do carro: valor FIPE, entrada e financiado (no celular, uma linha
+   para cada) */
+.conta-do-financiamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7em clamp(20px, 2.6vw, 40px);
   margin: 0;
-  opacity: 0;
-  cursor: ew-resize;
+  padding: 0.85em 1.1em;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: clamp(12.5px, 2.3cqw, 16px);
 }
-.comparador:focus-within .divisoria::after {
-  box-shadow: 0 0 0 4px rgba(127, 245, 196, 0.5);
+.conta-do-financiamento dt {
+  color: #8d99ae;
 }
-/* total das 48 parcelas: barras na mesma escala (--financiado e --custo vêm do inicio/secoes.js)
-   e a economia ao lado. As barras crescem quando o bloco aparece (.visivel, do inicio/secoes.js) */
-.resultado {
+.conta-do-financiamento dd {
+  margin: 0.2em 0 0;
+  color: #e3e9f2;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+.conta-do-financiamento > div:last-child dd {
+  color: #fff;
+}
+/* números: a resposta, a tabela e o total (as letras acompanham a largura da coluna: 1cqw = 1% dela) */
+.comparacao-numeros {
+  container-type: inline-size;
+  min-width: 0;
+}
+/* resposta do título: quanto o contrato ajustado economiza (o valor "corre" do zero, inicio/secoes.js) */
+.resposta-comparacao {
+  padding-bottom: clamp(14px, 4.4cqw, 24px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: clamp(13px, 3.3cqw, 16px);
+}
+.resposta-comparacao small {
+  display: block;
+  color: #a3aec0;
+  font-size: 1em;
+}
+.resposta-comparacao b {
+  display: block;
+  margin: 0.1em 0 0.08em;
+  color: var(--cor-ajustado);
+  font-size: clamp(32px, 10cqw, 50px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+/* tabela: o original em vermelho, o ajustado em verde e a diferença em branco, com os valores alinhados à direita.
+   As linhas entram uma depois da outra (--ordem), como as dos outros cartões */
+.tabela-contratos {
+  margin-top: clamp(14px, 4.2cqw, 26px);
+  font-size: clamp(13px, 3.4cqw, 17px);
+}
+.tabela-cabecalho,
+.tabela-linha {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.1em;
-  align-items: center;
-  margin-top: 0.8em;
-  padding: 0.75em 0.9em;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+  column-gap: clamp(8px, 2.4cqw, 16px);
+  align-items: baseline;
 }
-.resultado-titulo {
-  color: #aab5c8;
-  font-size: clamp(10px, 0.75vw, 12px);
-  letter-spacing: 0.12em;
+.tabela-linha {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.tabela-cabecalho > span {
+  padding-bottom: 0.6em;
+  color: #8995aa;
+  font-size: max(10px, 0.7em);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-align: right;
   text-transform: uppercase;
+}
+.tabela-cabecalho .original {
+  color: var(--cor-original);
+}
+.tabela-cabecalho .ajustado {
+  color: var(--cor-ajustado);
+}
+.tabela-linha > * {
+  padding: 0.85em 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.tabela-linha > span {
+  color: #c6cfdc;
+  text-align: left;
+}
+.tabela-linha .original {
+  color: var(--cor-original);
+  font-weight: 600;
+}
+.tabela-linha .ajustado {
+  color: var(--cor-ajustado);
+  font-weight: 650;
+}
+.tabela-linha em {
+  color: #eef2f8;
+  font-style: normal;
+  font-weight: 600;
+}
+.cartao .tabela-linha {
+  opacity: 0;
+  translate: -16px 0;
+  transition:
+    opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.35s + var(--ordem, 0) * 0.09s),
+    translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.35s + var(--ordem, 0) * 0.09s);
+}
+.revelar.revelado .cartao .tabela-linha {
+  opacity: 1;
+  translate: none;
+}
+/* total das 48 parcelas: barras finas na mesma escala (--total vem do inicio/secoes.js), a do original em vermelho e
+   a do ajustado em verde, com a economia tracejada no fim. Crescem quando o bloco aparece (.visivel, do
+   inicio/secoes.js) */
+.resultado {
+  margin-top: clamp(18px, 5.4cqw, 32px);
+  font-size: clamp(12px, 3.2cqw, 15px);
+}
+.resultado-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3em 1em;
+  margin-bottom: 0.55em;
+  color: #c6cfdc;
+}
+.legenda-economia {
+  color: #8995aa;
+  font-size: 0.9em;
+}
+.legenda-economia::before {
+  content: "";
+  display: inline-block;
+  box-sizing: border-box;
+  width: 0.75em;
+  height: 0.75em;
+  margin-right: 0.4em;
+  border: 1px dashed var(--cor-ajustado);
+  border-radius: 2px;
+  vertical-align: -0.06em;
 }
 .barra-total {
   display: grid;
-  grid-template-columns: 4.6em minmax(0, 1fr) auto;
+  grid-template-columns: 4.8em minmax(0, 1fr) auto;
   grid-template-areas: "nome trilho total";
-  column-gap: 0.7em;
-  row-gap: 0.3em;
   align-items: center;
-  margin-top: 0.55em;
-  font-size: clamp(12px, 0.9vw, 14px);
+  column-gap: 0.9em;
+  row-gap: 0.35em;
+  padding: 0.45em 0;
 }
 .barra-total span {
   grid-area: nome;
-  color: var(--cor-contrato);
-  font-weight: 650;
+  color: #a3aec0;
 }
 .barra-total b {
   grid-area: total;
-  color: #fff;
+  min-width: 6.3em;
+  color: var(--cor-original);
   font-weight: 650;
-  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
-.barra-total.original {
-  --cor-contrato: #ff8a96;
-}
-.barra-total.ajustado {
-  --cor-contrato: #7ff5c4;
+.barra-total.ajustado b {
+  color: var(--cor-ajustado);
 }
 .trilho {
   grid-area: trilho;
   display: flex;
-  height: 18px;
-  border-radius: 6px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.05);
+  gap: 2px;
+  height: 10px;
   clip-path: inset(0 100% 0 0);
   transition: clip-path 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
 }
@@ -1690,102 +1477,30 @@
   clip-path: inset(0 0 0 0);
 }
 .trilho i {
-  display: flex;
-  align-items: center;
   min-width: 0;
-  padding-left: 0.6em;
-  overflow: hidden;
-  color: #06101c;
-  font-size: 0.74em;
-  font-style: normal;
-  font-weight: 700;
-  white-space: nowrap;
 }
-.trilho .parte-financiado {
-  width: var(--financiado);
-  background: linear-gradient(90deg, #5cc4ff, #a5e3ff);
+.trilho .parte-total {
+  width: var(--total);
+  border-radius: 5px;
+  background: var(--cor-original);
 }
-.trilho .parte-custo {
-  width: var(--custo);
-  background: linear-gradient(90deg, #ffb454, #ffcf8a);
+.barra-total.ajustado .parte-total {
+  border-radius: 5px 0 0 5px;
+  background: var(--cor-ajustado);
 }
 .trilho .parte-economia {
   flex: 1;
-  border: 1px dashed rgba(63, 240, 166, 0.8);
-  border-left: 0;
-  border-radius: 0 6px 6px 0;
-  background: repeating-linear-gradient(135deg, rgba(63, 240, 166, 0.32) 0 3px, transparent 3px 7px);
+  border: 1px dashed rgba(95, 224, 168, 0.8);
+  border-radius: 0 5px 5px 0;
 }
-.legenda-barras {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3em 1.1em;
-  margin-top: 0.7em;
-  color: #aab5c8;
-  font-size: clamp(10px, 0.75vw, 12px);
+/* observação embaixo do cartão: por que o valor de referência é o de outro Polo */
+.faixa-comparacao .observacao {
+  max-width: none;
+  margin-top: 1.1em;
+  color: #c1cad8;
+  font-size: clamp(12.5px, 0.9vw, 14px);
 }
-.legenda-barras span::before {
-  content: "";
-  display: inline-block;
-  width: 0.8em;
-  height: 0.8em;
-  margin-right: 0.4em;
-  border-radius: 3px;
-  vertical-align: -0.1em;
-  background: #5cc4ff;
-}
-.legenda-barras .cor-custo::before {
-  background: #ffb454;
-}
-.legenda-barras .cor-economia::before {
-  border: 1px dashed #3ff0a6;
-  background: repeating-linear-gradient(135deg, rgba(63, 240, 166, 0.5) 0 2px, transparent 2px 4px);
-}
-/* economia: quanto o contrato ajustado deixa de cobrar (o valor "corre" do zero quando aparece) */
-.economia {
-  display: grid;
-  justify-items: center;
-  gap: 0.15em;
-  width: 15em;
-  padding: 0.7em 0.9em;
-  border-radius: 14px;
-  background: radial-gradient(120% 110% at 50% 0%, rgba(63, 240, 166, 0.2), rgba(63, 240, 166, 0.04) 75%);
-  border: 1px solid rgba(63, 240, 166, 0.38);
-  box-shadow: 0 0 26px rgba(63, 240, 166, 0.12);
-  color: #d3dbe9;
-  font-size: clamp(11px, 0.85vw, 13px);
-  line-height: 1.35;
-  text-align: center;
-}
-.economia-icone {
-  display: grid;
-  place-items: center;
-  width: 2.2em;
-  height: 2.2em;
-  margin-bottom: 0.15em;
-  border-radius: 50%;
-  background: rgba(63, 240, 166, 0.15);
-  color: #3ff0a6;
-}
-.economia-icone svg {
-  width: 1.35em;
-  height: 1.35em;
-}
-.economia b {
-  color: #3ff0a6;
-  font-size: clamp(22px, 1.75vw, 30px);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-  white-space: nowrap;
-  text-shadow: 0 0 18px rgba(63, 240, 166, 0.35);
-}
-.economia span {
-  color: #dbe6f7;
-  font-weight: 600;
-  white-space: pre-line;
-}
-/* tela cheia do carro (camada criada pelo inicio/carro-comparacao.js) */
+/* tela cheia do carro em 3D (camada criada pelo inicio/carro-tela-cheia.js) */
 .tela-cheia {
   position: fixed;
   inset: 0;
@@ -1800,12 +1515,21 @@
   opacity: 1;
 }
 .tela-cheia .tela-carro-3d {
+  display: block;
   flex: 1;
-  height: auto;
+  width: 100%;
+  min-height: 0;
   cursor: grab;
+  opacity: 0;
+  transition: opacity 0.4s;
+  touch-action: none;
 }
 .tela-cheia .tela-carro-3d:active {
   cursor: grabbing;
+}
+/* o carro aparece aos poucos quando o modelo termina de carregar (.pronto) */
+.tela-cheia.pronto .tela-carro-3d {
+  opacity: 1;
 }
 .tela-cheia-topo {
   position: absolute;
@@ -1829,22 +1553,56 @@
 }
 .tela-cheia-topo .botao-tela-cheia {
   position: static;
+  flex: none;
   margin-left: auto;
   pointer-events: auto;
   width: 40px;
   height: 40px;
+}
+/* aviso no meio da tela enquanto o modelo carrega (ou se não carregar) */
+.tela-cheia-aviso {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.6em 1.1em;
+  border-radius: 20px;
+  background: rgba(10, 16, 30, 0.6);
+  color: #c3cddd;
+  font-size: 14px;
+  pointer-events: none;
+}
+.tela-cheia-aviso::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(127, 212, 255, 0.3);
+  border-top-color: #7fd4ff;
+  animation: girar 0.8s linear infinite;
+}
+.tela-cheia.pronto .tela-cheia-aviso {
+  display: none;
+}
+.tela-cheia.falhou .tela-cheia-aviso::before {
+  display: none;
 }
 .tela-cheia-dica {
   position: absolute;
   left: 50%;
   bottom: 22px;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
   padding: 0.5em 1em;
   border-radius: 20px;
   background: rgba(10, 16, 30, 0.6);
   color: #aab5c8;
   font-size: 13px;
-  white-space: nowrap;
+  text-align: center;
   pointer-events: none;
 }
 /* ---------- 11. Seção "Você assinaria?" (quiz) ---------- */
@@ -2321,14 +2079,37 @@
     height: min(46vh, 380px);
   }
 }
-/* computador: o cartão do antes × depois ganha um pouco mais de largura */
+/* computador: no antes × depois, o texto fica em cima (título à esquerda, explicação à direita) e o cartão, largo,
+   embaixo, com o carro à esquerda e os números à direita */
 @media (min-width: 901px) {
-  .faixa:has(#comparador) .grade {
-    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
-    gap: 3.6vw;
+  .faixa-comparacao .grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(26px, 4.5vh, 52px);
   }
-  .faixa:has(#comparador) .grade > div:last-child {
-    margin-right: -2.6vw;
+  .comparacao-texto {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: end;
+    column-gap: 4vw;
+  }
+  .comparacao-texto .etiqueta {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .comparacao-texto .subtitulo {
+    margin: 0 0 0.35em;
+  }
+  .cartao-comparacao {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    align-items: center;
+    column-gap: clamp(26px, 3.6vw, 56px);
+  }
+}
+/* celular e tablet: no antes × depois, os números ficam embaixo do palco do carro */
+@media (max-width: 900px) {
+  .comparacao-numeros {
+    margin-top: clamp(16px, 4vw, 24px);
   }
 }
 /* computador com tela alta: a seção da montanha fica presa enquanto a página rola (a rolagem guia a nota) */
@@ -2365,44 +2146,33 @@
   .resumo-contrato {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* antes × depois: o selo "Valores ilustrativos" sai (a observação da coluna de texto já avisa) e cada linha
-     da conta fica em três andares: nome (com a diferença, no ajustado), explicação e os dois valores */
-  .cartao-comparacao .cartao-titulo .selo {
+  /* antes × depois: cada linha da tabela em dois andares (o nome em cima e, embaixo, o original, o ajustado e a
+     diferença); no total, o nome e o valor em cima e a barra embaixo */
+  .tabela-cabecalho,
+  .tabela-linha {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "nome nome nome"
+      "original ajustado diferenca";
+  }
+  .tabela-cabecalho > span:first-child {
     display: none;
   }
-  .comparador {
-    --altura-palco: 190px;
+  .tabela-linha > span {
+    grid-area: nome;
+    padding: 0.75em 0 0.15em;
   }
-  .comparador .linhas {
-    padding: 0.1em 0.8em 0.3em;
+  .tabela-linha .original {
+    grid-area: original;
   }
-  .comparador .linha,
-  .comparador .ajustado .linha {
-    grid-template-columns: 2.1em minmax(0, 1fr) auto auto;
-    column-gap: 0.7em;
-    font-size: 13px;
+  .tabela-linha .ajustado {
+    grid-area: ajustado;
   }
-  .comparador .linha {
-    grid-template-areas:
-      "icone nome nome nome"
-      "icone explica explica explica"
-      "icone valor . .";
+  .tabela-linha em {
+    grid-area: diferenca;
   }
-  .comparador .ajustado .linha {
-    grid-template-areas:
-      "icone nome nome diferenca"
-      "icone explica explica explica"
-      "icone . valor valor";
-  }
-  .comparador .ajustado .linha b {
-    justify-self: end;
-  }
-  .comparador .parcelas-qtd {
-    display: none;
-  }
-  /* o total e a economia ficam um embaixo do outro */
-  .resultado {
-    grid-template-columns: minmax(0, 1fr);
+  .tabela-linha > :not(span) {
+    padding: 0.2em 0 0.7em;
   }
   .barra-total {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2410,8 +2180,29 @@
       "nome total"
       "trilho trilho";
   }
-  .economia {
-    width: auto;
+  .barra-total b {
+    min-width: 0;
+  }
+  /* a conta do financiamento vira uma lista: o nome à esquerda e o valor à direita */
+  .conta-do-financiamento {
+    display: grid;
+    gap: 0;
+    padding: 0.2em 1em;
+    font-size: 14px;
+  }
+  .conta-do-financiamento > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1em;
+    padding: 0.5em 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .conta-do-financiamento > div:first-child {
+    border-top: 0;
+  }
+  .conta-do-financiamento dd {
+    margin: 0;
   }
 }
 /* Modo leve (aparelhos modestos: <html data-desempenho="leve">, posto pelo comum/desempenho.js).
@@ -2430,16 +2221,13 @@
 :root[data-desempenho="leve"] .revelar.revelado .privacidade .dado-pessoal i {
   animation-timing-function: steps(29);
 }
-/* no antes × depois, o carro fica sem a luz colorida por cima (a mistura de cores é refeita a cada quadro do 3D) */
-:root[data-desempenho="leve"] .comparador .luz-lados {
-  display: none;
-}
 /* "reduzir movimento" ligado no sistema: tudo aparece direto, sem brilhos correndo */
 @media (prefers-reduced-motion: reduce) {
   .revelar,
   .faixa h2.palavra-a-palavra .palavra,
   .cartao .linha,
-  .cartao .passo {
+  .cartao .passo,
+  .cartao .tabela-linha {
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
@@ -2471,8 +2259,8 @@
   .avatar .onda {
     animation: none;
   }
-  .comparador .divisoria::before {
-    display: none;
+  .botao-tela-cheia.carregando svg {
+    animation: none;
   }
   .trilho {
     transition: none;
@@ -2544,6 +2332,18 @@
   100% {
     transform: scale(1.75);
     opacity: 0;
+  }
+}
+/* ícone do botão de tela cheia enquanto o 3D carrega */
+@keyframes piscar {
+  to {
+    opacity: 0.35;
+  }
+}
+/* roda de "carregando" da tela cheia */
+@keyframes girar {
+  to {
+    rotate: 360deg;
   }
 }
 /* reflexo que passa pela tarja dos dados pessoais */

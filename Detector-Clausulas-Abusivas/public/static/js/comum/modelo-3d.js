@@ -15,14 +15,19 @@ function baixarArquivo(endereco) {
   return bytes;
 }
 
-/** Baixa e lê o modelo; quando estiver pronto, chama `aoCarregar(gltf)`. Devolve a promessa do carregamento. */
-export function carregarModelo(endereco, aoCarregar) {
+/** Baixa e lê o modelo; quando estiver pronto, chama `aoCarregar(gltf)`. Se não conseguir, mostra o erro no console
+    e chama `aoFalhar(erro)` (opcional). Devolve a promessa do carregamento. */
+export function carregarModelo(endereco, aoCarregar, aoFalhar = () => {}) {
   const carregador = new GLTFLoader();
   carregador.setMeshoptDecoder(MeshoptDecoder);
+  const falhar = (erro) => {
+    console.error(erro);
+    aoFalhar(erro);
+  };
   const carregamento = baixarArquivo(endereco)
     .then((bytes) =>
-      carregador.parse(bytes, '', aoCarregar, (erro) => console.error(`Erro ao ler o modelo ${endereco}:`, erro)),
+      carregador.parse(bytes, '', aoCarregar, (erro) => falhar(new Error(`Erro ao ler o modelo ${endereco}: ${erro}`))),
     )
-    .catch((erro) => console.error(erro));
+    .catch(falhar);
   return carregamento;
 }
