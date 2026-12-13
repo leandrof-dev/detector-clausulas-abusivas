@@ -14,7 +14,7 @@
       8. Seção "O que vamos conferir" (apontamentos)
       9. Seção "Nota de confiabilidade" (montanha)
      10. Seção "Antes × depois"
-     11. Seção "Calculadora" (prévia da calculadora)
+     11. Seção "Calculadora" (calculadora 3D)
      12. Seção "Você assinaria?" (quiz)
      13. Seção "Privacidade"
      14. Glossário e botão final
@@ -1643,69 +1643,38 @@
   text-align: center;
   pointer-events: none;
 }
-/* ---------- 11. Seção "Calculadora" (prévia da calculadora) ---------- */
+/* ---------- 11. Seção "Calculadora" (calculadora 3D) ---------- */
 /* o botão "Abrir a calculadora" fica mais perto do texto que o da última faixa */
 .faixa-calculadora .botao-verde {
   margin-top: 2.2em;
 }
-/* prévia: o que a pessoa digita, o que a calculadora mostra e o que ela aponta (os números vêm do inicio/secoes.js) */
-.previa-exemplo {
-  margin-left: auto;
-  padding: 0.25em 0.75em;
-  border: 1px solid color-mix(in srgb, var(--cor) 55%, transparent);
-  border-radius: 20px;
-  color: var(--cor);
-  font-size: 0.68em;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+/* a calculadora 3D (inicio/calculadora-3d.js): mais alta que larga, com um brilho âmbar atrás. No celular, ela deixa
+   a página rolar quando o dedo arrasta por cima (touch-action) */
+.calculadora-3d {
+  position: relative;
+  width: min(100%, 500px);
+  aspect-ratio: 5 / 6;
+  margin-inline: auto;
 }
-.previa-grupo {
-  margin: 1.3em 0 0.15em;
-  color: #8995aa;
-  font-size: calc(clamp(10px, 0.75vw, 12px) * var(--texto));
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.calculadora-3d::before {
+  content: "";
+  position: absolute;
+  inset: 10% 4% 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 180, 84, 0.2), rgba(255, 180, 84, 0.06) 62%, transparent);
+  pointer-events: none;
 }
-.previa-calculadora .linha b {
-  flex: none;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+.calculadora-3d canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
 }
-/* a média do mercado e a economia no verde do "ajustado" (o mesmo da calculadora) */
-.previa-calculadora .previa-media {
-  color: #5fe0a8;
-}
-.previa-calculadora .previa-economia {
-  margin-top: 0.7em;
-  padding: 0.85em 1em;
-  border: 1px solid rgba(95, 224, 168, 0.35);
-  border-radius: 14px;
-  background: rgba(95, 224, 168, 0.07);
-}
-.previa-economia b {
-  color: #5fe0a8;
-  font-size: 1.55em;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-/* o que a calculadora confere, em etiquetas */
-.previa-temas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45em;
-  margin-top: 0.7em;
-  list-style: none;
-  font-size: calc(clamp(11.5px, 0.85vw, 13.5px) * var(--texto));
-}
-.previa-temas li {
-  padding: 0.3em 0.8em;
-  border: 1px solid color-mix(in srgb, var(--cor) 45%, transparent);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--cor) 8%, transparent);
-  color: #e6ecf7;
+/* se o modelo não carregar, a faixa fica só com o texto (e sem o crédito dele, o .credito-3d do comum.css) */
+.calculadora-3d.sem-3d,
+.calculadora-3d.sem-3d + .credito-3d {
+  display: none;
 }
 /* ---------- 12. Seção "Você assinaria?" (quiz) ---------- */
 .perguntas {
@@ -2221,10 +2190,13 @@
     column-gap: clamp(26px, 3.6vw, 56px);
   }
 }
-/* celular e tablet: no antes × depois, os números ficam embaixo do palco do carro */
+/* celular e tablet: no antes × depois, os números ficam embaixo do palco do carro; a calculadora 3D fica menor */
 @media (max-width: 900px) {
   .comparacao-numeros {
     margin-top: clamp(16px, 4vw, 24px);
+  }
+  .calculadora-3d {
+    width: min(100%, 340px);
   }
 }
 /* celular e tablet: a faixa da calculadora fica no meio da página, a parte mais clara do fundo (#pagina::before), e
@@ -2397,10 +2369,13 @@
     .tela-cheia-dica,
     .quiz-placar,
     .pessoa small,
-    .previa-grupo,
     #balao-termo
   ) {
   color: #fff;
+}
+/* o brilho atrás da calculadora 3D é parte do fundo: some (a calculadora fica igual) */
+:root[data-contraste="alto"] .calculadora-3d::before {
+  display: none;
 }
 :root[data-contraste="alto"] .resposta p {
   color: #fff !important;

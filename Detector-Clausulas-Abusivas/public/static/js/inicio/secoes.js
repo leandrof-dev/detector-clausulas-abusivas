@@ -1,8 +1,7 @@
 /* Interações de cada seção da página inicial, na ordem em que aparecem:
-   iceberg (camadas) · caso real · apontamentos · montanha (controle e nota) · antes × depois ·
-   prévia da calculadora · quiz · rodapé · glossário. As partes 3D ficam em iceberg.js e montanha.js; o carro do
-   antes × depois fica em carro-comparacao.js (vídeo no cartão) e carro-tela-cheia.js (3D na tela cheia). As contas
-   da prévia da calculadora são as da própria calculadora (comum/financiamento.js). */
+   iceberg (camadas) · caso real · apontamentos · montanha (controle e nota) · antes × depois · quiz · rodapé ·
+   glossário. As partes 3D ficam em iceberg.js, montanha.js e calculadora-3d.js; o carro do antes × depois fica em
+   carro-comparacao.js (vídeo no cartão) e carro-tela-cheia.js (3D na tela cheia). */
 import {
   conteudoDaMontanha,
   conteudoDoAntesDepois,
@@ -11,7 +10,7 @@ import {
   conteudoDoIceberg,
   conteudoDoQuiz,
 } from './conteudo.js';
-import { contasDoFinanciamento, contratoDeExemplo, emParcelas, referenciaDoMercado } from '../comum/financiamento.js';
+import { emParcelas } from '../comum/financiamento.js';
 import {
   formatarDecimal,
   formatarReais,
@@ -482,33 +481,6 @@ function iniciarAntesDepois() {
   }
 }
 
-/* ---------- calculadora: a prévia, com o contrato de exemplo da calculadora da página de envio ---------- */
-
-/** Preenche a prévia da calculadora com o contrato de exemplo dela: o que a pessoa digita e o que a calculadora mostra.
-    As contas são as da própria calculadora (comum/financiamento.js): mudou a média do mercado ou o exemplo, a prévia
-    muda junto. Ex.: iniciarPreviaDaCalculadora() → "Economia possível: R$ 19.366" */
-function iniciarPreviaDaCalculadora() {
-  const previa = document.getElementById('previa-calculadora');
-  const exemplo = contratoDeExemplo();
-  const referencia = referenciaDoMercado();
-  const contas = contasDoFinanciamento(exemplo, referencia);
-  const aoMes = (taxa) => formatarDecimal(taxa * 100, 2) + '% ao mês';
-  const valores = {
-    valor: formatarReais(exemplo.valor),
-    entrada: formatarReais(exemplo.entrada),
-    parcelas: `${exemplo.parcelas} × ${formatarReais(contas.parcela)}`,
-    taxa: aoMes(contas.taxa),
-    extras: formatarReais(contas.extras),
-    'custo-real': aoMes(contas.custoReal),
-    mes: `para veículos, em ${referencia.mes}`,
-    media: aoMes(referencia.aoMes),
-    economia: formatarReais(contas.economia),
-  };
-  previa.querySelectorAll('[data-campo]').forEach((campo) => {
-    campo.textContent = valores[campo.dataset.campo];
-  });
-}
-
 /* ---------- quiz "Abusiva ou não?": cada pergunta tem data-resposta com a resposta certa ---------- */
 
 function responderPergunta(estado, pergunta, botao) {
@@ -698,7 +670,6 @@ export function iniciarSecoes() {
   iniciarControleDaMontanha();
   iniciarRodape();
   iniciarAntesDepois();
-  iniciarPreviaDaCalculadora();
   iniciarQuiz();
   iniciarGlossario();
 }

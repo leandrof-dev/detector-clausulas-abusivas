@@ -1,11 +1,12 @@
 /* Página "Envie seu PDF": escolhe o arquivo, manda para o servidor (POST /ler-pdf) e mostra o resultado em 3 faixas.
    Todo texto que vem do servidor entra na página com textContent (nunca innerHTML): o contrato não consegue
-   injetar HTML na página. A calculadora, na última faixa, fica em calculadora.js. */
+   injetar HTML na página. A calculadora fica em calculadora.js; a pasta 3D da faixa "Tabela Price", logo abaixo
+   dela, em documento-3d.js (baixada, com o Three.js, só quando a pessoa chega perto). */
 import { iniciarCalculadora } from './calculadora.js';
 import { iniciarAcessibilidade } from './comum/acessibilidade.js';
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from './comum/desempenho.js';
-import { movimentoReduzido } from './comum/utilidades.js';
+import { movimentoReduzido, quandoChegarPerto } from './comum/utilidades.js';
 
 /* ---------- textos, cores e elementos da tela ---------- */
 
@@ -79,6 +80,7 @@ function elementosDaTela() {
     comoNota: porId('env-como-nota'),
     dialogo: porId('env-dialogo'),
     ficha: porId('env-ficha'),
+    pastaDaTabelaPrice: porId('price-documento'), // a pasta 3D da última faixa (documento-3d.js)
   };
   return tela;
 }
@@ -381,8 +383,8 @@ function preencherConfiabilidade(tela, dados, analise) {
 
 /* ---------- início ---------- */
 
-/** Liga a página: escolha do arquivo (clique ou arrastar), envio, janela "Como é calculada?", a calculadora e os
-    cartões 3D. */
+/** Liga a página: escolha do arquivo (clique ou arrastar), envio, janela "Como é calculada?", a calculadora, os
+    cartões 3D e a pasta 3D da tabela Price. */
 function iniciarPaginaDeEnvio() {
   const tela = elementosDaTela();
   const limiteEmMb = Number(tela.formulario.dataset.limiteMb || 50); // vem do servidor (app.py)
@@ -418,6 +420,16 @@ function iniciarPaginaDeEnvio() {
   iniciarAcessibilidade(); // botão "Acessibilidade" do menu
   iniciarModoDeDesempenho(); // aparelhos modestos: brilhos dos títulos mais leves (CSS)
   iniciarCartoes3D(); // os cartões da direita inclinam com o mouse e brilham, como na página inicial
+  // a pasta 3D da tabela Price (e o Three.js) só é baixada quando a pessoa chega perto da última faixa; se o aparelho
+  // não tiver 3D (WebGL) ou o arquivo não vier, a faixa fica só com o texto
+  quandoChegarPerto(tela.pastaDaTabelaPrice, '100%', () =>
+    import('./documento-3d.js')
+      .then((modulo) => modulo.iniciarDocumento3D())
+      .catch((erro) => {
+        console.error(erro);
+        tela.pastaDaTabelaPrice.classList.add('sem-3d');
+      }),
+  );
 }
 
 iniciarPaginaDeEnvio();

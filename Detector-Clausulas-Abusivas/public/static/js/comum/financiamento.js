@@ -1,38 +1,119 @@
-/* Contas de financiamento de veículo, usadas pela calculadora da página "Envie seu PDF" (calculadora.js) e pela prévia
-   dela na página inicial (inicio/secoes.js): a média do mercado, o contrato de exemplo, a taxa que uma parcela cobra
-   de verdade e a comparação com a média. As parcelas seguem a tabela Price (parcelas iguais), como nos financiamentos
-   de veículos. Tudo roda no navegador: nenhum número digitado sai do aparelho. */
+/* Contas de financiamento de veículo, usadas pela calculadora da página "Envie seu PDF" (calculadora.js) e pela
+   calculadora 3D da página inicial (inicio/calculadora-3d.js): a média do mercado, os exemplos, a taxa que uma parcela
+   cobra de verdade e a comparação com a média. As parcelas seguem a tabela Price (parcelas iguais), como nos
+   financiamentos de veículos. Tudo roda no navegador: nenhum número digitado sai do aparelho. */
 import { parcelaPrice } from './utilidades.js';
 
 /** Média do mercado: a taxa média de juros que o Banco Central publica para a compra de veículos por pessoa física
-    (série 20749 do SGS, em % ao ano). Atualize todo mês em https://www3.bcb.gov.br/sgspub (série 20749): mude a taxa
-    e o mês. A taxa ao mês é a anual convertida. Ex.: referenciaDoMercado().aoMes → 0,0197 (1,97% ao mês) */
+    (série 20749 do SGS, em % ao ano), o mês dessa taxa e o dia em que ela foi consultada (as duas datas aparecem na
+    calculadora). Para atualizar, abra https://www3.bcb.gov.br/sgspub, procure a série 20749 e troque aqui a taxa, o mês
+    e o dia da consulta. O Banco Central publica cada mês uns dois meses depois. A taxa ao mês é a anual convertida.
+    Ex.: referenciaDoMercado().aoMes → 0,0197 (1,97% ao mês) · referenciaDoMercado().consultadaEm → "2026-12-13" */
 export function referenciaDoMercado() {
   const aoAno = 0.2632; // 26,32% ao ano
-  const referencia = { aoAno, aoMes: taxaAoMes(aoAno, 'ano'), mes: 'outubro de 2026' };
+  const referencia = {
+    aoAno,
+    aoMes: taxaAoMes(aoAno, 'ano'),
+    mes: 'outubro de 2026', // o mês da taxa (o último publicado no dia da consulta)
+    consultadaEm: '2026-12-13', // o dia da consulta, como ano-mês-dia
+  };
   return referencia;
 }
 
-/** Contrato de exemplo do botão "Testar com um exemplo" da calculadora e da prévia dela na página inicial, com os
-    números como a pessoa digita (taxas em %): carro de R$ 80.000 com R$ 20.000 de entrada, em 48 parcelas, juros de
-    2,6% ao mês e, financiados junto, IOF, tarifas e seguro. A parcela é a da tabela Price sobre tudo isso
-    (R$ 65.590) e o CET é o que essa parcela cobra, com um pouco de folga. Ex.: contratoDeExemplo().parcelas → 48 */
-export function contratoDeExemplo() {
-  const contrato = {
-    veiculo: 'Carro de exemplo',
-    valor: 80000,
-    entrada: 20000,
-    parcelas: 48,
-    parcela: 2407.63,
-    taxa: 2.6,
+/** Os 4 exemplos do botão "Testar com um exemplo": contratos simulados com carros reais, o valor da tabela FIPE de
+    novembro de 2026 e as taxas de registro do Detran de cada estado. Os dois primeiros só têm o que toda proposta
+    mostra (análise básica); os dois últimos também têm tarifas, seguros, IOF e CET (análise completa). A cidade só
+    mostra onde o exemplo se passa: ela não entra nas contas. Os números estão como a pessoa digita (taxas em %), e o
+    que o exemplo não informa fica null. Nos básicos, tarifas, seguro e IOF também foram financiados, só que a
+    proposta não mostra: a calculadora descobre isso pela parcela.
+    Ex.: exemplosDaCalculadora()[0].cidade → "Recife (PE)" · exemplosDaCalculadora()[2].analise → "completa" */
+export function exemplosDaCalculadora() {
+  const semDetalhes = {
+    taxa: null,
     unidadeDaTaxa: 'mes',
-    tarifas: 1290,
-    seguros: 2400,
-    iof: 1900,
-    cet: 43.9,
+    tarifas: null,
+    seguros: null,
+    iof: null,
+    cet: null,
     unidadeDoCet: 'ano',
   };
-  return contrato;
+  const exemplos = [
+    {
+      id: 'hb20',
+      analise: 'basica',
+      cidade: 'Recife (PE)',
+      informa: 'Só a parcela da proposta',
+      // FIPE 015215-3. Juros de 2,39% ao mês, com R$ 2.348 de tarifas, R$ 2.400 de seguro e o IOF embutidos
+      contrato: {
+        ...semDetalhes,
+        veiculo: 'Hyundai HB20 Comfort 1.0 2023',
+        valor: 62837,
+        entrada: 15000,
+        parcelas: 48,
+        parcela: 1913.83,
+      },
+    },
+    {
+      id: 'strada',
+      analise: 'basica',
+      cidade: 'Porto Alegre (RS)',
+      informa: 'A parcela e a taxa de juros',
+      // FIPE 001530-0. Embutidos: cadastro (R$ 1.199), registro no Detran-RS (R$ 228,02), seguro (R$ 3.100) e o IOF
+      contrato: {
+        ...semDetalhes,
+        veiculo: 'Fiat Strada Freedom 1.3 2024',
+        valor: 98306,
+        entrada: 40000,
+        parcelas: 60,
+        parcela: 1863.11,
+        taxa: 1.99,
+      },
+    },
+    {
+      id: 'polo',
+      analise: 'completa',
+      cidade: 'Curitiba (PR)',
+      informa: 'Parcela, taxa, tarifas, seguro, IOF e CET',
+      // FIPE 005540-9. Tarifas: cadastro (R$ 1.199), registro no Detran-PR (R$ 350) e avaliação do carro (R$ 849)
+      contrato: {
+        veiculo: 'Volkswagen Polo Track 1.0 2025',
+        valor: 73315,
+        entrada: 22000,
+        parcelas: 48,
+        parcela: 1862.82,
+        taxa: 1.89,
+        unidadeDaTaxa: 'mes',
+        tarifas: 2398,
+        seguros: 2890,
+        iof: 1835.78,
+        cet: 35.16,
+        unidadeDoCet: 'ano',
+      },
+    },
+    {
+      id: 'creta',
+      analise: 'completa',
+      cidade: 'Goiânia (GO)',
+      informa: 'Parcela, taxa, tarifas, seguro, IOF e CET',
+      // FIPE 015200-5. Tarifas: cadastro (R$ 756), registro no Detran-GO (R$ 251,22 + R$ 66,35 do gravame) e avaliação
+      // do carro (R$ 600)
+      contrato: {
+        veiculo: 'Hyundai Creta Comfort 1.0 Turbo 2024',
+        valor: 107113,
+        entrada: 45000,
+        parcelas: 36,
+        parcela: 2811.89,
+        taxa: 2.35,
+        unidadeDaTaxa: 'mes',
+        tarifas: 1673.57,
+        seguros: 1950,
+        iof: 2065.96,
+        cet: 41.28,
+        unidadeDoCet: 'ano',
+      },
+    },
+  ];
+  return exemplos;
 }
 
 /** Taxa ao mês, em decimal, de uma taxa ao mês ou ao ano (juros compostos).
@@ -93,7 +174,7 @@ export function emParcelas(valor, parcela) {
       cet            o CET informado, ao mês (null sem ele)
       media          o mesmo carro (e o IOF, que todo financiamento tem) na taxa média do mercado: parcela e total
       economia       quanto o total das parcelas passa do total na média (negativo: o contrato sai mais barato)
-    Ex.: contasDoFinanciamento(contratoDeExemplo(), referenciaDoMercado()).economia → 19.366 */
+    Ex.: contasDoFinanciamento(exemplosDaCalculadora()[2].contrato, referenciaDoMercado()).economia → 6.812 */
 export function contasDoFinanciamento(dados, referencia) {
   const informado = (valor) => valor !== null && valor !== undefined;
   const base = dados.valor - (dados.entrada || 0);

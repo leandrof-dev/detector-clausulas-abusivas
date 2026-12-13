@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Calculadora do financiamento (faixa "Calculadora" da página "Envie seu PDF", calculadora.js)
+   Calculadora do financiamento (faixa "Calculadora" da página "Envie seu PDF", calculadora.js) e a faixa
+   "Tabela Price" logo abaixo, que explica a conta das parcelas (documento-3d.js)
    --------------------------------------------------------------------------
    Reaproveita do comum.css a faixa e o cartão de vidro e, do enviar-pdf.css, o botão (.env-botao), o link
    (.env-link), o aviso de erro (.env-erro) e a contagem dos pontos (.env-contagem). As classes novas começam com
@@ -9,24 +10,27 @@
                       dentro dela (calculadora.js)
      --cor-media      verde da média do mercado (o mesmo do "ajustado" da página inicial)
      --cor-ponto      cor de cada ponto a conferir · --total = comprimento de cada barra do total
+     --cor-nivel      cor do tipo de análise: âmbar na básica e na parcial, verde na completa (data-nivel)
 
    Índice: 1. Faixa e cartão · 2. Formulário · 3. Antes da conta · 4. Resultado (resposta, resumo, tabela e barras)
-           5. Pontos a conferir · 6. Telas menores · 7. Animações pausadas e alto contraste
+           5. Pontos a conferir e o quanto a análise comparou · 6. Média do Banco Central e janela dos exemplos
+           7. Faixa "Tabela Price" · 8. Telas menores · 9. Animações pausadas e alto contraste
    ========================================================================== */
 /* ---------- 1. Faixa e cartão ---------- */
 .calc-faixa {
   --cor-contrato: #ffb454;
   --cor-media: #5fe0a8;
+  --cor-nivel: #ffb454;
 }
-/* a calculadora é a última faixa da página: fica bem afastada do rodapé */
-.calc-faixa > .grade {
-  padding-bottom: clamp(150px, 24vh, 280px);
+/* análise completa em verde (calculadora.js põe data-nivel no resultado; a janela dos exemplos já vem com ele) */
+[data-nivel="completa"] {
+  --cor-nivel: #5fe0a8;
 }
 .calc-cartao {
   padding: clamp(16px, 2.2vw, 34px);
   font-variant-numeric: tabular-nums;
 }
-/* o formulário e o resultado lado a lado (no celular, um embaixo do outro: veja a seção 6) */
+/* o formulário e o resultado lado a lado (no celular, um embaixo do outro: veja a seção 8) */
 .calc-corpo {
   display: grid;
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
@@ -258,6 +262,50 @@
   background: color-mix(in srgb, var(--cor) 22%, transparent);
 }
 /* ---------- 4. Resultado: resposta, resumo, tabela e barras ---------- */
+/* etiquetas embaixo do título: a cidade (só nos exemplos) e o tipo de análise */
+.calc-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+  margin-top: 0.65em;
+  font-size: calc(clamp(11.5px, 2.5cqw, 13px) * var(--texto));
+}
+.calc-cidade,
+.calc-nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25em 0.75em;
+  border-radius: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.calc-cidade[hidden] {
+  display: none;
+}
+/* a cidade, com um alfinete de mapa na frente */
+.calc-cidade {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #dfe6f2;
+}
+/* o alfinete: um quadrado com três cantos redondos, girado (a ponta fica para baixo) */
+.calc-cidade::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  margin: 0 0.1em 0.15em;
+  border: 0.17em solid var(--cor);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+/* o tipo de análise: âmbar na básica e na parcial, verde na completa */
+.calc-nivel {
+  border: 1px solid color-mix(in srgb, var(--cor-nivel) 55%, transparent);
+  background: color-mix(in srgb, var(--cor-nivel) 14%, transparent);
+  color: #fff;
+}
 /* a resposta: quanto daria para economizar na média do mercado (em verde, como a economia da página inicial) */
 .calc-resposta {
   margin-top: 0.7em;
@@ -499,8 +547,7 @@
   padding-top: clamp(18px, 2vw, 26px);
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
-.calc-analise[hidden],
-.calc-dicas[hidden] {
+.calc-analise[hidden] {
   display: none;
 }
 .calc-analise-topo {
@@ -567,17 +614,75 @@
   justify-self: start;
   text-align: left;
 }
-.calc-dicas {
+/* o quanto a análise comparou: o tipo (básica, parcial ou completa), as 6 comparações (as feitas acesas, as que
+   faltam tracejadas), o que mais números trariam e o botão para comparar mais */
+.calc-profundidade {
   display: grid;
-  gap: 0.4em;
+  justify-items: start;
+  gap: 0.8em;
   margin-top: 1em;
-  padding-left: 1.2em;
-  color: #c3cddd;
-  font-size: calc(clamp(12.5px, 0.95vw, 14.5px) * var(--texto));
-  line-height: 1.5;
+  padding: 1em 1.15em 1.15em;
+  border: 1px solid color-mix(in srgb, var(--cor-nivel) 32%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cor-nivel) 5%, rgba(255, 255, 255, 0.02));
+  font-size: calc(clamp(13px, 1vw, 15px) * var(--texto));
 }
-.calc-dicas li::marker {
-  color: var(--cor);
+.calc-profundidade-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 0.8em;
+}
+.calc-profundidade-topo b {
+  color: #fff;
+  font-weight: 600;
+}
+.calc-comparacoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+  list-style: none;
+}
+.calc-comparacoes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.3em 0.75em;
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border-radius: 20px;
+  color: #929eb3;
+  font-size: 0.92em;
+}
+.calc-comparacoes li::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.calc-comparacoes li.feita {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--cor-nivel) 50%, transparent);
+  background: color-mix(in srgb, var(--cor-nivel) 12%, transparent);
+  color: #fff;
+}
+.calc-comparacoes li.feita::before {
+  border-color: var(--cor-nivel);
+  background: var(--cor-nivel);
+}
+.calc-profundidade p {
+  max-width: 60em;
+  color: #d3dbe9;
+  line-height: 1.55;
+}
+.calc-profundidade .calc-botao-contorno {
+  margin-top: 0;
+  border-color: var(--cor-nivel);
+  background: color-mix(in srgb, var(--cor-nivel) 10%, transparent);
+}
+.calc-profundidade .calc-botao-contorno[hidden] {
+  display: none;
 }
 .calc-proximo {
   margin-top: 1.2em;
@@ -595,7 +700,196 @@
   font-size: calc(clamp(11.5px, 0.85vw, 13.5px) * var(--texto));
   line-height: 1.5;
 }
-/* ---------- 6. Telas menores ---------- */
+.calc-rodape a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--cor) 70%, transparent);
+  text-underline-offset: 0.2em;
+}
+.calc-rodape a:hover {
+  color: #fff;
+}
+/* ---------- 6. Média do Banco Central e janela dos exemplos ---------- */
+/* selo da média do Banco Central, embaixo da explicação: a taxa, o mês dela e o dia em que foi consultada */
+.calc-fonte {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7em;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 1.1em;
+  padding: 0.75em 1em;
+  border: 1px solid color-mix(in srgb, var(--cor) 35%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cor) 7%, rgba(8, 13, 25, 0.55));
+  color: #c9d3e3;
+  font-size: calc(clamp(12.5px, 0.95vw, 14.5px) * var(--texto));
+  line-height: 1.45;
+}
+.calc-fonte svg {
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  margin-top: 0.1em;
+  fill: none;
+  stroke: var(--cor);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.calc-fonte b {
+  display: block;
+  color: #fff;
+  font-weight: 600;
+}
+/* janela dos exemplos (o visual base é o da janela "Como é calculada?", .env-dialogo): os de análise básica à
+   esquerda e os de completa à direita (no celular, um grupo embaixo do outro) */
+.calc-janela {
+  --cor: #ffb454;
+  --cor-nivel: #ffb454;
+  width: min(900px, calc(100vw - 32px));
+  border-color: rgba(255, 180, 84, 0.45);
+}
+.calc-janela-texto {
+  max-width: 62ch;
+  margin-top: 0.7em;
+  color: #c9d3e3;
+  font-size: calc(clamp(13.5px, 1vw, 15.5px) * var(--texto));
+  line-height: 1.55;
+}
+.calc-grupos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 22px);
+  margin-top: 1.3em;
+}
+.calc-grupo {
+  display: grid;
+  align-content: start;
+  gap: 0.75em;
+  padding: clamp(12px, 1.4vw, 18px);
+  border: 1px solid color-mix(in srgb, var(--cor-nivel) 30%, transparent);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--cor-nivel) 4%, transparent);
+}
+.calc-grupo h3 {
+  justify-self: start;
+  font-size: calc(clamp(12px, 0.9vw, 13.5px) * var(--texto));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.calc-grupo > p {
+  color: #b9c4d6;
+  font-size: calc(clamp(12.5px, 0.95vw, 14.5px) * var(--texto));
+  line-height: 1.5;
+}
+.calc-lista-exemplos {
+  display: grid;
+  gap: 0.6em;
+  list-style: none;
+  font-size: calc(clamp(13px, 1vw, 15px) * var(--texto));
+}
+/* cada exemplo é um botão: a cidade, o carro, o valor e as parcelas, o que ele informa e as comparações */
+.calc-exemplo {
+  display: grid;
+  justify-items: start;
+  gap: 0.3em;
+  width: 100%;
+  padding: 0.85em 1em 0.95em;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #dfe6f2;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.calc-exemplo:hover {
+  border-color: color-mix(in srgb, var(--cor-nivel) 75%, transparent);
+  background: color-mix(in srgb, var(--cor-nivel) 9%, transparent);
+}
+.calc-exemplo:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.calc-exemplo .calc-cidade {
+  margin-bottom: 0.15em;
+  font-size: 0.82em;
+}
+.calc-exemplo-carro {
+  color: #fff;
+  font-size: 1.05em;
+  font-weight: 650;
+}
+.calc-exemplo-numeros {
+  color: #c9d3e3;
+  font-variant-numeric: tabular-nums;
+}
+.calc-exemplo-informa {
+  color: #9aa6ba;
+  font-size: 0.92em;
+}
+.calc-exemplo-comparacoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em 0.65em;
+  margin-top: 0.3em;
+  color: #e6ecf7;
+  font-size: 0.88em;
+  font-weight: 600;
+}
+/* as 6 comparações em tracinhos: acesos os que o exemplo permite */
+.calc-medidor {
+  display: inline-flex;
+  gap: 3px;
+}
+.calc-medidor i {
+  width: 0.95em;
+  height: 0.4em;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.calc-medidor i.feita {
+  background: var(--cor-nivel);
+}
+/* ---------- 7. Faixa "Tabela Price" ---------- */
+/* a última faixa da página: fica bem afastada do rodapé */
+.price-faixa > .grade {
+  padding-bottom: clamp(150px, 24vh, 280px);
+}
+/* a pasta 3D (documento-3d.js): mais larga que alta, com um brilho âmbar atrás. No celular, ela deixa a página rolar
+   quando o dedo arrasta por cima (touch-action) */
+.price-documento {
+  position: relative;
+  width: min(100%, 600px);
+  aspect-ratio: 5 / 4;
+  margin-inline: auto;
+}
+.price-documento::before {
+  content: "";
+  position: absolute;
+  inset: 8% 2% 4%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 180, 84, 0.2), rgba(255, 180, 84, 0.06) 62%, transparent);
+  pointer-events: none;
+}
+.price-documento canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+/* se o modelo não carregar, a faixa fica só com o texto (e sem o crédito do modelo) */
+.price-documento.sem-3d,
+.price-documento.sem-3d + .credito-3d {
+  display: none;
+}
+/* ---------- 8. Telas menores ---------- */
 /* computador: o título à esquerda e a explicação à direita, com o cartão largo embaixo (como no "Antes × depois" da
    página inicial) */
 @media (min-width: 901px) {
@@ -614,7 +908,7 @@
     justify-self: start;
   }
   .calc-texto h2 {
-    grid-row: 2 / span 2;
+    grid-row: 2 / span 3;
   }
   .calc-texto .subtitulo {
     grid-column: 2;
@@ -624,10 +918,23 @@
     grid-column: 2;
     margin: 0.7em 0 0.35em;
   }
+  .calc-texto .calc-fonte {
+    grid-column: 2;
+    margin: 0.5em 0 0.35em;
+  }
 }
-/* celular e tablet: o resultado fica embaixo do formulário */
+/* celular e tablet: o resultado fica embaixo do formulário, e a pasta da tabela Price, menor, embaixo do texto */
 @media (max-width: 900px) {
   .calc-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .price-documento {
+    width: min(100%, 440px);
+  }
+}
+/* a janela dos exemplos: um grupo embaixo do outro */
+@media (max-width: 720px) {
+  .calc-grupos {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -646,15 +953,19 @@
     min-width: 0;
   }
 }
-/* ---------- 7. Animações pausadas e alto contraste ---------- */
+/* ---------- 9. Animações pausadas e alto contraste ---------- */
 /* animações pausadas (<html data-movimento="pausado">, ver o comum.css): as barras e o "+" aparecem direto */
-:root[data-movimento="pausado"] :is(.calc-trilho, .calc-caixa, .calc-limpar, .calc-botao-contorno) {
+:root[data-movimento="pausado"] :is(.calc-trilho, .calc-caixa, .calc-limpar, .calc-botao-contorno, .calc-exemplo) {
   transition: none;
 }
 :root[data-movimento="pausado"] .calc-detalhes summary::after {
   transition: none;
 }
-/* alto contraste (<html data-contraste="alto">, ver o comum.css): textos cinza em branco e campos com borda forte */
+/* alto contraste (<html data-contraste="alto">, ver o comum.css): textos cinza em branco e campos com borda forte.
+   O brilho atrás da pasta da tabela Price é parte do fundo: some (a pasta 3D fica igual) */
+:root[data-contraste="alto"] .price-documento::before {
+  display: none;
+}
 :root[data-contraste="alto"]
   :is(
     .calc-campo > label,
@@ -675,11 +986,21 @@
     .calc-legenda,
     .calc-barra > span,
     .calc-ponto p,
-    .calc-dicas,
     .calc-proximo,
-    .calc-rodape
+    .calc-rodape,
+    .calc-fonte,
+    .calc-cidade,
+    .calc-comparacoes li,
+    .calc-profundidade p,
+    .calc-janela-texto,
+    .calc-grupo > p,
+    .calc-exemplo-numeros,
+    .calc-exemplo-informa
   ) {
   color: #fff;
+}
+:root[data-contraste="alto"] :is(.calc-exemplo, .calc-comparacoes li, .calc-cidade) {
+  border-color: rgba(255, 255, 255, 0.7);
 }
 :root[data-contraste="alto"] .calc-caixa {
   border-color: rgba(255, 255, 255, 0.75);

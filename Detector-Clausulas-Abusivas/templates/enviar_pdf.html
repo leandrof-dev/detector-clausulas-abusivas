@@ -10,6 +10,13 @@
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
     <link rel="stylesheet" href="/static/css/calculadora.css" />
+    <!-- importmap: diz ao navegador onde está o Three.js (biblioteca de 3D) quando um script pede "three". Só a pasta
+         3D da faixa "Tabela Price" usa (documento-3d.js, baixado quando a pessoa chega perto dela) -->
+    <script type="importmap">
+      {
+        "imports": { "three": "/static/vendor/three/three.module.js", "three/addons/": "/static/vendor/three/addons/" }
+      }
+    </script>
   </head>
   <body class="pagina-envio">
     <!-- atalho para quem navega pelo teclado: aparece com o Tab e pula o menu -->
@@ -205,6 +212,18 @@
             <p class="observacao">
               As contas são feitas no seu navegador: nada do que você digita é enviado ou guardado.
             </p>
+            <!-- a média usada nas contas, com o mês da taxa e o dia em que ela foi consultada (calculadora.js preenche
+                 com a referenciaDoMercado() do comum/financiamento.js, onde ela é atualizada) -->
+            <p class="calc-fonte" id="calc-fonte">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+                <path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" />
+              </svg>
+              <span>
+                <b>Média do Banco Central: <span data-campo="taxa"></span></b>
+                <span data-campo="datas"></span>
+              </span>
+            </p>
           </div>
           <!-- cartão reto (data-inclinacao="nenhuma"), para os campos não se mexerem: o formulário à esquerda e o
                resultado à direita (no celular, um embaixo do outro); os pontos a conferir ocupam a largura toda -->
@@ -217,7 +236,9 @@
                 </svg>
               </span>
               <h3>Calculadora do financiamento</h3>
-              <button class="env-link" type="button" data-calc="exemplo">Testar com um exemplo</button>
+              <button class="env-link" type="button" data-calc="exemplo" aria-haspopup="dialog">
+                Testar com um exemplo
+              </button>
             </div>
 
             <div class="calc-corpo">
@@ -322,7 +343,7 @@
 
                 <!-- o que nem todo mundo sabe de cabeça: fica guardado até a pessoa abrir -->
                 <details class="calc-detalhes" id="calc-detalhes">
-                  <summary>Mais detalhes <small>opcional: tarifas, seguros, IOF e CET</small></summary>
+                  <summary>Mais detalhes <small>para a análise completa: tarifas, seguros, IOF e CET</small></summary>
                   <div class="calc-campos">
                     <div class="calc-campo">
                       <label for="calc-tarifas">Tarifas financiadas <small>cadastro, avaliação, registro</small></label>
@@ -413,12 +434,20 @@
                     <li>o custo real da parcela, com tarifas e seguros;</li>
                     <li>os pontos que vale conferir no contrato.</li>
                   </ul>
-                  <button class="calc-botao-contorno" type="button" data-calc="exemplo">Testar com um exemplo</button>
+                  <button class="calc-botao-contorno" type="button" data-calc="exemplo" aria-haspopup="dialog">
+                    Testar com um exemplo
+                  </button>
                 </div>
 
                 <!-- depois da conta (calculadora.js preenche) -->
                 <div class="calc-pronto" id="calc-pronto" hidden>
                   <h4 class="calc-subtitulo">Resultado<span id="calc-veiculo-nome"></span></h4>
+                  <!-- a cidade (só nos exemplos: ela não entra nas contas) e o tipo de análise (básica, parcial ou
+                       completa), que é explicado em "Pontos a conferir" -->
+                  <p class="calc-etiquetas">
+                    <span class="calc-cidade" id="calc-cidade" hidden></span>
+                    <span class="calc-nivel" id="calc-nivel"></span>
+                  </p>
                   <!-- a resposta: quanto daria para economizar na média do mercado -->
                   <div class="calc-resposta">
                     <small id="calc-resposta-rotulo"></small>
@@ -484,22 +513,110 @@
                 <h4 class="calc-subtitulo">Pontos a conferir</h4>
                 <span class="env-contagem" id="calc-contagem"></span>
               </div>
+              <!-- o que a calculadora conseguiu comparar: com mais números, mais comparações (calculadora.js) -->
+              <div class="calc-profundidade" id="calc-profundidade">
+                <div class="calc-profundidade-topo">
+                  <span class="calc-nivel" data-campo="nivel"></span>
+                  <b data-campo="conta"></b>
+                </div>
+                <ul class="calc-comparacoes" data-campo="comparacoes"></ul>
+                <p data-campo="texto"></p>
+                <button class="calc-botao-contorno" type="button" data-campo="completar" hidden></button>
+              </div>
               <ul class="calc-pontos" id="calc-pontos"></ul>
-              <ul class="calc-dicas" id="calc-dicas" hidden></ul>
               <p class="calc-proximo">
                 Quer saber o que diz cada cláusula? <a href="#envio">Envie o PDF do contrato</a> para a leitura
                 completa.
               </p>
             </div>
             <p class="calc-rodape">
-              Contas estimadas pela tabela Price (parcelas iguais, pagas em dia). Média do mercado: a taxa média do
-              Banco Central para a compra de veículos por pessoa física, <span id="calc-referencia"></span> (série
-              20749). É uma estimativa, não um parecer jurídico.
+              Contas estimadas pela <a href="#tabela-price">tabela Price</a> (parcelas iguais, pagas em dia). Média do
+              mercado: a taxa média do Banco Central para a compra de veículos por pessoa física,
+              <span id="calc-referencia"></span> (série 20749). É uma estimativa, não um parecer jurídico.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- TABELA PRICE: a conta das parcelas iguais, em poucas linhas (o rodapé da calculadora traz para cá). A pasta
+           3D (documento-3d.js) é só enfeite: abre conforme a faixa sobe na tela e mostra a tabela do exemplo -->
+      <section
+        class="faixa price-faixa"
+        id="tabela-price"
+        aria-labelledby="price-titulo"
+        style="--cor: #ffb454; --cor-tela: #ffb454"
+      >
+        <i class="fundo-faixa"></i>
+        <div class="grade">
+          <div>
+            <span class="etiqueta">Tabela Price</span>
+            <h2 id="price-titulo">O que é a <span class="destaque">tabela Price?</span></h2>
+            <p class="subtitulo">
+              É a conta de quase todo financiamento de veículo: as parcelas são iguais do começo ao fim, mas o que cada
+              uma paga muda. As primeiras pagam mais juros; as últimas, quase só a dívida.
+            </p>
+            <div class="traco"></div>
+            <p class="observacao">
+              Na tabela da pasta: R$&nbsp;40.000 em 48 parcelas de R$&nbsp;1.304,07, com juros de 2% ao mês. Na 1ª
+              parcela, R$&nbsp;800,00 são juros; na última, só R$&nbsp;25,57.
+            </p>
+          </div>
+          <div>
+            <div class="price-documento" id="price-documento">
+              <canvas id="tela-documento" aria-hidden="true"></canvas>
+            </div>
+            <p class="credito-3d">
+              Modelo 3D:
+              <a
+                href="https://sketchfab.com/3d-models/document-file-folder-11390179bba7462484d344e2fe22c703"
+                target="_blank"
+                rel="noopener"
+                >“Document File Folder”, de Kami Rapacz</a
+              >
+              (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener"
+                >CC BY 4.0</a
+              >), com a tabela Price desenhada
             </p>
           </div>
         </div>
       </section>
     </main>
+
+    <!-- JANELA DOS EXEMPLOS DA CALCULADORA (abre pelos botões "Testar com um exemplo"): dois de análise básica e
+         dois de análise completa. Os cartões vêm do comum/financiamento.js (exemplosDaCalculadora) -->
+    <dialog
+      class="env-dialogo calc-janela"
+      id="calc-exemplos"
+      aria-labelledby="calc-exemplos-titulo"
+      aria-describedby="calc-exemplos-texto"
+    >
+      <form method="dialog" class="env-dialogo-topo">
+        <h2 id="calc-exemplos-titulo">Escolha um exemplo</h2>
+        <button class="env-fechar" type="submit" aria-label="Fechar">×</button>
+      </form>
+      <p class="calc-janela-texto" id="calc-exemplos-texto">
+        Contratos simulados com carros reais, o valor da tabela FIPE de novembro de 2026 e as taxas do Detran de cada
+        estado. A cidade só mostra onde o exemplo se passa: ela não entra nas contas.
+      </p>
+      <div class="calc-grupos">
+        <section class="calc-grupo" aria-labelledby="calc-grupo-basica" data-nivel="basica">
+          <h3 class="calc-nivel" id="calc-grupo-basica">Análise básica</h3>
+          <p>
+            Só o que toda proposta mostra: valor, entrada, prazo e parcela (às vezes, a taxa). A calculadora compara os
+            juros com a média, mas não separa o que foi embutido na parcela.
+          </p>
+          <ul class="calc-lista-exemplos" data-grupo="basica"></ul>
+        </section>
+        <section class="calc-grupo" aria-labelledby="calc-grupo-completa" data-nivel="completa">
+          <h3 class="calc-nivel" id="calc-grupo-completa">Análise completa</h3>
+          <p>
+            Com a taxa e os valores de “Mais detalhes”: tarifas, seguros, IOF e CET. A calculadora separa cada custo e
+            faz todas as comparações.
+          </p>
+          <ul class="calc-lista-exemplos" data-grupo="completa"></ul>
+        </section>
+      </div>
+    </dialog>
 
     <!-- JANELA "Como é calculada?" (abre pelo botão da faixa de confiabilidade) -->
     <dialog class="env-dialogo" id="env-dialogo" aria-labelledby="env-dialogo-titulo">

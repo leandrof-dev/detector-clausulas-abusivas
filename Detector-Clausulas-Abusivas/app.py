@@ -46,18 +46,18 @@ def perguntas_do_faq():
         (
             "Dá para fazer uma análise sem enviar o PDF?",
             "Dá, com a calculadora do financiamento, na página Envie seu PDF. Você digita o valor do carro, a entrada, "
-            "as parcelas e a parcela ou a taxa (e, se quiser, tarifas, seguros, IOF e CET). Ela mostra quanto o "
-            "financiamento custa de verdade, compara com a média do Banco Central e aponta o que vale conferir. As "
-            "contas são feitas no seu navegador: nada do que você digita é enviado ou guardado. Para ler as cláusulas, "
-            "só enviando o PDF.",
+            "as parcelas e a parcela ou a taxa (e, para uma análise completa, tarifas, seguros, IOF e CET). Ela mostra "
+            "quanto o financiamento custa de verdade, compara com a média do Banco Central e aponta o que vale "
+            "conferir: quanto mais números, mais comparações. As contas são feitas no seu navegador: nada do que você "
+            "digita é enviado ou guardado. Para ler as cláusulas, só enviando o PDF.",
             calculadora,
         ),
         (
             "De onde vem a média que a calculadora usa?",
             "É a taxa média de juros que o Banco Central publica para a compra de veículos por pessoa física (série "
-            "20749); a calculadora mostra a taxa e o mês usados. Juros mais de 10% acima dela aparecem como "
-            "Verificar e, a partir de uma vez e meia a média, como Atenção. As contas seguem a tabela Price e são uma "
-            "estimativa, não um parecer jurídico.",
+            "20749); a calculadora mostra a taxa, o mês dela e o dia em que foi consultada. Juros mais de 10% acima "
+            "dela aparecem como Verificar e, a partir de uma vez e meia a média, como Atenção. As contas seguem a "
+            "tabela Price (explicada logo abaixo da calculadora) e são uma estimativa, não um parecer jurídico.",
             None,
         ),
         (

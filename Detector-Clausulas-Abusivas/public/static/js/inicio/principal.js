@@ -36,6 +36,7 @@ function iniciarPaginaInicial() {
   const montarIceberg = criarMontadorDeCena('./iceberg.js', 'iniciarIceberg');
   const montarMontanha = criarMontadorDeCena('./montanha.js', 'iniciarMontanha');
   const montarCarro = criarMontadorDeCena('./carro-comparacao.js', 'iniciarCarroComparacao');
+  const montarCalculadora = criarMontadorDeCena('./calculadora-3d.js', 'iniciarCalculadora3D');
 
   iniciarAcessibilidade(); // botão "Acessibilidade" do menu (as escolhas já valem desde o <head>)
   iniciarModoDeDesempenho(); // decide se a página usa os efeitos leves (aparelhos modestos)
@@ -48,6 +49,7 @@ function iniciarPaginaInicial() {
   quandoChegarPerto(document.getElementById('iceberg'), '150%', montarIceberg);
   quandoChegarPerto(document.getElementById('cartao-montanha'), '150%', montarMontanha);
   quandoChegarPerto(document.getElementById('palco-carro'), '200%', montarCarro);
+  quandoChegarPerto(document.getElementById('calculadora-3d'), '150%', montarCalculadora);
 }
 
 iniciarPaginaInicial();

@@ -522,83 +522,42 @@
         </div>
       </section>
 
-      <!-- 6 · Calculadora: leva à calculadora da página "Envie seu PDF", para quem ainda não quer enviar o contrato. A
-           prévia mostra o contrato de exemplo dela, com as mesmas contas (comum/financiamento.js); os números são
-           preenchidos pelo inicio/secoes.js -->
+      <!-- 6 · Calculadora: a entrada para a calculadora da página "Envie seu PDF". A calculadora 3D
+           (inicio/calculadora-3d.js) aperta as teclas sozinha e faz no visor a conta de um dos exemplos dela, com a
+           média do Banco Central (comum/financiamento.js) -->
       <section class="faixa faixa-calculadora" style="--cor: #ffb454">
         <div class="grade">
           <div>
             <span class="etiqueta revelar">Calculadora</span>
             <h2 class="revelar">Faça a mesma conta <span class="destaque">com o seu contrato.</span></h2>
             <p class="subtitulo revelar">
-              Ainda não quer enviar o PDF? Digite os números do seu financiamento: a calculadora mostra quanto ele custa
-              de verdade, compara com a média do Banco Central e aponta o que vale conferir.
+              Ainda não quer enviar o PDF? Digite os números do financiamento e veja quanto ele passa da média do
+              Banco Central.
             </p>
             <div class="traco revelar"></div>
             <p class="observacao revelar">
-              As contas são feitas no seu navegador, pela tabela Price: nada do que você digita é enviado ou guardado.
+              As contas são feitas no seu navegador: nada do que você digita é enviado ou guardado.
             </p>
             <a class="botao-verde revelar" href="/enviar_pdf#calculadora">Abrir a calculadora</a>
           </div>
           <div class="revelar">
-            <!-- prévia: o que a pessoa digita, o que a calculadora mostra e o que aponta (data-campo: secoes.js).
-                 Cartão reto (data-inclinacao="nenhuma"), como o do "Antes × depois": os números ficam nítidos -->
-            <div class="cartao previa-calculadora" id="previa-calculadora" data-inclinacao="nenhuma">
-              <div class="cartao-titulo">
-                <span class="icone" style="color: var(--cor)">
-                  <svg viewBox="0 0 24 24">
-                    <rect x="5" y="3" width="14" height="18" rx="2" />
-                    <path d="M8.5 7h7M9 11h.01M12 11h.01M15 11h.01" />
-                    <path d="M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 18h.01M12 18h3" />
-                  </svg>
-                </span>
-                Calculadora do financiamento
-                <span class="previa-exemplo">Exemplo</span>
-              </div>
-              <p class="previa-grupo">Você digita</p>
-              <div class="linha" style="--ordem: 0">
-                <span>Valor do carro</span>
-                <b data-campo="valor"></b>
-              </div>
-              <div class="linha" style="--ordem: 1">
-                <span>Entrada</span>
-                <b data-campo="entrada"></b>
-              </div>
-              <div class="linha" style="--ordem: 2">
-                <span>Parcelas</span>
-                <b data-campo="parcelas"></b>
-              </div>
-              <div class="linha" style="--ordem: 3">
-                <span>Juros do contrato</span>
-                <b data-campo="taxa"></b>
-              </div>
-              <div class="linha" style="--ordem: 4">
-                <span>Tarifas, seguro e IOF <small>financiados junto com o carro</small></span>
-                <b data-campo="extras"></b>
-              </div>
-              <p class="previa-grupo">A calculadora mostra</p>
-              <div class="linha" style="--ordem: 5">
-                <span>Custo real <small>com tudo o que foi financiado</small></span>
-                <b data-campo="custo-real"></b>
-              </div>
-              <div class="linha" style="--ordem: 6">
-                <span>Média do Banco Central <small data-campo="mes"></small></span>
-                <b class="previa-media" data-campo="media"></b>
-              </div>
-              <div class="linha previa-economia" style="--ordem: 7">
-                <span>Economia possível <small>se o contrato fosse na média</small></span>
-                <b data-campo="economia"></b>
-              </div>
-              <p class="previa-grupo">E aponta o que conferir</p>
-              <ul class="previa-temas">
-                <li>Juros × média</li>
-                <li>Valores embutidos</li>
-                <li>Tarifas</li>
-                <li>Seguro</li>
-                <li>IOF</li>
-                <li>CET</li>
-              </ul>
+            <!-- calculadora 3D: só enfeite (os leitores de tela leem a descrição embaixo, do calculadora-3d.js) -->
+            <div class="calculadora-3d" id="calculadora-3d">
+              <canvas id="tela-calculadora" aria-hidden="true"></canvas>
+              <p class="so-leitor" id="calculadora-3d-descricao"></p>
             </div>
+            <p class="credito-3d">
+              Modelo 3D:
+              <a
+                href="https://sketchfab.com/3d-models/calculadora-8b37ec7df0844654ab35673c3ebfec04"
+                target="_blank"
+                rel="noopener"
+                >“Calculadora”, de ACFT</a
+              >
+              (<a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener"
+                >CC BY 4.0</a
+              >), com cores e teclas novas
+            </p>
           </div>
         </div>
       </section>
