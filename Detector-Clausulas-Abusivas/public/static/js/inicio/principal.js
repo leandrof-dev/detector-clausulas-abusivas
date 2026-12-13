@@ -1,6 +1,7 @@
 /* Página inicial: liga cada parte na ordem certa.
    As cenas 3D das seções (e o vídeo do carro do antes × depois) só são montadas quando a pessoa chega perto delas
    (ou quando o navegador fica ocioso): a página abre mais rápido e o computador não desenha o que ninguém está vendo. */
+import { iniciarAcessibilidade } from '../comum/acessibilidade.js';
 import { iniciarCartoes3D } from '../comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from '../comum/desempenho.js';
 import { quandoChegarPerto } from '../comum/utilidades.js';
@@ -29,14 +30,15 @@ function quandoOcioso(acao, limite) {
   }
 }
 
-/** Liga a página inicial: primeiro o modo de desempenho, depois os efeitos, os cartões e as seções; as cenas 3D e o
-    vídeo do carro esperam a pessoa chegar perto. */
+/** Liga a página inicial: primeiro o botão "Acessibilidade" e o modo de desempenho, depois os efeitos, os cartões e as
+    seções; as cenas 3D e o vídeo do carro esperam a pessoa chegar perto. */
 function iniciarPaginaInicial() {
   const montarIceberg = criarMontadorDeCena('./iceberg.js', 'iniciarIceberg');
   const montarMontanha = criarMontadorDeCena('./montanha.js', 'iniciarMontanha');
   const montarCarro = criarMontadorDeCena('./carro-comparacao.js', 'iniciarCarroComparacao');
 
-  iniciarModoDeDesempenho(); // primeiro: decide se a página usa os efeitos leves (aparelhos modestos)
+  iniciarAcessibilidade(); // botão "Acessibilidade" do menu (as escolhas já valem desde o <head>)
+  iniciarModoDeDesempenho(); // decide se a página usa os efeitos leves (aparelhos modestos)
   iniciarEfeitos();
   iniciarCartoes3D();
   iniciarSecoes();

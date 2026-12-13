@@ -6,28 +6,32 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>{% block titulo %}{% endblock %} · Detector de Cláusulas</title>
+    {% include "acessibilidade-preferencias.html" %}
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
     <link rel="stylesheet" href="/static/css/paginas.css" />
   </head>
   <body class="pagina-envio pagina-info">
+    <!-- atalho para quem navega pelo teclado: aparece com o Tab e pula o menu -->
+    <a class="pular-para-conteudo" href="#env-principal">Pular para o conteúdo</a>
     <header class="env-topo">
       <nav>
         {% for endereco, nome, chave in [("/", "Início", "index"), ("/enviar_pdf", "Envie seu PDF", "enviar_pdf"), ("/faq", "FAQ", "faq"), ("/sobre", "Sobre nós", "sobre"), ("/contato", "Contato", "contato")] %}
         <a href="{{ endereco }}"{% if chave == pagina_atual %} class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>
         {% endfor %}
+        {% include "acessibilidade-painel.html" %}
       </nav>
     </header>
 
-    <main class="env-principal" id="env-principal">
+    <main class="env-principal" id="env-principal" tabindex="-1">
       {% block conteudo %}{% endblock %}
     </main>
 
     <footer class="rodape">
       <div class="rodape-colunas">
         <div class="rodape-coluna" role="navigation" aria-label="Rodapé">
-          <h5>Navegação</h5>
+          <h2>Navegação</h2>
           <a href="/">Início</a>
           <a href="/enviar_pdf">Envie seu PDF</a>
           <a href="/faq">FAQ</a>
@@ -36,7 +40,7 @@
           <a href="#">Políticas e termos</a>
         </div>
         <div class="rodape-coluna">
-          <h5>Projeto</h5>
+          <h2>Projeto</h2>
           <span>Projeto integrador</span>
           <span>Fatec Taquaritinga</span>
           <span>Protótipo em desenvolvimento</span>

@@ -12,10 +12,14 @@
       5. Títulos e textos das faixas
       6. Cartões de vidro com efeito 3D
       7. Rodapé
-      8. Telas menores e preferências do sistema
-      9. Animações (@keyframes)
+      8. Telas menores, modo leve e animações pausadas
+      9. Acessibilidade: foco do teclado, atalho, texto para leitores de tela e o painel do menu
+     10. Alto contraste
+     11. Animações (@keyframes)
 
    Variáveis (custom properties) usadas aqui
+     --texto            tamanho do texto escolhido no painel de acessibilidade (1 = normal; comum/acessibilidade.js):
+                        as fontes em px, vw e clamp() são multiplicadas por ele (as em "em" já crescem junto)
      --cor              cor de destaque da faixa (escrita no HTML de cada <section>)
      --cor-tela         cor da faixa que está no meio da tela (inicio/efeitos.js)
      --cor-etapa        cor da etapa do topo da página inicial (inicio/topo.js)
@@ -28,6 +32,7 @@
 :root {
   --cor-etapa: #ff5566;
   --azul: #2f9bff;
+  --texto: 1;
 }
 * {
   box-sizing: border-box;
@@ -36,6 +41,7 @@
 }
 html {
   background: #04070d;
+  font-size: calc(100% * var(--texto));
 }
 html,
 body {
@@ -208,10 +214,10 @@ nav a.ativo::after {
   position: relative;
   margin-bottom: 1.1em;
   padding-left: 2.6em;
-  font-size: clamp(11px, 0.85vw, 14px);
+  font-size: calc(clamp(11px, 0.85vw, 14px) * var(--texto));
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--cor-tela, #9cc2ff) 45%, #dbe9ff);
+  color: color-mix(in srgb, var(--cor-tela, #9cc2ff) 20%, #fff);
 }
 /* tracinho antes da etiqueta: cresce quando a etiqueta aparece */
 .etiqueta::before {
@@ -226,9 +232,10 @@ nav a.ativo::after {
   transform: scaleX(0);
   transition: transform 0.9s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-.faixa h2 {
+/* título grande de cada faixa (o h1 da página ou o h2 de cada faixa; os títulos dos cartões ficam de fora) */
+.faixa :is(h1, h2):not(:where(.cartao *)) {
   max-width: 11em;
-  font-size: clamp(30px, 4vw, 76px);
+  font-size: calc(clamp(30px, 4vw, 76px) * var(--texto));
   line-height: 1.05;
   font-weight: 650;
   letter-spacing: -0.032em;
@@ -239,7 +246,7 @@ nav a.ativo::after {
   color: transparent;
 }
 /* parte colorida do título (.destaque): cor da faixa no meio da tela, com um brilho que corre */
-.faixa h2 .destaque {
+.faixa :is(h1, h2) .destaque {
   background-image: linear-gradient(
     100deg,
     var(--cor-tela, #2d98ff) 0,
@@ -256,7 +263,7 @@ nav a.ativo::after {
 .subtitulo {
   margin-top: 1.1em;
   max-width: 25em;
-  font-size: clamp(14px, 1.35vw, 23px);
+  font-size: calc(clamp(14px, 1.35vw, 23px) * var(--texto));
   font-weight: 500;
   line-height: 1.4;
   color: #e9eef8;
@@ -275,7 +282,7 @@ nav a.ativo::after {
   margin-top: 1.2em;
   max-width: 30em;
   color: #d3dbe9;
-  font-size: clamp(12px, 0.95vw, 15px);
+  font-size: calc(clamp(12px, 0.95vw, 15px) * var(--texto));
   line-height: 1.5;
 }
 /* parallax: texto e cartão andam em velocidades diferentes (só a página inicial muda o --posicao) */
@@ -316,7 +323,7 @@ nav a.ativo::after {
   padding-bottom: 0.75em;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   color: #e6ecf7;
-  font-size: clamp(13px, 1.1vw, 19px);
+  font-size: calc(clamp(13px, 1.1vw, 19px) * var(--texto));
 }
 /* o conteúdo "salta" para frente quando o mouse está em cima */
 .cartao > *,
@@ -377,7 +384,7 @@ nav a.ativo::after {
   border: 1px solid rgba(110, 165, 255, 0.4);
   color: #9cc2ff;
   font-style: normal;
-  font-size: clamp(10px, 0.78vw, 13px);
+  font-size: calc(clamp(10px, 0.78vw, 13px) * var(--texto));
   text-align: right;
 }
 /* ---------- 7. Rodapé ---------- */
@@ -387,7 +394,7 @@ nav a.ativo::after {
   padding: clamp(64px, 10vh, 110px) 5.2vw 24px;
   background: #070b14; /* preto por completo, igual em todas as páginas */
   color: #aab5c8;
-  font-size: 14px;
+  font-size: calc(14px * var(--texto));
 }
 .rodape::before {
   content: "";
@@ -405,10 +412,10 @@ nav a.ativo::after {
   max-width: 1440px;
   margin: 0 auto;
 }
-.rodape-coluna h5 {
+.rodape-coluna h2 {
   margin-bottom: 1em;
   color: #fff;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--texto));
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -424,7 +431,6 @@ nav a.ativo::after {
 }
 .rodape-coluna a:hover,
 .rodape-coluna a:focus-visible {
-  outline: none;
   color: #fff;
 }
 .rodape-base {
@@ -437,9 +443,9 @@ nav a.ativo::after {
   padding-top: 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   color: #7d889c;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--texto));
 }
-/* ---------- 8. Telas menores e preferências do sistema ---------- */
+/* ---------- 8. Telas menores, modo leve e animações pausadas ---------- */
 /* celular e tablet (até 900px): uma coluna e cartões sem efeito 3D */
 @media (max-width: 900px) {
   nav {
@@ -454,7 +460,7 @@ nav a.ativo::after {
     padding-top: 64px;
     padding-bottom: 64px;
   }
-  .faixa h2 {
+  .faixa :is(h1, h2):not(:where(.cartao *)) {
     max-width: none;
   }
   .faixa .grade > div {
@@ -480,30 +486,345 @@ nav a.ativo::after {
   transform: none !important;
   transform-style: flat;
 }
-/* celular bem estreito (até 360px, como o iPhone SE de primeira geração): o menu cabe inteiro na largura */
+/* celulares estreitos: o menu, com o botão "Acessibilidade" no fim, cabe inteiro na largura e não encosta nas bordas */
+@media (max-width: 400px) {
+  nav {
+    gap: 12px;
+  }
+}
+/* celular bem estreito (até 360px, como o iPhone SE de primeira geração) */
 @media (max-width: 360px) {
   nav {
     gap: 10px;
     font-size: 12px;
   }
 }
+@media (max-width: 340px) {
+  nav {
+    gap: 7px;
+  }
+}
 /* modo leve (aparelhos modestos, comum/desempenho.js): o brilho que corre nos títulos anda em 12 passos
    por segundo, em vez de redesenhar o texto a cada quadro */
-:root[data-desempenho="leve"] .faixa h2 .destaque {
+:root[data-desempenho="leve"] .faixa :is(h1, h2) .destaque {
   animation-timing-function: steps(84);
 }
-/* "reduzir movimento" ligado no sistema: tudo aparece direto, sem parallax nem brilhos correndo */
-@media (prefers-reduced-motion: reduce) {
-  .faixa h2 .destaque {
-    animation: none;
+/* animações pausadas (<html data-movimento="pausado">: botão "Pausar animações" do painel de acessibilidade ou
+   "reduzir movimento" ligado no sistema): nada se mexe sozinho. Tudo aparece direto, sem parallax, sem brilhos
+   correndo e sem cartões flutuando ou inclinando (o JavaScript também para o carro do topo, os vídeos e as cenas 3D) */
+:root[data-movimento="pausado"] *,
+:root[data-movimento="pausado"] *::before,
+:root[data-movimento="pausado"] *::after {
+  animation: none !important;
+}
+:root[data-movimento="pausado"] .faixa .grade > div,
+:root[data-movimento="pausado"] .faixa::before,
+:root[data-movimento="pausado"] .faixa::after {
+  translate: none !important;
+}
+:root[data-movimento="pausado"] .etiqueta::before {
+  transition: none;
+}
+:root[data-movimento="pausado"] .cartao,
+:root[data-movimento="pausado"] #painel {
+  --giro-lateral: 0deg !important;
+  --giro-vertical: 0deg !important;
+  --zoom: 1 !important;
+  --mouse-em-cima: 0 !important;
+}
+/* ---------- 9. Acessibilidade: foco do teclado, atalho, texto para leitores de tela e o painel do menu ---------- */
+/* contorno de quem recebe o foco pelo teclado (Tab), igual em todo o site */
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+/* quem recebe o foco pelo código (o conteúdo, depois do atalho "Pular para o conteúdo") fica sem o contorno */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+/* texto só para leitores de tela: não aparece na tela, mas é lido */
+.so-leitor {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+/* "Pular para o conteúdo": fica escondido acima da tela e desce quando recebe o foco (é o primeiro Tab da página) */
+.pular-para-conteudo {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 0.75em 1.2em;
+  border-radius: 12px;
+  background: #fff;
+  color: #04070d;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+  translate: 0 -200%;
+}
+.pular-para-conteudo:focus {
+  translate: none;
+}
+/* botão "Acessibilidade" do menu (templates/acessibilidade-painel.html, comum/acessibilidade.js): no computador, fica
+   na ponta direita do menu. O botão e o painel têm tamanho fixo (não mudam com o tamanho do texto, como o menu) */
+.acessibilidade {
+  position: absolute;
+  top: 50%;
+  right: 5.2vw;
+  translate: 0 -50%;
+  font-size: 15px;
+}
+.acess-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.5em 0.95em;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(10, 16, 30, 0.45);
+  color: #dfe6f1;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+.acess-botao:hover,
+.acess-botao[aria-expanded="true"] {
+  border-color: rgba(156, 200, 255, 0.7);
+  background: rgba(47, 155, 255, 0.16);
+  color: #fff;
+}
+.acess-botao svg {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.acess-botao svg circle {
+  fill: currentColor;
+  stroke: none;
+}
+/* o painel abre embaixo do botão, alinhado à direita dele */
+.acess-painel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  gap: 12px;
+  width: 288px;
+  max-width: calc(100vw - 24px);
+  padding: 18px;
+  border: 1px solid rgba(110, 165, 255, 0.45);
+  border-radius: 18px;
+  background: #0b1222;
+  box-shadow:
+    0 24px 60px -18px rgba(0, 0, 0, 0.75),
+    0 0 30px rgba(60, 130, 255, 0.16);
+  color: #e9eef8;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+.acess-painel[hidden] {
+  display: none;
+}
+.acess-titulo {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+}
+.acess-rotulo {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.acess-valor {
+  color: #9cc8ff;
+  font-variant-numeric: tabular-nums;
+}
+.acess-tamanhos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.acess-tamanhos button,
+.acess-chave {
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.acess-tamanhos button {
+  padding: 7px 0;
+  font-weight: 650;
+}
+.acess-tamanhos [data-texto="menor"] {
+  font-size: 13px;
+}
+.acess-tamanhos [data-texto="maior"] {
+  font-size: 17px;
+}
+.acess-tamanhos button:hover:not([aria-disabled="true"]),
+.acess-chave:hover {
+  border-color: rgba(156, 200, 255, 0.6);
+  background: rgba(255, 255, 255, 0.1);
+}
+/* no menor ou no maior tamanho, o botão daquele lado fica apagado (continua no Tab, mas não faz nada) */
+.acess-tamanhos button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+/* chave liga/desliga: ligada, o trilho fica azul e a bolinha vai para a direita */
+.acess-chave {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+}
+.acess-chave i {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  transition: background 0.2s;
+}
+.acess-chave i::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: translate 0.2s;
+}
+.acess-chave[aria-checked="true"] i {
+  background: var(--azul);
+  box-shadow: none;
+}
+.acess-chave[aria-checked="true"] i::after {
+  translate: 16px 0;
+}
+.acess-restaurar {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #9cc8ff;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.acess-restaurar:hover {
+  color: #fff;
+}
+/* celular e tablet (até 900px): o botão entra no fim do menu, só com o ícone (o nome continua para o leitor de tela) */
+@media (max-width: 900px) {
+  .acessibilidade {
+    position: relative;
+    top: auto;
+    right: auto;
+    translate: none;
+    font-size: 14px;
   }
-  .faixa .grade > div,
-  .faixa::before,
-  .faixa::after {
-    translate: none !important;
+  .acess-botao {
+    padding: 0.25em;
+  }
+  .acess-botao svg {
+    width: 1.4em;
+    height: 1.4em;
+  }
+  .acess-nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .acess-painel {
+    top: calc(100% + 16px);
   }
 }
-/* ---------- 9. Animações (@keyframes) ---------- */
+/* ---------- 10. Alto contraste (<html data-contraste="alto">: botão do painel de acessibilidade) ----------
+   fundo escuro, sem luzes nem arcos atrás do texto; textos cinza em branco; bordas mais fortes; links sublinhados e
+   foco amarelo. As cores com significado (vermelho = original, verde = ajustado, a cor da nota) continuam: todas são
+   legíveis no escuro. O inicio.css, o enviar-pdf.css e o paginas.css completam com os textos de cada página. */
+:root[data-contraste="alto"] .fundo-faixa,
+:root[data-contraste="alto"] .faixa::before,
+:root[data-contraste="alto"] .faixa::after,
+:root[data-contraste="alto"] .cartao::before,
+:root[data-contraste="alto"] .cartao::after,
+:root[data-contraste="alto"] #painel::before,
+:root[data-contraste="alto"] #painel::after {
+  display: none;
+}
+:root[data-contraste="alto"] .cartao {
+  border-color: rgba(255, 255, 255, 0.75);
+  background: #05080f;
+  box-shadow: inset 3px 0 0 -1px var(--cor);
+}
+:root[data-contraste="alto"] .faixa :is(h1, h2) .destaque {
+  filter: none;
+}
+:root[data-contraste="alto"]
+  :is(
+    nav a,
+    .etiqueta,
+    .subtitulo,
+    .observacao,
+    .cartao-titulo,
+    .rodape,
+    .rodape-coluna a,
+    .rodape-coluna span,
+    .rodape-base
+  ) {
+  color: #fff;
+}
+:root[data-contraste="alto"] .rodape {
+  background: #000;
+}
+:root[data-contraste="alto"] .rodape-coluna a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root[data-contraste="alto"] .acess-painel {
+  border-color: #fff;
+  background: #000;
+}
+:root[data-contraste="alto"] :focus-visible {
+  outline: 3px solid #ffe14d;
+  outline-offset: 3px;
+}
+/* ---------- 11. Animações (@keyframes) ---------- */
 /* cartões e painel sobem e descem devagar */
 @keyframes flutuar {
   50% {

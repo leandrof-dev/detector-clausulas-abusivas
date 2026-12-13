@@ -83,7 +83,9 @@ detector-clausulas-abusivas/
     │   ├── index.html              página inicial
     │   ├── enviar_pdf.html         envio do PDF e resultado
     │   ├── base_info.html          molde das páginas informativas
-    │   └── faq.html · sobre.html · contato.html
+    │   ├── faq.html · sobre.html · contato.html
+    │   ├── acessibilidade-painel.html        botão "Acessibilidade" do menu e o painel dele
+    │   └── acessibilidade-preferencias.html  aplica as escolhas salvas antes de a página aparecer
     └── public/static/              arquivos do navegador (na Vercel, entregues pela CDN)
         ├── css/
         │   ├── comum.css           base, menu, faixas, cartões e rodapé (todas as páginas)
@@ -93,6 +95,7 @@ detector-clausulas-abusivas/
         ├── js/
         │   ├── comum/              usado por mais de uma página
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
+        │   │   ├── acessibilidade.js  painel de acessibilidade: tamanho do texto, alto contraste, pausar animações
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
         │   │   └── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
@@ -155,8 +158,17 @@ detector-clausulas-abusivas/
 - **Segurança:** tudo o que vem do servidor entra na página com `textContent` (nunca `innerHTML`), então um contrato
   com HTML malicioso não consegue executar nada no navegador.
 - **Variáveis do CSS mais usadas:** `--cor` (cor de destaque da faixa), `--cor-tela` (cor da faixa no meio da tela,
-  definida pelo JavaScript), `--posicao` (parallax, de -1 a 1), `--cor-nota` (cor da nota na montanha). A lista
-  completa está no início do `comum.css`.
+  definida pelo JavaScript), `--posicao` (parallax, de -1 a 1), `--cor-nota` (cor da nota na montanha), `--texto`
+  (tamanho do texto escolhido no painel de acessibilidade). A lista completa está no início do `comum.css`.
+- **Acessibilidade:** o botão "Acessibilidade", no canto do menu de todas as páginas, abre um painel com o tamanho do
+  texto (A−, A e A+: de 90% a 130%), alto contraste, pausar animações (carro 3D, vídeos e efeitos) e um botão para
+  voltar ao padrão (`comum/acessibilidade.js`). As escolhas ficam salvas no navegador e valem para todas as páginas;
+  um script curto no `<head>` as aplica antes de a página aparecer, sem piscar. No CSS, elas viram
+  `<html data-contraste="alto">`, `<html data-movimento="pausado">` e a variável `--texto`, que multiplica todos os
+  tamanhos de letra. Sem escolha no painel, as animações seguem o "reduzir movimento" do aparelho. O site também tem
+  o link "Pular para o conteúdo" (primeiro Tab), foco visível no teclado, um título principal (`h1`) por página, o
+  balão do glossário lido pelo leitor de tela e fechado com Esc, e contraste dos textos no mínimo da WCAG (4,5:1 no
+  texto comum), conferido nas cinco páginas (computador e celular, nos três modos).
 
 ## 5. Banco de dados (Supabase)
 
@@ -313,8 +325,8 @@ só vira 3D na tela cheia. Para rodar bem em notebooks:
   - **Medido** (Chrome sem placa de vídeo, 6 s parado na faixa): o navegador trabalhou 0,3 s, contra 6,2 s com o
     carro antigo em 3D; a página passou de 11 para 60 quadros por segundo; e a faixa baixa 2,8 MB no computador
     (1,6 MB no celular), contra 4,1 MB.
-  - Com "reduzir movimento" ligado no aparelho, o carro fica parado no primeiro quadro (na tela cheia, só gira com
-    a mão).
+  - Com as animações pausadas (painel "Acessibilidade" ou "reduzir movimento" do aparelho), o carro fica parado (na
+    tela cheia, só gira com a mão).
 - **Menos trabalho por quadro:** a cor das faixas e a cor das etapas do topo só são atualizadas quando mudam de
   verdade; o tom colorido do topo é desenhado dentro da cena 3D (antes era uma camada do CSS com `mix-blend-mode`,
   que obrigava o navegador a misturar a tela inteira a cada quadro); o ponto da linha dos passos anda com

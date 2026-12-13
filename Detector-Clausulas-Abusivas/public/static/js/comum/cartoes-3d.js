@@ -1,5 +1,6 @@
 /* Cartões de vidro (.cartao) que inclinam na direção do mouse, com mola suave, profundidade, sombra e reflexo.
-   Só funciona com mouse (não em telas de toque) e sem "reduzir movimento". Com data-inclinacao="suave", o cartão
+   Só funciona com mouse (não em telas de toque); com as animações pausadas (painel de acessibilidade ou "reduzir
+   movimento" no sistema), os cartões ficam parados (o CSS zera as variáveis). Com data-inclinacao="suave", o cartão
    inclina menos; com data-inclinacao="nenhuma", fica reto (o CSS tira a inclinação) e só o brilho segue o mouse.
    O JavaScript só calcula variáveis (--giro-lateral, --mouse-em-cima…); quem desenha a inclinação é o CSS.
    Usado pela página inicial, pela página de envio e pelas páginas informativas. */
@@ -108,16 +109,16 @@ function animarQuadro(estado, tempo) {
   }
 }
 
-/** Pede um quadro de animação, se ainda não houver um pedido. */
+/** Pede um quadro de animação, se ainda não houver um pedido (com as animações pausadas, não pede). */
 function pedirQuadro(estado) {
-  if (!estado.pedido) {
+  if (!estado.pedido && !movimentoReduzido()) {
     estado.pedido = requestAnimationFrame((tempo) => animarQuadro(estado, tempo));
   }
 }
 
-/** Liga a inclinação de todos os cartões da página (só com mouse e sem "reduzir movimento"). */
+/** Liga a inclinação de todos os cartões da página (só com mouse). */
 export function iniciarCartoes3D() {
-  if (telaComMouse() && !movimentoReduzido()) {
+  if (telaComMouse()) {
     const estado = {
       cartoes: [...document.querySelectorAll('.cartao, #painel')].map(criarEstadoDoCartao),
       mouse: { x: -1e5, y: -1e5 }, // longe de tudo até o mouse se mexer

@@ -1,6 +1,7 @@
 /* Página "Envie seu PDF": escolhe o arquivo, manda para o servidor (POST /ler-pdf) e mostra o resultado em 3 faixas.
    Todo texto que vem do servidor entra na página com textContent (nunca innerHTML): o contrato não consegue
    injetar HTML na página. */
+import { iniciarAcessibilidade } from './comum/acessibilidade.js';
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from './comum/desempenho.js';
 import { movimentoReduzido } from './comum/utilidades.js';
@@ -411,6 +412,7 @@ function iniciarPaginaDeEnvio() {
     if (arquivo) escolherArquivo(estado, arquivo);
   });
   atualizarJanelaDeEnvio(estado);
+  iniciarAcessibilidade(); // botão "Acessibilidade" do menu
   iniciarModoDeDesempenho(); // aparelhos modestos: brilhos dos títulos mais leves (CSS)
   iniciarCartoes3D(); // os cartões da direita inclinam com o mouse e brilham, como na página inicial
 }

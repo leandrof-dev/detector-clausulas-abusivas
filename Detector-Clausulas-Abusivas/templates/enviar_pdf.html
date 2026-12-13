@@ -4,12 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Envie seu PDF</title>
+    {% include "acessibilidade-preferencias.html" %}
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
     <!-- comum.css = visual geral do site (menu, rodapé, faixas e cartões); enviar-pdf.css = só o que é desta página -->
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
   </head>
   <body class="pagina-envio">
+    <!-- atalho para quem navega pelo teclado: aparece com o Tab e pula o menu -->
+    <a class="pular-para-conteudo" href="#env-principal">Pular para o conteúdo</a>
     <!-- MENU (o mesmo da página inicial; aqui "Envie seu PDF" é a página atual) -->
     <header class="env-topo">
       <nav>
@@ -18,12 +21,15 @@
         <a href="/faq">FAQ</a>
         <a href="/sobre">Sobre nós</a>
         <a href="/contato">Contato</a>
+        {% include "acessibilidade-painel.html" %}
       </nav>
     </header>
 
-    <main class="env-principal" id="env-principal">
+    <main class="env-principal" id="env-principal" tabindex="-1">
       <!-- FAIXA 1 · JANELA DE ENVIO (no centro da tela) -->
-      <section class="faixa env-envio" aria-label="Enviar contrato" style="--cor: #7fd4ff; --cor-tela: #7fd4ff">
+      <section class="faixa env-envio" aria-labelledby="env-titulo" style="--cor: #7fd4ff; --cor-tela: #7fd4ff">
+        <!-- título para quem usa leitor de tela (na tela, a janela de envio já diz o que fazer) -->
+        <h1 class="so-leitor" id="env-titulo">Envie seu contrato em PDF</h1>
         <i class="fundo-faixa"></i>
         <div class="env-janela-envio">
           <form id="env-formulario" data-limite-mb="{{ limite_mb }}" novalidate>
@@ -207,7 +213,7 @@
     <footer class="rodape">
       <div class="rodape-colunas">
         <div class="rodape-coluna" role="navigation" aria-label="Rodapé">
-          <h5>Navegação</h5>
+          <h2>Navegação</h2>
           <a href="/">Início</a>
           <a href="/enviar_pdf">Envie seu PDF</a>
           <a href="/faq">FAQ</a>
@@ -216,7 +222,7 @@
           <a href="#">Políticas e termos</a>
         </div>
         <div class="rodape-coluna">
-          <h5>Projeto</h5>
+          <h2>Projeto</h2>
           <span>Projeto integrador</span>
           <span>Fatec Taquaritinga</span>
           <span>Protótipo em desenvolvimento</span>

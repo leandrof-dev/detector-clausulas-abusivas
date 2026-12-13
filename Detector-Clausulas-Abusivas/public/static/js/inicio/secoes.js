@@ -27,7 +27,8 @@ function desacelerar(k) {
   return valor;
 }
 
-/** Cria a função que anima números; ela lembra o valor atual de cada elemento. */
+/** Cria a função que anima números; ela lembra o valor atual de cada elemento. Com as animações pausadas, o número
+    vai direto ao valor final. */
 function criarAnimadorDeNumeros() {
   const estados = new WeakMap();
   const animar = (elemento, valorFinal, formatar, duracao) => {
@@ -35,7 +36,7 @@ function criarAnimadorDeNumeros() {
     const valorInicial = estado.atual;
     const inicio = performance.now();
     const passo = (tempo) => {
-      const k = Math.min(1, (tempo - inicio) / duracao);
+      const k = movimentoReduzido() ? 1 : Math.min(1, (tempo - inicio) / duracao);
       estado.atual = valorInicial + (valorFinal - valorInicial) * desacelerar(k);
       elemento.textContent = formatar(estado.atual);
       if (k < 1) estado.pedido = requestAnimationFrame(passo);
@@ -190,13 +191,12 @@ function iniciarApontamentos() {
     },
     { threshold: 0.35 },
   ).observe(cartao);
-  if (!movimentoReduzido()) {
-    setInterval(() => {
-      if (estado.visivel && !estado.mouseEmCima && estado.atual >= 0) {
-        destacarApontamento(estado, (estado.atual + 1) % estado.linhas.length);
-      }
-    }, 2300);
-  }
+  // a cada 2,3 s, o próximo apontamento se destaca sozinho (com as animações pausadas, só com o mouse ou o toque)
+  setInterval(() => {
+    if (estado.visivel && !estado.mouseEmCima && estado.atual >= 0 && !movimentoReduzido()) {
+      destacarApontamento(estado, (estado.atual + 1) % estado.linhas.length);
+    }
+  }, 2300);
   addEventListener('resize', () => posicionarMarcadorLateral(estado));
 }
 
@@ -458,14 +458,15 @@ function quandoAparecer(elemento, parte, acao) {
   observador.observe(elemento);
 }
 
-/** Quando aparecem, as barras do total crescem e o valor da resposta "corre" de zero até a economia. */
+/** Quando aparecem, as barras do total crescem e o valor da resposta "corre" de zero até a economia (com as animações
+    pausadas, o valor aparece direto). */
 function revelarResultado(cartao, resposta, economia) {
   const resultado = cartao.querySelector('.resultado');
   const valor = resposta.querySelector('[data-campo=economia]');
   const contar = () => {
     const inicio = performance.now();
     const passo = (tempo) => {
-      const k = Math.min(1, (tempo - inicio) / 1600);
+      const k = movimentoReduzido() ? 1 : Math.min(1, (tempo - inicio) / 1600);
       valor.textContent = formatarReais(economia * desacelerar(k));
       if (k < 1) requestAnimationFrame(passo);
     };
@@ -477,7 +478,7 @@ function revelarResultado(cartao, resposta, economia) {
 }
 
 /** Antes × depois: preenche a resposta, a tabela, as barras do total e a observação; as barras crescem e a resposta
-    "corre" quando aparecem (com "reduzir movimento" no sistema, tudo já aparece pronto). */
+    "corre" quando aparecem (com as animações pausadas ao abrir a página, tudo já aparece pronto). */
 function iniciarAntesDepois() {
   const cartao = document.querySelector('.cartao-comparacao');
   const resposta = document.getElementById('resposta-comparacao');
@@ -601,6 +602,15 @@ function marcarTermos(raiz, glossario, jaMarcados) {
   }
 }
 
+/** Nenhum termo aponta mais para o balão (aria-describedby). */
+function soltarTermos(balao) {
+  document.querySelectorAll(`[aria-describedby="${balao.id}"]`).forEach((termo) => {
+    termo.removeAttribute('aria-describedby');
+  });
+}
+
+/** Mostra o balão com a explicação do termo, em cima dele (sem espaço acima, embaixo). O termo passa a apontar para o
+    balão (aria-describedby): o leitor de tela lê a explicação junto com ele. */
 function mostrarBalao(balao, termo) {
   const caixa = termo.getBoundingClientRect();
   const titulo = document.createElement('b');
@@ -612,13 +622,29 @@ function mostrarBalao(balao, termo) {
   const x = Math.min(innerWidth - largura - 12, Math.max(12, caixa.left + caixa.width / 2 - largura / 2));
   const y = caixa.top - altura - 10 < 10 ? caixa.bottom + 10 : caixa.top - altura - 10; // sem espaço acima: embaixo
   balao.style.transform = `translate(${x}px,${y}px)`;
+  soltarTermos(balao);
+  termo.setAttribute('aria-describedby', balao.id);
 }
 
+/** Esconde o balão (e nenhum termo aponta mais para ele). */
+function esconderBalao(balao) {
+  balao.classList.remove('ativo');
+  soltarTermos(balao);
+}
+
+/** Marca os termos do glossário e liga o balão: abre com o mouse ou o foco (Tab) e fecha ao sair, ao rolar ou com Esc.
+    Saindo do termo, o balão espera um pouco antes de fechar: dá tempo de o mouse passar para cima dele. */
 function iniciarGlossario() {
   const balao = document.createElement('div');
   const glossario = conteudoDoGlossario();
   const jaMarcados = new Set();
-  const esconder = () => balao.classList.remove('ativo');
+  const espera = { fechar: 0 };
+  const esconder = () => esconderBalao(balao);
+  const esconderDepois = () => {
+    clearTimeout(espera.fechar);
+    espera.fechar = setTimeout(esconder, 250);
+  };
+  const manterAberto = () => clearTimeout(espera.fechar);
   // só procura termos nestes textos
   const trechos = document.querySelectorAll(
     '#pagina .subtitulo, #pagina .passo small, #pagina .linha > span, #pagina .pergunta > p, #pagina .resposta p, #pagina .observacao, #pagina .selo',
@@ -629,10 +655,19 @@ function iniciarGlossario() {
   document.body.append(balao);
   trechos.forEach((trecho) => marcarTermos(trecho, glossario, jaMarcados));
   document.querySelectorAll('.termo').forEach((termo) => {
-    termo.addEventListener('mouseenter', () => mostrarBalao(balao, termo));
-    termo.addEventListener('focus', () => mostrarBalao(balao, termo));
-    termo.addEventListener('mouseleave', esconder);
+    const mostrar = () => {
+      manterAberto();
+      mostrarBalao(balao, termo);
+    };
+    termo.addEventListener('mouseenter', mostrar);
+    termo.addEventListener('focus', mostrar);
+    termo.addEventListener('mouseleave', esconderDepois);
     termo.addEventListener('blur', esconder);
+  });
+  balao.addEventListener('mouseenter', manterAberto);
+  balao.addEventListener('mouseleave', esconderDepois);
+  addEventListener('keydown', (evento) => {
+    if (evento.key === 'Escape') esconder();
   });
   addEventListener('scroll', esconder, { passive: true });
 }

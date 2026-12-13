@@ -1,0 +1,23 @@
+<!-- preferências de acessibilidade salvas neste navegador pelo botão "Acessibilidade" do menu
+     (static/js/comum/acessibilidade.js). Roda no <head>, antes de a página aparecer: ela já abre com o tamanho do
+     texto, o contraste e as animações escolhidos, sem piscar. Sem escolha no painel, as animações ficam pausadas
+     quando o sistema pede para reduzir movimento. -->
+<script>
+  {
+    const raiz = document.documentElement;
+    let escolhas = {};
+    try {
+      escolhas = JSON.parse(localStorage.getItem("acessibilidade")) || {};
+    } catch {
+      escolhas = {}; // sem localStorage (ou com um valor estragado): tudo no padrão
+    }
+    const texto = Number(escolhas.texto);
+    const pausado =
+      typeof escolhas.movimento === "boolean"
+        ? escolhas.movimento
+        : matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (texto >= 0.9 && texto <= 1.3 && texto !== 1) raiz.style.setProperty("--texto", texto);
+    if (escolhas.contraste === true) raiz.dataset.contraste = "alto";
+    if (pausado) raiz.dataset.movimento = "pausado";
+  }
+</script>
