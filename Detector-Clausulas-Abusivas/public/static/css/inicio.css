@@ -1671,9 +1671,8 @@
   height: 100%;
   touch-action: pan-y;
 }
-/* se o modelo não carregar, a faixa fica só com o texto (e sem o crédito dele, o .credito-3d do comum.css) */
-.calculadora-3d.sem-3d,
-.calculadora-3d.sem-3d + .credito-3d {
+/* se o modelo não carregar, a faixa fica só com o texto */
+.calculadora-3d.sem-3d {
   display: none;
 }
 /* ---------- 12. Seção "Você assinaria?" (quiz) ---------- */

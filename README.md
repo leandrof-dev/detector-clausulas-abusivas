@@ -184,14 +184,23 @@ com link, como o "Abrir a calculadora".
   texto comum), conferido nas cinco páginas (computador e celular, nos três modos).
 - **Calculadora do financiamento** (`calculadora.js` e `calculadora.css`): é a penúltima faixa da página de envio
   (`/enviar_pdf#calculadora`), para quem ainda não quer enviar o PDF. A pessoa digita o valor do veículo, a entrada,
-  o número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET). A calculadora
-  mostra o custo real (a taxa que a parcela esconde), o total pago, quanto daria para economizar com a média do
-  Banco Central e os pontos que vale conferir, cada um com a norma: juros mais de 10% acima da média pedem
-  "Verificar"; 1,5 vez a média ou mais, "Atenção" (STJ, REsp 1.061.530/RS). As contas são da tabela Price, ficam
-  em `comum/financiamento.js` e rodam no navegador: nada do que a pessoa digita é enviado ou guardado. A calculadora
-  também aparece na página inicial (faixa "Calculadora", com uma calculadora 3D que digita sozinha a conta do
-  primeiro exemplo e um botão para ela), no FAQ (duas perguntas) e na última faixa do Sobre nós ("Vamos tentar?"),
-  que leva ao envio do PDF ou à calculadora.
+  o número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET em "Mais
+  detalhes", que abre e fecha deslizando, sem a página pular). A calculadora mostra quanto daria para economizar com
+  a média do Banco Central, o custo real da parcela (a taxa que ela esconde), o total pago e os pontos que vale
+  conferir, cada um com a norma: juros mais de 10% acima da média pedem "Verificar"; 1,5 vez a média ou mais,
+  "Atenção" (STJ, REsp 1.061.530/RS). As contas são da tabela Price, ficam em `comum/financiamento.js` e rodam no
+  navegador: nada do que a pessoa digita é enviado ou guardado. A calculadora também aparece na página inicial
+  (faixa "Calculadora", com uma calculadora 3D que digita sozinha a conta do primeiro exemplo e um botão para ela),
+  no FAQ (duas perguntas) e na última faixa do Sobre nós ("Vamos tentar?"), que leva ao envio do PDF ou à
+  calculadora.
+- **Arrumação do cartão da calculadora** (`data-arranjo` no `#calc-corpo`, trocado pelo `calculadora.js`): antes da
+  conta, ao lado do formulário, só o que o resultado vai mostrar ("O resultado computará:", com três bolinhas
+  coloridas e uma branca que passa por elas). Sem os valores de "Mais detalhes", a arrumação **básica**: o resultado
+  ao lado do formulário e, embaixo, as comparações feitas (à esquerda) e os pontos a conferir (à direita), os dois da
+  mesma altura. Com eles, a **detalhada**: o resultado ganha "Para onde vão os R$ … das parcelas" (carro, juros,
+  tarifas, seguros e IOF numa barra só) e fica da altura do formulário aberto; embaixo, as comparações numa faixa
+  larga e os pontos numa grade sem buracos. No fim do cartão, só o dia em que a média do Banco Central foi
+  consultada, em dourado.
 - **Exemplos da calculadora e tipo de análise:** o botão "Testar com um exemplo" abre quatro contratos simulados com
   carros reais (valor da tabela FIPE de novembro de 2026 e as taxas do Detran de cada estado): dois de **análise
   básica** (só o que toda proposta mostra: valor, entrada, prazo e parcela, às vezes a taxa) e dois de **análise
@@ -201,13 +210,16 @@ com link, como o "Abrir a calculadora".
   ficam em `exemplosDaCalculadora()`, no `comum/financiamento.js`.
 - **Faixa "Tabela Price"** (`/enviar_pdf#tabela-price`, logo abaixo da calculadora): explica em duas frases o que é
   a tabela Price, com uma pasta 3D que abre conforme a faixa sobe na tela e mostra a tabela do exemplo do texto
-  (R$ 40.000 em 48 parcelas, a 2% ao mês). O rodapé da calculadora leva até ela.
+  (R$ 40.000 em 48 parcelas de R$ 1.304,07, a 2% ao mês). O exemplo compara a 1ª parcela (R$ 800,00 de juros, em
+  vermelho) com a última (só R$ 25,57), com uma barrinha que mostra quanto de cada parcela vai para os juros e quanto
+  abate a dívida.
 - **Média do Banco Central (atualizar todo mês):** fica em `referenciaDoMercado()`, no `comum/financiamento.js`:
   a taxa ao ano (`aoAno`, hoje 26,32%), o mês dela (`mes`, outubro de 2026) e o dia em que foi consultada
   (`consultadaEm`, 2026-12-13). É a taxa média de juros para a compra de veículos por pessoa física, série 20749 do
-  [SGS do Banco Central](https://www3.bcb.gov.br/sgspub). Todo mês, troque ali os três: a calculadora mostra o mês
-  da taxa e o dia da consulta ("Taxa de outubro de 2026, consultada em 13 de dezembro de 2026"), e a conta da
-  calculadora 3D da página inicial muda junto.
+  [SGS do Banco Central](https://www3.bcb.gov.br/sgspub). Todo mês, troque ali os três: a calculadora mostra a taxa
+  e o mês dela no topo ("Média do Banco Central: 1,97% ao mês · Taxa de outubro de 2026") e o dia da consulta no fim
+  do cartão ("Média do Banco Central consultada em 13 de dezembro de 2026"), e a conta da calculadora 3D da página
+  inicial muda junto.
 
 ## 5. Banco de dados (Supabase)
 
@@ -385,14 +397,14 @@ bem em notebooks:
   | `car.glb` (topo) | 7,5 MB · 79 chamadas de desenho por quadro | 4,3 MB · 46 chamadas |
   | `ice.glb` (iceberg) | 0,9 MB | sem mudança |
   | `calculadora.glb` (faixa "Calculadora") | 2,8 MB | 94 KB |
-  | `documento.glb` (faixa "Tabela Price") | 51,5 MB (texturas de 4096 px) | 194 KB |
+  | `documento.glb` (faixa "Tabela Price") | 51,5 MB (texturas de 4096 px) | 182 KB |
 
   Os modelos foram otimizados com [glTF-Transform](https://gltf-transform.dev/) (Node.js, fora do projeto). O
   navegador abre o formato comprimido com o `meshopt_decoder` que acompanha o Three.js
   (`vendor/three/addons/libs/`). O `car.glb` original continua no histórico do Git; o Polo original ficou fora do
   repositório. No Polo, a pintura amarela virou prata, as placas ficaram em branco e os vidros trocaram a
   transmissão (que obriga o Three.js a desenhar o carro duas vezes por quadro) por uma transparência simples.
-- **Calculadora e pasta (Sketchfab, licença CC BY 4.0; o crédito aparece embaixo de cada uma no site):**
+- **Calculadora e pasta (Sketchfab, licença CC BY 4.0; o crédito fica aqui no README, e não no site):**
   [“Calculadora”, de ACFT][modelo-calculadora] ganhou o dourado do site, teclas novas e um visor desenhado pelo
   `inicio/calculadora-3d.js`; [“Document File Folder”, de Kami Rapacz][modelo-pasta] virou uma pasta dourada lisa,
   com a tabela Price desenhada na folha de cima e só a abertura da animação original (15 quadros, misturados pelo

@@ -1,7 +1,9 @@
 /* Calculadora do financiamento (faixa "Calculadora" da página "Envie seu PDF", templates/enviar_pdf.html).
    Para quem ainda não quer enviar o PDF: a pessoa digita o valor do carro, a entrada, as parcelas e a parcela ou a
-   taxa (e, se quiser, tarifas, seguros, IOF e CET). A calculadora mostra quanto pagaria na média do mercado, o custo
-   real da parcela, os pontos que vale conferir e o quanto deu para comparar (análise básica, parcial ou completa).
+   taxa (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que abre e fecha deslizando). A calculadora
+   mostra quanto pagaria na média do mercado, o custo real da parcela, os pontos que vale conferir e o quanto deu para
+   comparar (análise básica, parcial ou completa). O cartão muda de arrumação com o resultado (data-arranjo): vazio,
+   básica (sem os valores de "Mais detalhes") ou detalhada (com eles, e com "Para onde vai o total pago").
    O botão "Testar com um exemplo" abre a janela com 4 exemplos de carros reais: 2 de análise básica e 2 de completa.
    As contas ficam em comum/financiamento.js e rodam no navegador: nada do que a pessoa digita vai para o servidor.
    Os textos entram na página com textContent (nunca innerHTML). */
@@ -131,24 +133,28 @@ function elementosDaCalculadora() {
   const tela = {
     formulario,
     campos: Object.fromEntries(Object.keys(tiposDosCampos()).map((nome) => [nome, formulario.elements[nome]])),
+    corpo: porId('calc-corpo'),
     detalhes: porId('calc-detalhes'),
     erro: porId('calc-erro'),
     resultado: porId('calc-resultado'),
     espera: porId('calc-espera'),
+    esperaLista: porId('calc-espera-lista'),
     pronto: porId('calc-pronto'),
     veiculo: porId('calc-veiculo-nome'),
     respostaRotulo: porId('calc-resposta-rotulo'),
     respostaValor: porId('calc-resposta-valor'),
     respostaDetalhe: porId('calc-resposta-detalhe'),
-    resumo: porId('calc-resumo'),
+    custoValor: porId('calc-custo-valor'),
+    custoDetalhe: porId('calc-custo-detalhe'),
     tabela: porId('calc-tabela'),
     notaDaMedia: porId('calc-nota-media'),
     barras: porId('calc-barras'),
+    composicao: porId('calc-composicao'),
     analise: porId('calc-analise'),
     contagem: porId('calc-contagem'),
     pontos: porId('calc-pontos'),
-    referencia: porId('calc-referencia'),
     fonte: porId('calc-fonte'),
+    consulta: porId('calc-consulta'),
     cidade: porId('calc-cidade'),
     nivel: porId('calc-nivel'),
     profundidade: porId('calc-profundidade'),
@@ -265,11 +271,41 @@ function limparErro(tela) {
   Object.values(tela.campos).forEach((campo) => campo.removeAttribute('aria-invalid'));
 }
 
+/** Abre ou fecha o "Mais detalhes". Com animar, a altura desliza da atual até a nova (0,35 s), e no fechamento o
+    conteúdo continua à mostra até o fim; com as animações pausadas, ou sem animar, ele só abre ou fecha. O data-estado
+    muda na hora, e o "+" gira junto com o deslize (calculadora.css). Clicar de novo no meio do deslize volta dali.
+    Ex.: alternarDetalhes(tela.detalhes, true, true) */
+function alternarDetalhes(detalhes, abrir, animar) {
+  const atual = detalhes.offsetHeight;
+  detalhes.getAnimations().forEach((animacao) => animacao.cancel());
+  detalhes.style.overflow = '';
+  detalhes.dataset.estado = abrir ? 'aberto' : 'fechado';
+  // as duas alturas, medidas fechado e aberto (o navegador não desenha nada no meio)
+  detalhes.open = false;
+  const fechado = detalhes.offsetHeight;
+  detalhes.open = true;
+  const aberto = detalhes.offsetHeight;
+  const alvo = abrir ? aberto : fechado;
+  if (animar && !movimentoReduzido() && Math.abs(alvo - atual) > 1) {
+    detalhes.style.overflow = 'hidden';
+    const deslize = detalhes.animate(
+      { height: [`${atual}px`, `${alvo}px`] },
+      { duration: 350, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' },
+    );
+    deslize.onfinish = () => {
+      detalhes.style.overflow = '';
+      detalhes.open = abrir;
+    };
+  } else {
+    detalhes.open = abrir;
+  }
+}
+
 /** Mostra o problema embaixo do formulário, marca o campo (abrindo os detalhes, se ele estiver lá) e põe o foco nele.
     Ex.: mostrarErro(tela, { campo: 'valor', mensagem: 'Informe o valor do veículo.' }) */
 function mostrarErro(tela, problema) {
   const campo = tela.campos[problema.campo];
-  if (tela.detalhes.contains(campo)) tela.detalhes.open = true;
+  if (tela.detalhes.contains(campo)) alternarDetalhes(tela.detalhes, true, false);
   tela.erro.textContent = problema.mensagem;
   tela.erro.hidden = false;
   campo.setAttribute('aria-invalid', 'true');
@@ -547,27 +583,18 @@ function respostaDoResultado(contas) {
   return resposta;
 }
 
-/** Os números principais do contrato, para o resumo (nome, valor e, às vezes, um detalhe embaixo).
-    Ex.: resumoDoContrato(dados, contas)[0] → { nome: 'Valor financiado', valor: 'R$ 65.590' } */
-function resumoDoContrato(dados, contas) {
-  const resumo = [
-    { nome: 'Valor financiado', valor: formatarReais(contas.financiado) },
-    {
-      nome: contas.parcelaCalculada ? 'Parcela (calculada)' : 'Parcela',
-      valor: `${dados.parcelas} × ${formatarReais(contas.parcela)}`,
-    },
-    { nome: 'Total das parcelas', valor: formatarReais(contas.total) },
-    { nome: 'Juros e custos', valor: formatarReais(contas.total - contas.base), detalhe: 'além do carro' },
-    {
-      nome: 'Custo real',
-      valor: `${formatarTaxa(contas.custoReal)} ao mês`,
-      detalhe: `${formatarTaxa(taxaAoAno(contas.custoReal))} ao ano, com tudo o que foi financiado`,
-    },
-  ];
-  return resumo;
+/** O custo real da parcela, o segundo número em destaque: a taxa ao mês (o "ao mês" já está na página) e, embaixo,
+    ao ano. Ex.: destaqueDoCusto({ custoReal: 0.0254 }) → { valor: '2,54%',
+    detalhe: '35,16% ao ano, com tudo o que foi financiado' } */
+function destaqueDoCusto(contas) {
+  const destaque = {
+    valor: formatarTaxa(contas.custoReal),
+    detalhe: `${formatarTaxa(taxaAoAno(contas.custoReal))} ao ano, com tudo o que foi financiado`,
+  };
+  return destaque;
 }
 
-/** O que cada linha da tabela mostra no seu contrato, na média e na diferença.
+/** O que cada linha da tabela mostra no seu contrato, na média e na diferença (o total fica nas barras).
     Ex.: linhasDaTabela(contas, referenciaDoMercado()).juros.media → "1,97%" */
 function linhasDaTabela(contas, referencia) {
   const linhas = {
@@ -581,26 +608,32 @@ function linhasDaTabela(contas, referencia) {
       media: formatarTaxa(referencia.aoMes),
       diferenca: diferencaDeTaxa(contas.taxa, referencia.aoMes),
     },
-    total: {
-      seu: formatarReais(contas.total),
-      media: formatarReais(contas.media.total),
-      diferenca: comSinal(contas.media.total - contas.total),
-    },
   };
   return linhas;
 }
 
-/** Preenche o resumo (lista de nome e valor). Ex.: preencherResumo(tela, resumoDoContrato(dados, contas)) */
-function preencherResumo(tela, resumo) {
-  tela.resumo.replaceChildren(
-    ...resumo.map((item) => {
-      const bloco = criar('div');
-      const valor = criar('dd', '', item.valor);
-      if (item.detalhe) valor.append(criar('small', '', item.detalhe));
-      bloco.append(criar('dt', '', item.nome), valor);
-      return bloco;
-    }),
-  );
+/** Para onde vai o total pago: o carro, os juros, as tarifas, os seguros, o IOF e, quando a taxa e a parcela foram
+    informadas, o que a parcela paga além disso sem aparecer (outros embutidos, com a mesma folga do pontoDaParcela).
+    As partes somam o total, e as que dão zero ficam de fora. Cada uma tem a chave da cor (calculadora.css), o nome e o
+    valor. Ex.: partesDoTotal({ tarifas: 2398, seguros: 2890, iof: 1835.78 }, contas)[1] →
+    { chave: 'juros', nome: 'Juros', valor: 30976.1 } */
+function partesDoTotal(dados, contas) {
+  const folga = Math.max(100, contas.base * 0.005);
+  const semNome = contas.embutido === null ? 0 : contas.embutido - contas.extras;
+  const embutido = semNome > folga ? semNome : 0;
+  const partes = [
+    { chave: 'carro', nome: 'Carro', valor: contas.base },
+    {
+      chave: 'juros',
+      nome: contas.taxaEstimada ? 'Juros (estimados)' : 'Juros',
+      valor: Math.max(0, contas.total - contas.base - contas.extras - embutido),
+    },
+    { chave: 'tarifas', nome: 'Tarifas', valor: dados.tarifas || 0 },
+    { chave: 'seguros', nome: 'Seguros', valor: dados.seguros || 0 },
+    { chave: 'iof', nome: 'IOF', valor: dados.iof || 0 },
+    { chave: 'embutido', nome: 'Outros embutidos', valor: embutido },
+  ].filter((parte) => parte.valor > 0);
+  return partes;
 }
 
 /** Preenche a tabela "seu contrato × média" e as barras do total, na mesma escala (o que o contrato paga a mais que a
@@ -629,6 +662,30 @@ function preencherComparacao(tela, contas, referencia, dados) {
   barra('media').querySelector('[data-campo="total"]').textContent = formatarReais(contas.media.total);
 }
 
+/** Preenche "Para onde vão os R$ … das parcelas": a barra com um pedaço por parte, do tamanho do valor dela, e a lista
+    com a cor, o nome e o valor de cada uma.
+    Ex.: preencherComposicao(tela, partesDoTotal(dados, contas), contas.total) */
+function preencherComposicao(tela, partes, total) {
+  const bloco = tela.composicao;
+  campoDe(bloco, 'titulo').textContent = `Para onde vão os ${formatarReais(total)} das parcelas`;
+  campoDe(bloco, 'barra').replaceChildren(
+    ...partes.map((parte) => {
+      const pedaco = criar('i');
+      pedaco.dataset.parte = parte.chave;
+      pedaco.style.flexGrow = String(parte.valor);
+      return pedaco;
+    }),
+  );
+  campoDe(bloco, 'lista').replaceChildren(
+    ...partes.map((parte) => {
+      const item = criar('li');
+      item.dataset.parte = parte.chave;
+      item.append(criar('span', '', parte.nome), criar('b', '', formatarReais(parte.valor)));
+      return item;
+    }),
+  );
+}
+
 /** Um ponto a conferir: bolinha, título, nível, explicação e a norma (quando há).
     Ex.: criarPonto(pontoDoCet(contas)) */
 function criarPonto(ponto) {
@@ -646,7 +703,8 @@ function criarPonto(ponto) {
   return item;
 }
 
-/** Preenche os pontos a conferir e a contagem por nível. Ex.: preencherAnalise(tela, pontos) */
+/** Preenche os pontos a conferir e a contagem por nível. A lista guarda quantos são (data-quantos): o CSS arruma os
+    cartões por esse número, sem sobrar espaço na linha. Ex.: preencherAnalise(tela, pontos) */
 function preencherAnalise(tela, pontos) {
   const lista = niveis();
   const contagem = ['atencao', 'verificar', 'ok']
@@ -661,19 +719,19 @@ function preencherAnalise(tela, pontos) {
     });
   tela.contagem.replaceChildren(...contagem);
   tela.pontos.replaceChildren(...pontos.map(criarPonto));
+  tela.pontos.dataset.quantos = String(pontos.length);
 }
 
-/** Preenche o quanto a análise comparou: a etiqueta do resultado ("Análise básica · 1 de 6 comparações") e, em "Pontos
-    a conferir", as 6 comparações (feitas acesas, as que faltam apagadas), o texto e o botão para comparar mais: num
-    exemplo, ele abre os exemplos completos; nos números da pessoa, leva ao primeiro campo que falta.
+/** Preenche o quanto a análise comparou: a etiqueta do resultado ("Análise básica") e o quadro das comparações, com a
+    conta ("1 de 6 comparações"), as 6 comparações (feitas acesas, as que faltam apagadas), o texto e o botão para
+    comparar mais: num exemplo, ele abre os exemplos completos; nos números da pessoa, leva ao primeiro campo que falta.
     Ex.: preencherProfundidade(tela, profundidadeDaAnalise(dados, contas), null) */
 function preencherProfundidade(tela, profundidade, exemplo) {
   const bloco = tela.profundidade;
   const botao = campoDe(bloco, 'completar');
   bloco.dataset.nivel = profundidade.nivel;
   tela.nivel.dataset.nivel = profundidade.nivel;
-  tela.nivel.textContent = `${profundidade.nome} · ${profundidade.conta}`;
-  campoDe(bloco, 'nivel').textContent = profundidade.nome;
+  tela.nivel.textContent = profundidade.nome;
   campoDe(bloco, 'conta').textContent = profundidade.conta;
   campoDe(bloco, 'comparacoes').replaceChildren(
     ...profundidade.comparacoes.map((comparacao) => {
@@ -687,14 +745,20 @@ function preencherProfundidade(tela, profundidade, exemplo) {
   botao.textContent = exemplo ? 'Ver um exemplo completo' : 'Completar os números';
 }
 
-/** Faz as contas e preenche o resultado inteiro (resposta, resumo, tabela, barras, pontos e o quanto deu para
-    comparar). As cores do seu contrato seguem o nível dos juros; num exemplo, aparece a cidade dele.
-    Ex.: mostrarContas(tela, lerFormulario(tela), null) */
+/** Faz as contas e preenche o resultado inteiro (resposta, custo real, tabela, barras, "Para onde vai o total pago",
+    pontos e o quanto deu para comparar). Escolhe a arrumação do cartão: básica, sem os valores de "Mais detalhes", ou
+    detalhada, com eles (e só então aparece "Para onde vai o total pago"). As cores do seu contrato seguem o nível dos
+    juros; num exemplo, aparece a cidade dele. Ex.: mostrarContas(tela, lerFormulario(tela), null) */
 function mostrarContas(tela, dados, exemplo) {
   const referencia = referenciaDoMercado();
   const contas = contasDoFinanciamento(dados, referencia);
   const resposta = respostaDoResultado(contas);
+  const custo = destaqueDoCusto(contas);
+  const profundidade = profundidadeDaAnalise(dados, contas);
+  const detalhada = profundidade.nivel !== 'basica';
+  const barras = [tela.barras, tela.composicao];
 
+  tela.corpo.dataset.arranjo = detalhada ? 'detalhada' : 'basica';
   tela.resultado.style.setProperty('--cor-contrato', corDoContrato(pontoDaTaxa(contas, referencia).nivel));
   tela.veiculo.textContent = dados.veiculo ? ` · ${dados.veiculo}` : '';
   tela.cidade.textContent = exemplo ? `Exemplo em ${exemplo.cidade}` : '';
@@ -702,16 +766,20 @@ function mostrarContas(tela, dados, exemplo) {
   tela.respostaRotulo.textContent = resposta.rotulo;
   tela.respostaValor.textContent = resposta.valor;
   tela.respostaDetalhe.textContent = resposta.detalhe;
-  preencherResumo(tela, resumoDoContrato(dados, contas));
+  tela.custoValor.textContent = custo.valor;
+  tela.custoDetalhe.textContent = custo.detalhe;
   preencherComparacao(tela, contas, referencia, dados);
+  preencherComposicao(tela, partesDoTotal(dados, contas), contas.total);
   preencherAnalise(tela, pontosAConferir(dados, contas, referencia));
-  preencherProfundidade(tela, profundidadeDaAnalise(dados, contas), exemplo);
+  preencherProfundidade(tela, profundidade, exemplo);
+  tela.composicao.hidden = !detalhada;
   tela.espera.hidden = true;
   tela.pronto.hidden = false;
+  tela.profundidade.hidden = false;
   tela.analise.hidden = false;
   // as barras crescem depois de aparecer (dois quadros: o navegador precisa desenhar a largura zero antes)
-  tela.barras.classList.remove('visivel');
-  requestAnimationFrame(() => requestAnimationFrame(() => tela.barras.classList.add('visivel')));
+  barras.forEach((bloco) => bloco.classList.remove('visivel'));
+  requestAnimationFrame(() => requestAnimationFrame(() => barras.forEach((bloco) => bloco.classList.add('visivel'))));
 }
 
 /** Rola a página até o resultado, se o começo dele não estiver na metade de cima da tela. */
@@ -830,7 +898,7 @@ function usarExemplo(estado, exemplo) {
     const numerico = tipos[nome] === 'reais' || tipos[nome] === 'taxa';
     campo.value = valor === null ? '' : numerico ? escreverNumero(valor, tipos[nome]) : String(valor);
   });
-  estado.tela.detalhes.open = exemplo.analise === 'completa';
+  alternarDetalhes(estado.tela.detalhes, exemplo.analise === 'completa', false);
   estado.exemplo = exemplo;
   estado.tela.janela.close();
   calcular(estado, true);
@@ -847,29 +915,34 @@ function compararMais(estado) {
   if (estado.exemplo) {
     abrirExemplos(estado, 'completa');
   } else {
-    if (tela.detalhes.contains(campo)) tela.detalhes.open = true;
+    if (tela.detalhes.contains(campo)) alternarDetalhes(tela.detalhes, true, true);
     campo.focus();
   }
 }
 
-/** Escreve a média do Banco Central usada nas contas, com o mês da taxa e o dia da consulta: no selo da explicação e
-    no rodapé do cartão. Ex.: preencherReferencia(tela, referenciaDoMercado()) → "Taxa de outubro de 2026, consultada
-    em 13 de dezembro de 2026." */
+/** Escreve a média do Banco Central usada nas contas: a taxa e o mês dela no selo da explicação e, no rodapé do
+    cartão, o dia em que ela foi consultada. Ex.: preencherReferencia(tela, referenciaDoMercado()) → "1,97% ao mês",
+    "Taxa de outubro de 2026" e "13 de dezembro de 2026" */
 function preencherReferencia(tela, referencia) {
-  const aoMes = `${formatarTaxa(referencia.aoMes)} ao mês`;
-  const consulta = criar('time', '', dataPorExtenso(referencia.consultadaEm));
-  const consultaNoRodape = criar('time', '', referencia.consultadaEm.split('-').reverse().join('/'));
-  consulta.dateTime = referencia.consultadaEm;
-  consultaNoRodape.dateTime = referencia.consultadaEm;
-  campoDe(tela.fonte, 'taxa').textContent = aoMes;
-  campoDe(tela.fonte, 'datas').replaceChildren(`Taxa de ${referencia.mes}, consultada em `, consulta, '.');
-  tela.referencia.replaceChildren(
-    `${aoMes} (${formatarDecimal(referencia.aoAno * 100, 2)}% ao ano) em ${referencia.mes}, consultada em `,
-    consultaNoRodape,
-  );
+  campoDe(tela.fonte, 'taxa').textContent = `${formatarTaxa(referencia.aoMes)} ao mês`;
+  campoDe(tela.fonte, 'mes').textContent = `Taxa de ${referencia.mes}`;
+  tela.consulta.dateTime = referencia.consultadaEm;
+  tela.consulta.textContent = dataPorExtenso(referencia.consultadaEm);
 }
 
-/** Volta ao começo (botão Limpar): sem erro, sem contas pendentes e o aviso "seu resultado aparece aqui" no lugar do
+/** Mede o caminho do ponto branco do aviso "O resultado computará:", da primeira à última bolinha (--percurso, que o
+    CSS usa na animação), e mede de novo quando a lista muda de tamanho (texto maior, tela girada, aviso que volta).
+    Ex.: medirPercursoDaEspera(tela) */
+function medirPercursoDaEspera(tela) {
+  const lista = tela.esperaLista;
+  const observador = new ResizeObserver(() => {
+    const itens = lista.children;
+    lista.style.setProperty('--percurso', `${itens[itens.length - 1].offsetTop - itens[0].offsetTop}px`);
+  });
+  observador.observe(lista);
+}
+
+/** Volta ao começo (botão Limpar): sem erro, sem contas pendentes e o aviso "O resultado computará:" no lugar do
     resultado (os campos são esvaziados pelo próprio navegador). Ex.: recomecar(estado) */
 function recomecar(estado) {
   const tela = estado.tela;
@@ -877,16 +950,19 @@ function recomecar(estado) {
   estado.calculou = false;
   estado.exemplo = null;
   limparErro(tela);
+  tela.corpo.dataset.arranjo = 'vazio';
   tela.espera.hidden = false;
   tela.pronto.hidden = true;
+  tela.profundidade.hidden = true;
   tela.analise.hidden = true;
 }
 
 /* ---------- início ---------- */
 
-/** Liga a calculadora: botão Calcular (ou Enter), Limpar, a janela dos exemplos, o botão para comparar mais, a
-    arrumação dos números ao sair de um campo e as contas refeitas a cada mudança depois da primeira (que deixam de ser
-    um exemplo assim que a pessoa mexe nos números). Escreve também a média usada, com o mês e o dia da consulta.
+/** Liga a calculadora: botão Calcular (ou Enter), Limpar, a janela dos exemplos, o botão para comparar mais, o
+    "Mais detalhes" que desliza, a arrumação dos números ao sair de um campo e as contas refeitas a cada mudança depois
+    da primeira (que deixam de ser um exemplo assim que a pessoa mexe nos números). Escreve também a média usada, com o
+    mês e o dia da consulta, e mede o caminho do ponto branco do aviso.
     Ex.: iniciarCalculadora() (uma vez, quando a página abre) */
 export function iniciarCalculadora() {
   const tela = elementosDaCalculadora();
@@ -896,6 +972,17 @@ export function iniciarCalculadora() {
 
   preencherReferencia(tela, referencia);
   preencherExemplos(estado, referencia);
+  medirPercursoDaEspera(tela);
+  tela.detalhes.querySelector('summary').addEventListener('click', (evento) => {
+    evento.preventDefault(); // quem abre e fecha é o alternarDetalhes, deslizando
+    alternarDetalhes(tela.detalhes, tela.detalhes.dataset.estado !== 'aberto', true);
+  });
+  // se o navegador abrir os detalhes sozinho (a busca da página, por exemplo), o "+" acompanha
+  tela.detalhes.addEventListener('toggle', () => {
+    if (tela.detalhes.getAnimations().length === 0) {
+      tela.detalhes.dataset.estado = tela.detalhes.open ? 'aberto' : 'fechado';
+    }
+  });
   tela.formulario.addEventListener('submit', (evento) => {
     evento.preventDefault();
     calcular(estado, true);
