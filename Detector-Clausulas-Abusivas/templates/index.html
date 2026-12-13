@@ -522,7 +522,88 @@
         </div>
       </section>
 
-      <!-- 6 · Teste rápido: quiz (inicio/secoes.js) -->
+      <!-- 6 · Calculadora: leva à calculadora da página "Envie seu PDF", para quem ainda não quer enviar o contrato. A
+           prévia mostra o contrato de exemplo dela, com as mesmas contas (comum/financiamento.js); os números são
+           preenchidos pelo inicio/secoes.js -->
+      <section class="faixa faixa-calculadora" style="--cor: #ffb454">
+        <div class="grade">
+          <div>
+            <span class="etiqueta revelar">Calculadora</span>
+            <h2 class="revelar">Faça a mesma conta <span class="destaque">com o seu contrato.</span></h2>
+            <p class="subtitulo revelar">
+              Ainda não quer enviar o PDF? Digite os números do seu financiamento: a calculadora mostra quanto ele custa
+              de verdade, compara com a média do Banco Central e aponta o que vale conferir.
+            </p>
+            <div class="traco revelar"></div>
+            <p class="observacao revelar">
+              As contas são feitas no seu navegador, pela tabela Price: nada do que você digita é enviado ou guardado.
+            </p>
+            <a class="botao-verde revelar" href="/enviar_pdf#calculadora">Abrir a calculadora</a>
+          </div>
+          <div class="revelar">
+            <!-- prévia: o que a pessoa digita, o que a calculadora mostra e o que aponta (data-campo: secoes.js).
+                 Cartão reto (data-inclinacao="nenhuma"), como o do "Antes × depois": os números ficam nítidos -->
+            <div class="cartao previa-calculadora" id="previa-calculadora" data-inclinacao="nenhuma">
+              <div class="cartao-titulo">
+                <span class="icone" style="color: var(--cor)">
+                  <svg viewBox="0 0 24 24">
+                    <rect x="5" y="3" width="14" height="18" rx="2" />
+                    <path d="M8.5 7h7M9 11h.01M12 11h.01M15 11h.01" />
+                    <path d="M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 18h.01M12 18h3" />
+                  </svg>
+                </span>
+                Calculadora do financiamento
+                <span class="previa-exemplo">Exemplo</span>
+              </div>
+              <p class="previa-grupo">Você digita</p>
+              <div class="linha" style="--ordem: 0">
+                <span>Valor do carro</span>
+                <b data-campo="valor"></b>
+              </div>
+              <div class="linha" style="--ordem: 1">
+                <span>Entrada</span>
+                <b data-campo="entrada"></b>
+              </div>
+              <div class="linha" style="--ordem: 2">
+                <span>Parcelas</span>
+                <b data-campo="parcelas"></b>
+              </div>
+              <div class="linha" style="--ordem: 3">
+                <span>Juros do contrato</span>
+                <b data-campo="taxa"></b>
+              </div>
+              <div class="linha" style="--ordem: 4">
+                <span>Tarifas, seguro e IOF <small>financiados junto com o carro</small></span>
+                <b data-campo="extras"></b>
+              </div>
+              <p class="previa-grupo">A calculadora mostra</p>
+              <div class="linha" style="--ordem: 5">
+                <span>Custo real <small>com tudo o que foi financiado</small></span>
+                <b data-campo="custo-real"></b>
+              </div>
+              <div class="linha" style="--ordem: 6">
+                <span>Média do Banco Central <small data-campo="mes"></small></span>
+                <b class="previa-media" data-campo="media"></b>
+              </div>
+              <div class="linha previa-economia" style="--ordem: 7">
+                <span>Economia possível <small>se o contrato fosse na média</small></span>
+                <b data-campo="economia"></b>
+              </div>
+              <p class="previa-grupo">E aponta o que conferir</p>
+              <ul class="previa-temas">
+                <li>Juros × média</li>
+                <li>Valores embutidos</li>
+                <li>Tarifas</li>
+                <li>Seguro</li>
+                <li>IOF</li>
+                <li>CET</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 · Teste rápido: quiz (inicio/secoes.js) -->
       <section class="faixa" style="--cor: #b496ff">
         <div class="grade">
           <div>
@@ -591,7 +672,7 @@
         </div>
       </section>
 
-      <!-- 7 · Privacidade -->
+      <!-- 8 · Privacidade -->
       <section class="faixa" style="--cor: #3ff0a6">
         <div class="grade">
           <div>
@@ -666,7 +747,7 @@
         </div>
       </section>
 
-      <!-- 8 · Como funciona -->
+      <!-- 9 · Como funciona -->
       <section class="faixa" style="--cor: #4fd8c0">
         <div class="grade">
           <div>
@@ -720,7 +801,7 @@
         </div>
       </section>
 
-      <!-- 9 · Onde estamos -->
+      <!-- 10 · Onde estamos -->
       <section class="faixa" style="--cor: #4fe8b0">
         <div class="grade">
           <div>
@@ -742,7 +823,8 @@
                     <b>Pronto</b>
                     <small
                       >Envio do PDF, leitura do texto, explicação pela IA, pontos a conferir com a norma, banco de dados
-                      (Supabase), nota de confiabilidade e o site publicado na internet (Vercel).</small
+                      (Supabase), nota de confiabilidade, calculadora do financiamento e o site publicado na internet
+                      (Vercel).</small
                     >
                   </div>
                 </div>
@@ -768,8 +850,8 @@
                   <div>
                     <b>Depois</b>
                     <small
-                      >Comparação com bases públicas (taxas do Banco Central), leitura de fotos e PDFs digitalizados e
-                      revisão jurídica das normas que a IA usa.</small
+                      >Comparar a taxa lida no PDF com a média do Banco Central, ler fotos e PDFs digitalizados e
+                      fazer a revisão jurídica das normas que a IA usa.</small
                     >
                   </div>
                 </div>
@@ -779,7 +861,7 @@
         </div>
       </section>
 
-      <!-- 10 · Chamada final: botão para enviar o PDF -->
+      <!-- 11 · Chamada final: botão para enviar o PDF -->
       <section class="faixa faixa-final" style="--cor: #3ff0a6">
         <div class="grade">
           <div>

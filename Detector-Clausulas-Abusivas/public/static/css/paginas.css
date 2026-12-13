@@ -74,6 +74,24 @@
   line-height: 1.6;
   color: #c3cddd;
 }
+/* botão embaixo de uma resposta (ex.: "Abrir a calculadora", no app.py) */
+.info-faq-link {
+  display: inline-block;
+  margin: -0.2em 0 1.2em;
+  padding: 0.5em 1.1em;
+  border: 1px solid var(--cor);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cor) 10%, transparent);
+  color: #fff;
+  font-size: 0.92em;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.info-faq-link:hover,
+.info-faq-link:focus-visible {
+  background: color-mix(in srgb, var(--cor) 24%, transparent);
+}
 /* Sobre nós: itens dos cartões no mesmo formato do FAQ (título numa linha, texto embaixo, linha entre os itens) */
 .info-lista,
 .info-passos,
@@ -189,9 +207,60 @@
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
+/* Sobre nós, fim da página ("Vamos tentar?"): o título centralizado e, embaixo, as duas opções lado a lado (enviar
+   o PDF ou abrir a calculadora), cada uma com a cor e o botão dela */
+.info-final .grade {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(28px, 5vh, 52px);
+  justify-items: center;
+  text-align: center;
+}
+.pagina-info .info-final h2 {
+  margin-inline: auto;
+}
+.info-final .subtitulo {
+  max-width: 32em;
+  margin-inline: auto;
+}
+.info-opcoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 32px);
+  width: min(100%, 940px);
+  text-align: left;
+}
+.info-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1em;
+}
+.info-opcao .cartao-titulo {
+  align-self: stretch;
+}
+.info-opcao p {
+  flex: 1;
+  color: #c3cddd;
+  line-height: 1.6;
+}
+.info-opcao .info-botao {
+  margin-top: 0.2em;
+  background: var(--cor);
+  color: #06101c;
+}
+.info-opcao .info-botao:hover,
+.info-opcao .info-botao:focus-visible {
+  box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--cor) 70%, transparent);
+}
 @media (max-width: 900px) {
   .pagina-info .info-faixa:first-child > .grade {
     padding-top: 24px;
+  }
+}
+/* celular: uma opção embaixo da outra */
+@media (max-width: 720px) {
+  .info-opcoes {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 /* alto contraste (<html data-contraste="alto">, ver o comum.css): textos cinza em branco, links sublinhados e campos
@@ -199,6 +268,7 @@
 :root[data-contraste="alto"]
   :is(
     .info-faq p,
+    .info-opcao p,
     .info-lista li,
     .info-passos li,
     .info-pessoa,

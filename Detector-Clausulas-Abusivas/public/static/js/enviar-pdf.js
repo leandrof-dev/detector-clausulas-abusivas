@@ -1,6 +1,7 @@
 /* Página "Envie seu PDF": escolhe o arquivo, manda para o servidor (POST /ler-pdf) e mostra o resultado em 3 faixas.
    Todo texto que vem do servidor entra na página com textContent (nunca innerHTML): o contrato não consegue
-   injetar HTML na página. */
+   injetar HTML na página. A calculadora, na última faixa, fica em calculadora.js. */
+import { iniciarCalculadora } from './calculadora.js';
 import { iniciarAcessibilidade } from './comum/acessibilidade.js';
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from './comum/desempenho.js';
@@ -380,7 +381,8 @@ function preencherConfiabilidade(tela, dados, analise) {
 
 /* ---------- início ---------- */
 
-/** Liga a página: escolha do arquivo (clique ou arrastar), envio, janela "Como é calculada?" e cartões 3D. */
+/** Liga a página: escolha do arquivo (clique ou arrastar), envio, janela "Como é calculada?", a calculadora e os
+    cartões 3D. */
 function iniciarPaginaDeEnvio() {
   const tela = elementosDaTela();
   const limiteEmMb = Number(tela.formulario.dataset.limiteMb || 50); // vem do servidor (app.py)
@@ -412,6 +414,7 @@ function iniciarPaginaDeEnvio() {
     if (arquivo) escolherArquivo(estado, arquivo);
   });
   atualizarJanelaDeEnvio(estado);
+  iniciarCalculadora(); // a calculadora do financiamento, para quem ainda não quer enviar o PDF
   iniciarAcessibilidade(); // botão "Acessibilidade" do menu
   iniciarModoDeDesempenho(); // aparelhos modestos: brilhos dos títulos mais leves (CSS)
   iniciarCartoes3D(); // os cartões da direita inclinam com o mouse e brilham, como na página inicial

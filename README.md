@@ -56,6 +56,9 @@ enviar-pdf.js monta 3 faixas:
 Se a leitura principal da IA falhar, o envio falha com uma mensagem clara. Se só a classificação ou os embeddings
 falharem, o site continua e avisa (sem embeddings não há nota).
 
+A mesma página tem a **calculadora do financiamento**, para quem ainda não quer enviar o PDF: a pessoa digita os
+números do contrato e as contas são feitas no próprio navegador, sem passar pelo servidor (seção 4).
+
 ## 2. Pastas do repositório
 
 ```text
@@ -81,7 +84,7 @@ detector-clausulas-abusivas/
     ├── .env.example                modelo do .env (só os NOMES das variáveis, sem chaves)
     ├── templates/                  páginas HTML (Jinja2)
     │   ├── index.html              página inicial
-    │   ├── enviar_pdf.html         envio do PDF e resultado
+    │   ├── enviar_pdf.html         envio do PDF, resultado e calculadora do financiamento
     │   ├── base_info.html          molde das páginas informativas
     │   ├── faq.html · sobre.html · contato.html
     │   ├── acessibilidade-painel.html        botão "Acessibilidade" do menu e o painel dele
@@ -91,10 +94,12 @@ detector-clausulas-abusivas/
         │   ├── comum.css           base, menu, faixas, cartões e rodapé (todas as páginas)
         │   ├── inicio.css          só a página inicial
         │   ├── enviar-pdf.css      só a página de envio (classes "env-")
+        │   ├── calculadora.css     calculadora do financiamento, na página de envio (classes "calc-")
         │   └── paginas.css         só FAQ, Sobre e Contato (classes "info-")
         ├── js/
         │   ├── comum/              usado por mais de uma página
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
+        │   │   ├── financiamento.js  contas do financiamento (tabela Price) e a média do Banco Central
         │   │   ├── acessibilidade.js  painel de acessibilidade: tamanho do texto, alto contraste, pausar animações
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
@@ -114,6 +119,7 @@ detector-clausulas-abusivas/
         │   │   ├── carro-tela-cheia.js  o mesmo carro em 3D, em tela cheia (baixado só quando a pessoa pede)
         │   │   └── carro-3d.js     cena 3D do carro do "Antes × depois" (pódio espelhado, luzes, sombra e câmera)
         │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, envia e monta o resultado
+        │   ├── calculadora.js      calculadora do financiamento (o enviar-pdf.js liga)
         │   └── paginas.js          FAQ, Sobre e Contato: liga os cartões 3D
         ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg)
         ├── videos/topo/            giro parado do carro do topo em vídeo (computador): vitrine e fim
@@ -137,9 +143,12 @@ detector-clausulas-abusivas/
 | Endereço | Página |
 | --- | --- |
 | `/` | Página inicial (conteúdo educativo e interativo) |
-| `/enviar_pdf` | Envio do PDF e resultado |
+| `/enviar_pdf` | Envio do PDF, resultado e calculadora do financiamento (`/enviar_pdf#calculadora`) |
 | `/ler-pdf` (POST) | Recebe o PDF (campo `pdf`) e devolve o resultado em JSON |
 | `/faq`, `/sobre`, `/contato` | Páginas informativas |
+
+As perguntas do FAQ ficam em `perguntas_do_faq()` (`app.py`): cada uma tem a resposta e, quando precisa, um botão
+com link, como o "Abrir a calculadora".
 
 **Bibliotecas** (`requirements.txt`): `flask` (site), `pymupdf` (PDF), `python-dotenv` (lê o `.env`),
 `supabase` (banco e armazenamento) e `openai` (IA). Python 3.10 ou mais novo.
@@ -150,8 +159,8 @@ detector-clausulas-abusivas/
   `public/static/js/`. No HTML ficam só alguns valores pontuais de estilo (uma cor ou uma variável de CSS num
   elemento, como `style="--cor: #3ff0a6"`).
 - **Cada página carrega só o que usa:** a página inicial usa `comum.css` + `inicio.css` e um único script,
-  `inicio/principal.js`; a página de envio usa `comum.css` + `enviar-pdf.css` e `enviar-pdf.js`; as informativas usam
-  `comum.css` + `enviar-pdf.css` + `paginas.css` e `paginas.js`.
+  `inicio/principal.js`; a página de envio usa `comum.css` + `enviar-pdf.css` + `calculadora.css` e `enviar-pdf.js`
+  (que importa `calculadora.js`); as informativas usam `comum.css` + `enviar-pdf.css` + `paginas.css` e `paginas.js`.
 - Os scripts são **módulos JavaScript** (`import`/`export`), sem framework e sem etapa de build.
 - O Three.js é importado pelos nomes `three` e `three/addons/...`, definidos no `<script type="importmap">` da
   página inicial (a única que usa 3D).
@@ -169,6 +178,20 @@ detector-clausulas-abusivas/
   o link "Pular para o conteúdo" (primeiro Tab), foco visível no teclado, um título principal (`h1`) por página, o
   balão do glossário lido pelo leitor de tela e fechado com Esc, e contraste dos textos no mínimo da WCAG (4,5:1 no
   texto comum), conferido nas cinco páginas (computador e celular, nos três modos).
+- **Calculadora do financiamento** (`calculadora.js` e `calculadora.css`): é a última faixa da página de envio
+  (`/enviar_pdf#calculadora`), para quem ainda não quer enviar o PDF. A pessoa digita o valor do veículo, a entrada,
+  o número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET). A calculadora
+  mostra o custo real (a taxa que a parcela esconde), o total pago, quanto daria para economizar com a média do
+  Banco Central e os pontos que vale conferir, cada um com a norma: juros mais de 10% acima da média pedem
+  "Verificar"; 1,5 vez a média ou mais, "Atenção" (STJ, REsp 1.061.530/RS). As contas são da tabela Price, ficam
+  em `comum/financiamento.js` e rodam no navegador: nada do que a pessoa digita é enviado ou guardado. A calculadora
+  também aparece na página inicial (faixa "Calculadora", com uma prévia preenchida pelo mesmo exemplo e um botão
+  para ela), no FAQ (duas perguntas) e na última faixa do Sobre nós ("Vamos tentar?"), que leva ao envio do PDF ou
+  à calculadora.
+- **Média do Banco Central (atualizar todo mês):** fica em `referenciaDoMercado()`, no `comum/financiamento.js`
+  (hoje, 26,32% ao ano, de outubro de 2026). É a taxa média de juros para a compra de veículos por pessoa física,
+  série 20749 do [SGS do Banco Central](https://www3.bcb.gov.br/sgspub). Todo mês, troque ali a taxa ao ano e o
+  mês: a calculadora, a prévia da página inicial e a nota da calculadora mudam juntas.
 
 ## 5. Banco de dados (Supabase)
 
@@ -372,4 +395,6 @@ só vira 3D na tela cheia. Para rodar bem em notebooks:
   armazenamento do Supabase.
 - As normas e as instruções da IA ainda não passaram por revisão jurídica, e a IA pode errar.
 - A base de comparação ainda é pequena, então a nota indica pouco.
+- A calculadora é uma estimativa (tabela Price, sem datas exatas nem carência), e a média do Banco Central é
+  atualizada à mão, uma vez por mês. A leitura do PDF ainda não compara a taxa do contrato com essa média.
 - Falta a página de políticas e termos (o link do rodapé ainda não leva a ela).

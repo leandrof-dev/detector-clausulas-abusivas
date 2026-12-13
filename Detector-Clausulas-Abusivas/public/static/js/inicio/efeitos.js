@@ -92,6 +92,7 @@ function coresDasFaixas() {
     '#8d9bff',
     '#a98cff',
     '#7fd4ff',
+    '#ffb454',
     '#b496ff',
     '#3ff0a6',
     '#4fd8c0',

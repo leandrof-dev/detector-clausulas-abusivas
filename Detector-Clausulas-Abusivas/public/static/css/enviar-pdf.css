@@ -4,6 +4,7 @@
    Reaproveita do comum.css o menu, o rodapé, as faixas (.faixa, .grade, .etiqueta, .subtitulo, .traco,
    .observacao) e os cartões (.cartao, .cartao-titulo, .icone). Aqui entra só o que é desta página.
    As classes novas começam com "env-". --cor = cor de destaque da faixa · --cor-ponto = cor de cada ponto.
+   A calculadora, a última faixa da página, tem o próprio arquivo: calculadora.css.
 
    Índice: 1. Fundo e estrutura · 2. Janela de envio · 3. Carregando e erro · 4. Faixa "Leitura da IA"
            5. Faixa "Pontos a conferir" · 6. Faixa "Nota de confiabilidade" · 7. Diálogo
@@ -63,10 +64,6 @@ body.pagina-envio .faixa {
   min-height: 0;
   padding-top: clamp(140px, 22vh, 260px); /* bem afastada do menu */
   padding-bottom: clamp(90px, 14vh, 170px); /* e da faixa "Leitura da IA" logo abaixo */
-}
-/* a última faixa do resultado fica bem afastada do rodapé */
-#env-resultado > .faixa:last-child > .grade {
-  padding-bottom: clamp(150px, 24vh, 280px);
 }
 /* o tracinho embaixo de cada título fica branco nas três faixas, seja qual for a cor da nota */
 .env-faixa .traco {
@@ -249,6 +246,22 @@ body.pagina-envio .faixa {
   color: #ffd0d5;
   font-size: calc(clamp(13px, 1vw, 15px) * var(--texto));
   line-height: 1.45;
+}
+/* "Ainda não quer enviar o PDF?": leva à calculadora, a última faixa da página (o link fica na cor dela) */
+.env-alternativa {
+  margin: 1.1em 0 0;
+  color: #c3cddd;
+  font-size: calc(clamp(12.5px, 0.95vw, 14.5px) * var(--texto));
+  line-height: 1.5;
+  text-align: center;
+}
+.env-alternativa a {
+  border-radius: 4px;
+  color: #ffb454;
+  text-underline-offset: 0.2em;
+}
+.env-alternativa a:hover {
+  color: #fff;
 }
 /* ---------- 4. Faixa "Leitura da IA" ---------- */
 #env-resultado {
@@ -639,6 +652,7 @@ body.pagina-envio .faixa {
     .env-solta,
     .env-solta small,
     .env-estado,
+    .env-alternativa,
     .env-resumo,
     .env-contagem,
     .env-vazio,

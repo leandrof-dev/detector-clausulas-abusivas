@@ -176,4 +176,54 @@
     </div>
   </div>
 </section>
+<!-- 5 · Vamos tentar? O fim da página: os dois jeitos de começar, com o PDF do contrato ou só com os números na
+     calculadora. Cada opção é um cartão reto (data-inclinacao="nenhuma") com a cor e o botão dela -->
+<section
+  class="faixa info-faixa info-final"
+  aria-labelledby="sobre-comecar"
+  style="--cor: #7fd4ff; --cor-tela: #7fd4ff"
+>
+  <i class="fundo-faixa"></i>
+  <div class="grade">
+    <div>
+      <span class="etiqueta">Vamos tentar?</span>
+      <h2 id="sobre-comecar">Teste agora e <span class="destaque">entenda na prática.</span></h2>
+      <p class="subtitulo">
+        Ler sobre o detector ajuda, mas usar mostra muito mais. Escolha por onde começar: o contrato inteiro, em PDF, ou
+        só os números do financiamento, na calculadora.
+      </p>
+    </div>
+    <div class="info-opcoes">
+      <div class="cartao env-card info-opcao" data-inclinacao="nenhuma" style="--cor: #3ff0a6">
+        <div class="cartao-titulo">
+          <span class="icone" style="color: var(--cor)">
+            <svg viewBox="0 0 24 24">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+              <path d="M14 3v5h5M9 13h6M9 17h4" />
+            </svg>
+          </span>
+          <h3>Envie seu PDF</h3>
+        </div>
+        <p>A IA lê o contrato inteiro, explica cada parte e aponta o que vale conferir, com a norma de cada ponto.</p>
+        <a class="info-botao" href="/enviar_pdf">Enviar meu PDF</a>
+      </div>
+      <div class="cartao env-card info-opcao" data-inclinacao="nenhuma" style="--cor: #ffb454">
+        <div class="cartao-titulo">
+          <span class="icone" style="color: var(--cor)">
+            <svg viewBox="0 0 24 24">
+              <rect x="5" y="3" width="14" height="18" rx="2" />
+              <path d="M8.5 7h7M9 11h.01M12 11h.01M15 11h.01" />
+              <path d="M9 14.5h.01M12 14.5h.01M15 14.5h.01M9 18h.01M12 18h3" />
+            </svg>
+          </span>
+          <h3>Calculadora</h3>
+        </div>
+        <p>
+          Ainda sem o PDF? Digite o valor do carro, as parcelas e a taxa e veja quanto o financiamento custa de verdade.
+        </p>
+        <a class="info-botao" href="/enviar_pdf#calculadora">Abrir a calculadora</a>
+      </div>
+    </div>
+  </div>
+</section>
 {% endblock %}

@@ -14,11 +14,12 @@
       8. Seção "O que vamos conferir" (apontamentos)
       9. Seção "Nota de confiabilidade" (montanha)
      10. Seção "Antes × depois"
-     11. Seção "Você assinaria?" (quiz)
-     12. Seção "Privacidade"
-     13. Glossário e botão final
-     14. Telas menores, modo leve, animações pausadas e alto contraste
-     15. Animações (@keyframes)
+     11. Seção "Calculadora" (prévia da calculadora)
+     12. Seção "Você assinaria?" (quiz)
+     13. Seção "Privacidade"
+     14. Glossário e botão final
+     15. Telas menores, modo leve, animações pausadas e alto contraste
+     16. Animações (@keyframes)
 
    Variáveis (custom properties) usadas aqui
      --cor-etapa, --largura-linha                topo da página (inicio/topo.js)
@@ -37,7 +38,7 @@
 
 /* ---------- 1. Barra de progresso e desempenho ---------- */
 /* Modo leve: em aparelhos modestos, o comum/desempenho.js põe <html data-desempenho="leve"> e os efeitos
-   mais pesados viram versões leves (veja "Modo leve" na seção 14). */
+   mais pesados viram versões leves (veja "Modo leve" na seção 15). */
 /* barra de progresso da rolagem, no topo da janela (o JS muda o scaleX) */
 #progresso {
   position: fixed;
@@ -117,7 +118,7 @@
   opacity: 1;
   transition: opacity 0.5s ease;
 }
-/* espaço do carro: só existe no celular em pé (seção 14) */
+/* espaço do carro: só existe no celular em pé (seção 15) */
 .lugar-do-carro {
   display: none;
 }
@@ -1642,7 +1643,71 @@
   text-align: center;
   pointer-events: none;
 }
-/* ---------- 11. Seção "Você assinaria?" (quiz) ---------- */
+/* ---------- 11. Seção "Calculadora" (prévia da calculadora) ---------- */
+/* o botão "Abrir a calculadora" fica mais perto do texto que o da última faixa */
+.faixa-calculadora .botao-verde {
+  margin-top: 2.2em;
+}
+/* prévia: o que a pessoa digita, o que a calculadora mostra e o que ela aponta (os números vêm do inicio/secoes.js) */
+.previa-exemplo {
+  margin-left: auto;
+  padding: 0.25em 0.75em;
+  border: 1px solid color-mix(in srgb, var(--cor) 55%, transparent);
+  border-radius: 20px;
+  color: var(--cor);
+  font-size: 0.68em;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.previa-grupo {
+  margin: 1.3em 0 0.15em;
+  color: #8995aa;
+  font-size: calc(clamp(10px, 0.75vw, 12px) * var(--texto));
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.previa-calculadora .linha b {
+  flex: none;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* a média do mercado e a economia no verde do "ajustado" (o mesmo da calculadora) */
+.previa-calculadora .previa-media {
+  color: #5fe0a8;
+}
+.previa-calculadora .previa-economia {
+  margin-top: 0.7em;
+  padding: 0.85em 1em;
+  border: 1px solid rgba(95, 224, 168, 0.35);
+  border-radius: 14px;
+  background: rgba(95, 224, 168, 0.07);
+}
+.previa-economia b {
+  color: #5fe0a8;
+  font-size: 1.55em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+/* o que a calculadora confere, em etiquetas */
+.previa-temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45em;
+  margin-top: 0.7em;
+  list-style: none;
+  font-size: calc(clamp(11.5px, 0.85vw, 13.5px) * var(--texto));
+}
+.previa-temas li {
+  padding: 0.3em 0.8em;
+  border: 1px solid color-mix(in srgb, var(--cor) 45%, transparent);
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--cor) 8%, transparent);
+  color: #e6ecf7;
+}
+/* ---------- 12. Seção "Você assinaria?" (quiz) ---------- */
 .perguntas {
   display: grid;
   gap: 0.7em;
@@ -1744,7 +1809,7 @@
 .refazer {
   flex: none;
 }
-/* ---------- 12. Seção "Privacidade" ---------- */
+/* ---------- 13. Seção "Privacidade" ---------- */
 .pessoa {
   display: flex;
   align-items: center;
@@ -1867,7 +1932,7 @@
 .revelar.revelado .privacidade .conferido .analisado {
   animation: surgir 0.5s cubic-bezier(0.2, 0.7, 0.2, 1.4) calc(2.4s + var(--ordem-linha) * 0.15s) backwards;
 }
-/* ---------- 13. Glossário e botão final ---------- */
+/* ---------- 14. Glossário e botão final ---------- */
 /* termo com explicação (span.termo, criado pelo inicio/secoes.js) e o balão (#balao-termo) */
 .termo {
   border-bottom: 1px dashed color-mix(in srgb, var(--cor, #9cc2ff) 75%, #fff);
@@ -1929,7 +1994,7 @@
   transform: translateY(-1px);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--cor) 40%, transparent);
 }
-/* ---------- 14. Telas menores, modo leve, animações pausadas e alto contraste ---------- */
+/* ---------- 15. Telas menores, modo leve, animações pausadas e alto contraste ---------- */
 /* celular e tablet em pé (até 900px de largura), no estilo da Apple: o carro em cima, o texto embaixo dele e os
    valores do painel em cartõezinhos que deslizam para o lado. Nada fica por cima do carro.
    O #topo vira uma coluna: menu · espaço do carro (.lugar-do-carro, fica com o que sobrar) · texto · cartões;
@@ -2162,6 +2227,21 @@
     margin-top: clamp(16px, 4vw, 24px);
   }
 }
+/* celular e tablet: a faixa da calculadora fica no meio da página, a parte mais clara do fundo (#pagina::before), e
+   o texto ocupa a largura toda. O véu escuro, que no computador fica à esquerda (atrás do texto), aqui fica em cima,
+   e o brilho desce para trás do cartão: assim o texto mantém o contraste mínimo (4,5:1) */
+@media (max-width: 900px) {
+  .faixa-calculadora .fundo-faixa {
+    background:
+      linear-gradient(180deg, rgba(5, 8, 16, 0.4) 0, rgba(5, 8, 16, 0.4) 40%, rgba(5, 8, 16, 0) 56%),
+      radial-gradient(
+        60% 36% at 70% 72%,
+        color-mix(in srgb, var(--cor-tela, #b496ff) 20%, rgba(195, 210, 236, 0.28)),
+        rgba(140, 160, 196, 0.08) 55%,
+        transparent 80%
+      );
+  }
+}
 /* computador com tela alta: a seção da montanha fica presa enquanto a página rola (a rolagem guia a nota) */
 @media (min-width: 901px) and (min-height: 560px) {
   #nota {
@@ -2317,6 +2397,7 @@
     .tela-cheia-dica,
     .quiz-placar,
     .pessoa small,
+    .previa-grupo,
     #balao-termo
   ) {
   color: #fff;
@@ -2328,7 +2409,7 @@
 :root[data-contraste="alto"] .folha-pdf :is(.folha-etiqueta, .folha-legenda, .medida small, .folha-rodape) {
   color: #1a2036;
 }
-/* ---------- 15. Animações (@keyframes) ---------- */
+/* ---------- 16. Animações (@keyframes) ---------- */
 /* seta "role para baixo" */
 @keyframes quicar {
   50% {

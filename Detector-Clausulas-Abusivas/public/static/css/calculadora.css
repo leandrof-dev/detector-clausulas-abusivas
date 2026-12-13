@@ -1,0 +1,693 @@
+/* ==========================================================================
+   Calculadora do financiamento (faixa "Calculadora" da página "Envie seu PDF", calculadora.js)
+   --------------------------------------------------------------------------
+   Reaproveita do comum.css a faixa e o cartão de vidro e, do enviar-pdf.css, o botão (.env-botao), o link
+   (.env-link), o aviso de erro (.env-erro) e a contagem dos pontos (.env-contagem). As classes novas começam com
+   "calc-".
+     --cor            âmbar da faixa
+     --cor-contrato   cor do seu contrato na tabela e nas barras: vermelho bem acima da média, âmbar acima e azul
+                      dentro dela (calculadora.js)
+     --cor-media      verde da média do mercado (o mesmo do "ajustado" da página inicial)
+     --cor-ponto      cor de cada ponto a conferir · --total = comprimento de cada barra do total
+
+   Índice: 1. Faixa e cartão · 2. Formulário · 3. Antes da conta · 4. Resultado (resposta, resumo, tabela e barras)
+           5. Pontos a conferir · 6. Telas menores · 7. Animações pausadas e alto contraste
+   ========================================================================== */
+/* ---------- 1. Faixa e cartão ---------- */
+.calc-faixa {
+  --cor-contrato: #ffb454;
+  --cor-media: #5fe0a8;
+}
+/* a calculadora é a última faixa da página: fica bem afastada do rodapé */
+.calc-faixa > .grade {
+  padding-bottom: clamp(150px, 24vh, 280px);
+}
+.calc-cartao {
+  padding: clamp(16px, 2.2vw, 34px);
+  font-variant-numeric: tabular-nums;
+}
+/* o formulário e o resultado lado a lado (no celular, um embaixo do outro: veja a seção 6) */
+.calc-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: start;
+  gap: clamp(24px, 3vw, 48px);
+  margin-top: 1.3em;
+}
+/* subtítulos de dentro do cartão: "Resultado" e "Pontos a conferir" */
+.calc-subtitulo {
+  color: #e6ecf7;
+  font-size: calc(clamp(13px, 1.1vw, 17px) * var(--texto));
+  font-weight: 600;
+}
+.calc-subtitulo span {
+  color: #aab5c8;
+  font-weight: 500;
+}
+/* ---------- 2. Formulário ---------- */
+.calc-formulario {
+  color-scheme: dark; /* a lista do "ao mês / ao ano" abre escura */
+  font-size: calc(clamp(13.5px, 1vw, 15.5px) * var(--texto));
+}
+.calc-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1em 1.1em;
+}
+.calc-largo {
+  grid-column: 1 / -1;
+}
+.calc-campo > label {
+  display: block;
+  margin-bottom: 0.4em;
+  color: #d3dbe9;
+  font-weight: 550;
+}
+.calc-campo > label small,
+.calc-detalhes summary small {
+  color: #9aa6ba;
+  font-size: 0.86em;
+  font-weight: 400;
+}
+/* caixa de cada campo: o "R$" antes, o "%" e a unidade depois, tudo dentro da mesma borda (o contorno do foco fica
+   na caixa inteira) */
+.calc-caixa {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0 0.85em;
+  border: 1px solid rgba(156, 194, 255, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.calc-caixa > span {
+  flex: none;
+  color: #9aa6ba;
+}
+.calc-caixa input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0.75em 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.calc-caixa input::placeholder {
+  color: #8d99ae;
+}
+.calc-caixa select {
+  flex: none;
+  margin-right: -0.35em;
+  padding: 0.45em 0.3em 0.45em 0.65em;
+  border: 0;
+  border-left: 1px solid rgba(156, 194, 255, 0.25);
+  background: none;
+  color: #e9eef8;
+  font: inherit;
+  cursor: pointer;
+}
+.calc-caixa option {
+  background: #0b1220;
+  color: #fff;
+}
+.calc-caixa :is(input, select):focus-visible {
+  outline: none;
+}
+.calc-caixa:hover {
+  border-color: rgba(156, 194, 255, 0.55);
+}
+.calc-caixa:focus-within {
+  border-color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 7%, transparent);
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+/* campo com problema (o calculadora.js marca aria-invalid) */
+.calc-caixa:has([aria-invalid="true"]) {
+  border-color: #ff5566;
+  background: rgba(255, 85, 102, 0.08);
+}
+.calc-dica {
+  margin-top: 0.9em;
+  color: #aab5c8;
+  font-size: 0.88em;
+  line-height: 1.5;
+}
+/* "Mais detalhes": abre e fecha como as perguntas do FAQ */
+.calc-detalhes {
+  margin-top: 1.1em;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.calc-detalhes summary {
+  position: relative;
+  padding: 0.95em 2em 0.95em 0;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.calc-detalhes summary::-webkit-details-marker {
+  display: none;
+}
+.calc-detalhes summary::after {
+  content: "+";
+  position: absolute;
+  right: 0.2em;
+  top: 0.65em;
+  color: var(--cor);
+  font-size: 1.35em;
+  font-weight: 400;
+  transition: transform 0.2s;
+}
+.calc-detalhes[open] summary::after {
+  transform: rotate(45deg);
+}
+.calc-detalhes .calc-campos {
+  padding: 0.2em 0 1.1em;
+}
+.calc-botoes {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-top: 1.2em;
+}
+.calc-botoes .env-botao {
+  flex: 1;
+  width: auto;
+  margin-top: 0;
+}
+.calc-limpar {
+  flex: none;
+  padding: 0.85em 1.3em;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 40px;
+  background: none;
+  color: #d3dbe9;
+  font: inherit;
+  font-size: calc(clamp(14px, 1.05vw, 16px) * var(--texto));
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.calc-limpar:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #fff;
+}
+/* ---------- 3. Antes da conta: "Seu resultado aparece aqui" ---------- */
+.calc-resultado {
+  container-type: inline-size; /* as letras do resultado acompanham a largura dele: 1cqw = 1% dela */
+  min-width: 0;
+}
+.calc-espera {
+  display: grid;
+  justify-items: start;
+  gap: 0.8em;
+  padding: clamp(18px, 2vw, 28px);
+  border: 1px dashed color-mix(in srgb, var(--cor) 40%, transparent);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.025);
+  color: #c9d3e3;
+  font-size: calc(clamp(13.5px, 1vw, 15.5px) * var(--texto));
+  line-height: 1.55;
+}
+.calc-espera[hidden],
+.calc-pronto[hidden] {
+  display: none;
+}
+.calc-espera svg {
+  width: 2.4em;
+  height: 2.4em;
+  fill: none;
+  stroke: var(--cor);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.calc-espera b {
+  color: #fff;
+}
+.calc-espera ul {
+  display: grid;
+  gap: 0.3em;
+  padding-left: 1.2em;
+}
+.calc-espera li::marker {
+  color: var(--cor);
+}
+.calc-botao-contorno {
+  margin-top: 0.3em;
+  padding: 0.7em 1.3em;
+  border: 1px solid var(--cor);
+  border-radius: 40px;
+  background: color-mix(in srgb, var(--cor) 10%, transparent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.calc-botao-contorno:hover {
+  background: color-mix(in srgb, var(--cor) 22%, transparent);
+}
+/* ---------- 4. Resultado: resposta, resumo, tabela e barras ---------- */
+/* a resposta: quanto daria para economizar na média do mercado (em verde, como a economia da página inicial) */
+.calc-resposta {
+  margin-top: 0.7em;
+  padding-bottom: clamp(14px, 4cqw, 22px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: calc(clamp(13px, 3cqw, 16px) * var(--texto));
+}
+.calc-resposta small {
+  display: block;
+  color: #a3aec0;
+  font-size: 1em;
+}
+.calc-resposta b {
+  display: block;
+  margin: 0.3em 0 0.15em;
+  color: var(--cor-media);
+  font-size: calc(clamp(30px, 9cqw, 46px) * var(--texto));
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.calc-resposta span {
+  color: #d3dbe9;
+}
+/* resumo: cinco números do contrato em quadradinhos (o custo real ocupa a linha toda) */
+.calc-resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em;
+  margin: 1.1em 0 0;
+  font-size: calc(clamp(12.5px, 2.6cqw, 14.5px) * var(--texto));
+}
+.calc-resumo > div {
+  padding: 0.7em 0.85em;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.calc-resumo > div:last-child {
+  grid-column: 1 / -1;
+}
+.calc-resumo dt {
+  color: #a3aec0;
+}
+.calc-resumo dd {
+  margin: 0.25em 0 0;
+  color: #fff;
+  font-size: 1.12em;
+  font-weight: 650;
+}
+.calc-resumo dd small {
+  display: block;
+  margin-top: 0.2em;
+  color: #9aa6ba;
+  font-size: 0.8em;
+  font-weight: 400;
+}
+/* tabela: seu contrato (na cor dos juros), a média (em verde) e a diferença, com os valores alinhados à direita.
+   Com o texto maior (painel de acessibilidade), as letras crescem até onde os três valores ainda cabem lado a lado */
+.calc-tabela {
+  container: calc-tabela / inline-size;
+  margin-top: 1.2em;
+  font-size: min(calc(clamp(13px, 3cqw, 16px) * var(--texto)), max(clamp(13px, 3cqw, 16px), 5.2cqw));
+}
+.calc-tabela-cabecalho,
+.calc-tabela-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr));
+  column-gap: clamp(8px, 2.4cqw, 16px);
+  align-items: baseline;
+}
+.calc-tabela-linha {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.calc-tabela-cabecalho > span {
+  padding-bottom: 0.6em;
+  color: #8995aa;
+  font-size: max(calc(10px * var(--texto)), 0.7em);
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-align: right;
+  text-transform: uppercase;
+}
+.calc-tabela .calc-seu {
+  color: var(--cor-contrato);
+}
+.calc-tabela .calc-media {
+  color: var(--cor-media);
+}
+.calc-tabela-linha > * {
+  padding: 0.8em 0;
+  text-align: right;
+  white-space: nowrap;
+}
+.calc-tabela-linha > span {
+  color: #c6cfdc;
+  text-align: left;
+  white-space: normal;
+}
+.calc-tabela-linha b {
+  font-weight: 650;
+}
+.calc-tabela-linha em {
+  color: #eef2f8;
+  font-style: normal;
+  font-weight: 600;
+}
+/* quando a tabela não cabe numa linha só (celular, ou texto maior), cada linha vira dois andares: o nome em cima e,
+   embaixo, o seu contrato, a média e a diferença (27em = a largura que ela precisa numa linha, nas letras dela) */
+@container calc-tabela (max-width: 27em) {
+  .calc-tabela-cabecalho,
+  .calc-tabela-linha {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      "nome nome nome"
+      "seu media diferenca";
+  }
+  .calc-tabela-cabecalho > span:first-child {
+    display: none;
+  }
+  .calc-tabela-linha > span {
+    grid-area: nome;
+    padding: 0.75em 0 0.15em;
+  }
+  .calc-tabela-linha .calc-seu {
+    grid-area: seu;
+  }
+  .calc-tabela-linha .calc-media {
+    grid-area: media;
+  }
+  .calc-tabela-linha em {
+    grid-area: diferenca;
+  }
+  .calc-tabela-linha > :not(span) {
+    padding: 0.2em 0 0.7em;
+  }
+}
+.calc-nota {
+  margin-top: 0.6em;
+  color: #aab5c8;
+  font-size: calc(clamp(12px, 2.5cqw, 13.5px) * var(--texto));
+  line-height: 1.5;
+}
+/* total das parcelas: barras finas na mesma escala (--total), a do seu contrato na cor dos juros e a da média em
+   verde, com a diferença tracejada no fim. Crescem quando o resultado aparece (.visivel, do calculadora.js) */
+.calc-barras {
+  margin-top: 1.2em;
+  font-size: calc(clamp(12px, 2.8cqw, 14.5px) * var(--texto));
+}
+.calc-barras-topo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.3em 1em;
+  margin-bottom: 0.55em;
+  color: #c6cfdc;
+}
+.calc-legenda {
+  color: #8995aa;
+  font-size: 0.9em;
+}
+.calc-legenda::before {
+  content: "";
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-right: 0.4em;
+  border: 1px dashed var(--cor-contrato);
+  border-radius: 2px;
+  vertical-align: -0.06em;
+}
+.calc-barra {
+  display: grid;
+  grid-template-columns: 6.4em minmax(0, 1fr) auto;
+  grid-template-areas: "nome trilho total";
+  align-items: center;
+  column-gap: 0.9em;
+  row-gap: 0.35em;
+  padding: 0.45em 0;
+}
+.calc-barra > span {
+  grid-area: nome;
+  color: #a3aec0;
+}
+.calc-barra b {
+  grid-area: total;
+  min-width: 6.3em;
+  font-weight: 650;
+  text-align: right;
+}
+.calc-barra.seu b {
+  color: var(--cor-contrato);
+}
+.calc-barra.media b {
+  color: var(--cor-media);
+}
+.calc-trilho {
+  grid-area: trilho;
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s;
+}
+.calc-barra.media .calc-trilho {
+  transition-delay: 0.4s;
+}
+.calc-barras.visivel .calc-trilho {
+  clip-path: inset(0 0 0 0);
+}
+.calc-trilho i {
+  min-width: 0;
+}
+.calc-parte-total {
+  width: var(--total);
+  border-radius: 5px;
+  background: var(--cor-contrato);
+}
+.calc-barra.media .calc-parte-total {
+  border-radius: 5px 0 0 5px;
+  background: var(--cor-media);
+}
+.calc-parte-diferenca {
+  flex: 1;
+  border: 1px dashed color-mix(in srgb, var(--cor-contrato) 85%, transparent);
+  border-radius: 0 5px 5px 0;
+}
+/* contrato mais barato que a média: sem diferença tracejada (calculadora.js põe .sem-diferenca) */
+.calc-barras.sem-diferenca :is(.calc-legenda, .calc-parte-diferenca) {
+  display: none;
+}
+.calc-barras.sem-diferenca .calc-barra.media .calc-parte-total {
+  border-radius: 5px;
+}
+/* ---------- 5. Pontos a conferir ---------- */
+.calc-analise {
+  margin-top: clamp(22px, 2.6vw, 34px);
+  padding-top: clamp(18px, 2vw, 26px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.calc-analise[hidden],
+.calc-dicas[hidden] {
+  display: none;
+}
+.calc-analise-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em 1em;
+}
+.calc-analise-topo .env-contagem {
+  font-size: calc(clamp(11.5px, 0.85vw, 13.5px) * var(--texto));
+}
+.calc-pontos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21em), 1fr));
+  gap: 0.8em;
+  margin-top: 1em;
+  list-style: none;
+  font-size: calc(clamp(13px, 1vw, 15px) * var(--texto));
+}
+.calc-ponto {
+  display: grid;
+  align-content: start;
+  gap: 0.6em;
+  padding: 0.95em 1.05em 1.05em;
+  border: 1px solid color-mix(in srgb, var(--cor-ponto) 35%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cor-ponto) 6%, rgba(255, 255, 255, 0.02));
+}
+.calc-ponto-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 0.6em;
+}
+.calc-ponto-cor {
+  flex: none;
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  background: var(--cor-ponto);
+  box-shadow: 0 0 10px var(--cor-ponto);
+}
+.calc-ponto-topo b {
+  flex: 1;
+  min-width: 0;
+  color: #fff;
+  font-weight: 600;
+}
+.calc-ponto-nivel {
+  flex: none;
+  margin-left: auto;
+  padding: 0.12em 0.6em;
+  border-radius: 20px;
+  background: var(--cor-ponto);
+  color: #06101c;
+  font-size: 0.78em;
+  font-weight: 650;
+}
+.calc-ponto p {
+  color: #d3dbe9;
+  line-height: 1.55;
+}
+.calc-ponto .selo {
+  justify-self: start;
+  text-align: left;
+}
+.calc-dicas {
+  display: grid;
+  gap: 0.4em;
+  margin-top: 1em;
+  padding-left: 1.2em;
+  color: #c3cddd;
+  font-size: calc(clamp(12.5px, 0.95vw, 14.5px) * var(--texto));
+  line-height: 1.5;
+}
+.calc-dicas li::marker {
+  color: var(--cor);
+}
+.calc-proximo {
+  margin-top: 1.2em;
+  color: #d3dbe9;
+  font-size: calc(clamp(13px, 1vw, 15px) * var(--texto));
+  line-height: 1.5;
+}
+.calc-proximo a {
+  color: var(--cor);
+  font-weight: 600;
+}
+.calc-rodape {
+  margin-top: 1.3em;
+  color: #9aa6ba;
+  font-size: calc(clamp(11.5px, 0.85vw, 13.5px) * var(--texto));
+  line-height: 1.5;
+}
+/* ---------- 6. Telas menores ---------- */
+/* computador: o título à esquerda e a explicação à direita, com o cartão largo embaixo (como no "Antes × depois" da
+   página inicial) */
+@media (min-width: 901px) {
+  .calc-faixa .grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(26px, 4.5vh, 52px);
+  }
+  .calc-texto {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: end;
+    column-gap: 4vw;
+  }
+  .calc-texto .etiqueta {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .calc-texto h2 {
+    grid-row: 2 / span 2;
+  }
+  .calc-texto .subtitulo {
+    grid-column: 2;
+    margin: 0;
+  }
+  .calc-texto .observacao {
+    grid-column: 2;
+    margin: 0.7em 0 0.35em;
+  }
+}
+/* celular e tablet: o resultado fica embaixo do formulário */
+@media (max-width: 900px) {
+  .calc-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* celular: um campo por linha e, no total, o nome e o valor em cima e a barra embaixo */
+@media (max-width: 480px) {
+  .calc-campos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .calc-barra {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "nome total"
+      "trilho trilho";
+  }
+  .calc-barra b {
+    min-width: 0;
+  }
+}
+/* ---------- 7. Animações pausadas e alto contraste ---------- */
+/* animações pausadas (<html data-movimento="pausado">, ver o comum.css): as barras e o "+" aparecem direto */
+:root[data-movimento="pausado"] :is(.calc-trilho, .calc-caixa, .calc-limpar, .calc-botao-contorno) {
+  transition: none;
+}
+:root[data-movimento="pausado"] .calc-detalhes summary::after {
+  transition: none;
+}
+/* alto contraste (<html data-contraste="alto">, ver o comum.css): textos cinza em branco e campos com borda forte */
+:root[data-contraste="alto"]
+  :is(
+    .calc-campo > label,
+    .calc-campo > label small,
+    .calc-detalhes summary small,
+    .calc-caixa > span,
+    .calc-dica,
+    .calc-espera,
+    .calc-subtitulo span,
+    .calc-resposta small,
+    .calc-resposta span,
+    .calc-resumo dt,
+    .calc-resumo dd small,
+    .calc-tabela-cabecalho > span:not(.calc-seu, .calc-media),
+    .calc-tabela-linha > span,
+    .calc-nota,
+    .calc-barras-topo,
+    .calc-legenda,
+    .calc-barra > span,
+    .calc-ponto p,
+    .calc-dicas,
+    .calc-proximo,
+    .calc-rodape
+  ) {
+  color: #fff;
+}
+:root[data-contraste="alto"] .calc-caixa {
+  border-color: rgba(255, 255, 255, 0.75);
+  background: #000;
+}
+:root[data-contraste="alto"] .calc-caixa input::placeholder {
+  color: #c3cddd;
+}
+:root[data-contraste="alto"] .calc-proximo a {
+  text-decoration: underline;
+}

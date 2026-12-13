@@ -24,9 +24,10 @@ export function seguir(atual, alvo, segundos, rapidez) {
   return proximo;
 }
 
-/** Valor em reais, sem centavos. Ex.: formatarReais(1234.5) → "R$ 1.235" */
+/** Valor em reais, sem centavos. Depois do "R$" vai um espaço que não quebra ( ): a linha nunca separa o "R$"
+    do número. Ex.: formatarReais(1234.5) → "R$ 1.235" */
 export function formatarReais(valor) {
-  const texto = 'R$ ' + Math.round(valor).toLocaleString('pt-BR');
+  const texto = 'R$ ' + Math.round(valor).toLocaleString('pt-BR');
   return texto;
 }
 
