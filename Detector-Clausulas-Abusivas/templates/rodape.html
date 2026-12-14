@@ -1,0 +1,36 @@
+<!-- RODAPÉ de todas as páginas: a logo e, embaixo dela, a navegação (com "Políticas e termos") e o projeto, tudo à
+     esquerda; na última linha, o aviso de que é um protótipo acadêmico. Na página inicial, a logo e o "Início" voltam
+     ao topo da página em vez de recarregá-la (data-topo, static/js/inicio/secoes.js). -->
+{% from "logo.html" import logo %}
+<footer class="rodape">
+  <div class="rodape-conteudo">
+    <a
+      class="rodape-logo"
+      href="/"
+      aria-label="Detector de Cláusulas Abusivas: página inicial"
+      {%- if pagina_atual == "index" %} data-topo=""{% endif %}
+    >{{ logo("rodape") }}</a>
+    <div class="rodape-colunas">
+      <div class="rodape-coluna" role="navigation" aria-label="Rodapé">
+        <h2>Navegação</h2>
+        {% for endereco, nome, chave in paginas_do_menu + [("/politicas", "Políticas e termos", "politicas")] %}
+        <a
+          href="{{ endereco }}"
+          {%- if chave == pagina_atual %} aria-current="page"{% endif %}
+          {%- if chave == "index" and pagina_atual == "index" %} data-topo=""{% endif %}
+        >{{ nome }}</a>
+        {% endfor %}
+      </div>
+      <div class="rodape-coluna">
+        <h2>Projeto</h2>
+        <span>Projeto integrador</span>
+        <span>Fatec Taquaritinga</span>
+        <span>Protótipo em desenvolvimento</span>
+      </div>
+    </div>
+  </div>
+  <div class="rodape-base">
+    <span>© 2026 Detector de Cláusulas Abusivas em Contrato</span>
+    <span>Protótipo acadêmico · não é aconselhamento jurídico</span>
+  </div>
+</footer>

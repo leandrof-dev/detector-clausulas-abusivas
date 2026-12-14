@@ -1,0 +1,22 @@
+<!-- Ícone do site (aba do navegador): o O da logo (três partes douradas, ponteiro e pino brancos) num quadrado escuro
+     de cantos arredondados. É o mesmo desenho de templates/logo.html, 80% do tamanho e centralizado. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="ouro" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="44" y2="44">
+      <stop offset="0" stop-color="#ffe2a0" />
+      <stop offset="0.55" stop-color="#f6c35f" />
+      <stop offset="1" stop-color="#e2a240" />
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="11" fill="#0b1220" />
+  <g transform="matrix(0.8 0 0 0.8 4.8 4.8)">
+    <g fill="none" stroke="url(#ouro)" stroke-width="9.6">
+      <path d="M22.35 42.83A18.9 18.9 0 0 1 6.87 16.01" />
+      <path d="M8.52 13.16A18.9 18.9 0 0 1 39.48 13.16" />
+      <path d="M41.13 16.01A18.9 18.9 0 0 1 25.65 42.83" />
+    </g>
+    <polygon points="21,24 24,21.6 36.6,24 24,26.4" transform="rotate(48 24 24)" fill="#f2f5fb" />
+    <circle cx="24" cy="24" r="3.3" fill="#f2f5fb" />
+    <circle cx="24" cy="24" r="1.19" fill="#0b1220" />
+  </g>
+</svg>

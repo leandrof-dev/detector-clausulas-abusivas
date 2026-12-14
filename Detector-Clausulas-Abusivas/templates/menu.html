@@ -1,0 +1,19 @@
+<!-- MENU de todas as páginas: a logo (volta ao início), os links das páginas (lista no app.py, paginas_do_menu; a
+     página aberta fica marcada) e o botão "Acessibilidade". No celular e no tablet, os links ficam dentro do botão
+     "Menu" (static/js/comum/menu.js abre e fecha). O visual fica no comum.css (seção 2). -->
+{% from "logo.html" import logo %}
+<nav class="menu" aria-label="Principal">
+  <a class="menu-logo" href="/" aria-label="Detector de Cláusulas Abusivas: página inicial">{{ logo("menu") }}</a>
+  <div class="menu-paginas">
+    <button class="menu-botao" type="button" aria-expanded="false" aria-controls="menu-links">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      <span>Menu</span>
+    </button>
+    <div class="menu-links" id="menu-links">
+      {% for endereco, nome, chave in paginas_do_menu %}
+      <a href="{{ endereco }}"{% if chave == pagina_atual %} class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  {% include "acessibilidade-painel.html" %}
+</nav>

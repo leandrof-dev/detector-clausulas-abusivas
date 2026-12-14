@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Páginas informativas: FAQ, Sobre nós e Contato (templates/base_info.html)
+   Páginas informativas: FAQ, Sobre nós, Contato e Políticas e termos (templates/base_info.html)
    Reaproveita as faixas, o menu, os cartões e o rodapé do comum.css e o fundo do enviar-pdf.css.
    Classes novas começam com "info-".
    ========================================================================== */
@@ -207,6 +207,37 @@
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
+/* Políticas e termos: atalhos para as três partes da página (Termos de uso, Privacidade e Cookies) */
+.info-indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-top: 1.8em;
+}
+.info-indice a {
+  padding: 0.5em 1.05em;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #dfe6f1;
+  font-size: 0.92em;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.info-indice a:hover,
+.info-indice a:focus-visible {
+  border-color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 14%, transparent);
+  color: #fff;
+}
+/* link no meio do texto de um item (ex.: "página Contato", na privacidade) */
+.info-lista a {
+  color: var(--cor);
+  text-underline-offset: 3px;
+}
 /* Sobre nós, fim da página ("Vamos tentar?"): o título centralizado e, embaixo, as duas opções lado a lado (enviar
    o PDF ou abrir a calculadora), cada uma com a cor e o botão dela */
 .info-final .grade {
@@ -281,6 +312,12 @@
 }
 :root[data-contraste="alto"] .info-pessoa a {
   text-decoration: underline;
+}
+:root[data-contraste="alto"] .info-indice a {
+  border-color: #fff;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 :root[data-contraste="alto"] .info-form :is(input, textarea) {
   border-color: rgba(255, 255, 255, 0.75);

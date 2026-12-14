@@ -1,0 +1,200 @@
+{% extends "base_info.html" %}
+{% block titulo %}Políticas e termos{% endblock %}
+{% block conteudo %}
+<!-- Página "Políticas e termos" (link no rodapé de todas as páginas): termos de uso, privacidade e cookies, cada um na
+     sua faixa. O que está escrito aqui segue o que o código faz: anonimizar_texto (ia.py) esconde CPF, CNPJ, e-mail e
+     telefone do texto; guardar_contrato (banco.py) guarda o PDF original no armazenamento privado do Supabase; a
+     calculadora roda no navegador; e o único dado salvo no navegador é a escolha de acessibilidade (localStorage). -->
+
+<!-- 1 · Termos de uso -->
+<section
+  class="faixa info-faixa"
+  id="termos"
+  aria-labelledby="politicas-titulo"
+  style="--cor: #9cc2ff; --cor-tela: #9cc2ff"
+>
+  <i class="fundo-faixa"></i>
+  <div class="grade">
+    <div>
+      <span class="etiqueta">Políticas e termos</span>
+      <h1 id="politicas-titulo">Regras claras, <span class="destaque">sem letra miúda.</span></h1>
+      <p class="subtitulo">
+        Os termos de uso, a privacidade e os cookies do Detector, num texto curto e direto, como gostaríamos que todo
+        contrato fosse.
+      </p>
+      <div class="traco"></div>
+      <p class="observacao">Atualizado em 14 de dezembro de 2026.</p>
+      <nav class="info-indice" aria-label="Nesta página">
+        <a href="#termos">Termos de uso</a>
+        <a href="#privacidade">Privacidade</a>
+        <a href="#cookies">Cookies</a>
+      </nav>
+    </div>
+    <div class="cartao flutua env-card">
+      <div class="cartao-titulo">
+        <span class="icone" style="color: var(--cor)">
+          <svg viewBox="0 0 24 24">
+            <path d="M6 3.5h8.5L19 8v12.5H6z" />
+            <path d="M14.5 3.5V8H19M9 12h7M9 15.5h7M9 19h4" />
+          </svg>
+        </span>
+        <h2>Termos de uso</h2>
+      </div>
+      <ul class="info-lista">
+        <li>
+          <b>O que é o Detector.</b>
+          Um protótipo acadêmico, feito como Projeto Integrador na Fatec Taquaritinga. Ele lê contratos de
+          financiamento de veículos em PDF e aponta os pontos que merecem atenção.
+        </li>
+        <li>
+          <b>Não é aconselhamento jurídico.</b>
+          O resultado é uma leitura assistida, não um parecer. Antes de decidir, fale com um advogado, com a
+          Defensoria Pública ou com o Procon.
+        </li>
+        <li>
+          <b>A IA pode errar.</b>
+          Cada ponto mostra o trecho do contrato de onde ele saiu: confira sempre no documento.
+        </li>
+        <li>
+          <b>A calculadora é uma estimativa.</b>
+          As contas seguem a tabela Price e comparam os juros com a média do Banco Central. O valor exato está no
+          contrato e no CET informado pelo banco.
+        </li>
+        <li>
+          <b>Use com responsabilidade.</b>
+          Envie só contratos que você pode compartilhar e não tente sobrecarregar nem invadir o site.
+        </li>
+        <li>
+          <b>Sem garantia de funcionamento.</b>
+          Por ser um protótipo, o site pode mudar ou ficar fora do ar sem aviso.
+        </li>
+        <li>
+          <b>Mudanças nestes termos.</b>
+          Quando este texto mudar, a data no começo da página muda junto.
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · Privacidade -->
+<section
+  class="faixa info-faixa"
+  id="privacidade"
+  aria-labelledby="politicas-privacidade"
+  style="--cor: #5fe0a8; --cor-tela: #5fe0a8"
+>
+  <i class="fundo-faixa"></i>
+  <div class="grade">
+    <div>
+      <span class="etiqueta">Privacidade</span>
+      <h2 id="politicas-privacidade">O seu contrato, <span class="destaque">tratado com cuidado.</span></h2>
+      <p class="subtitulo">
+        O que acontece com o PDF que você envia, quem participa da análise e como pedir para apagar os seus dados.
+      </p>
+      <div class="traco"></div>
+      <p class="observacao">Os seus direitos seguem a Lei Geral de Proteção de Dados (Lei&nbsp;13.709/2018).</p>
+    </div>
+    <div class="cartao flutua env-card">
+      <div class="cartao-titulo">
+        <span class="icone" style="color: var(--cor)">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z" />
+            <path d="M8.8 12.2l2.2 2.2 4.3-4.4" />
+          </svg>
+        </span>
+        <h3>Privacidade</h3>
+      </div>
+      <ul class="info-lista">
+        <li>
+          <b>O que guardamos.</b>
+          O PDF do jeito que foi enviado, o texto extraído dele (com CPF, CNPJ, e-mail e telefone escondidos), o nome do
+          arquivo e o resultado da análise. O PDF original não é alterado e nomes e endereços continuam no texto: evite
+          enviar documentos com dados que você não queira guardar.
+        </li>
+        <li>
+          <b>Para que usamos.</b>
+          Para fazer a análise e para comparar o seu contrato com os que já foram analisados (é daí que vem a nota de
+          confiabilidade). Não vendemos os dados, não usamos para anúncios e não repassamos a bancos ou financeiras.
+        </li>
+        <li>
+          <b>Quem participa.</b>
+          A Vercel hospeda o site e recebe os dados técnicos de cada acesso, como o endereço IP. A OpenAI recebe o
+          texto, já com os dados escondidos, para ler as cláusulas. O Supabase guarda o PDF e a análise num
+          armazenamento privado.
+        </li>
+        <li>
+          <b>A calculadora não envia nada.</b>
+          As contas são feitas no seu navegador: os números que você digita não saem do seu aparelho.
+        </li>
+        <li>
+          <b>Contato por e-mail.</b>
+          O formulário da página Contato só abre o seu aplicativo de e-mail com a mensagem pronta. O site não guarda o
+          que você escreve.
+        </li>
+        <li>
+          <b>Por quanto tempo.</b>
+          Os arquivos ficam guardados enquanto o projeto estiver em fase de testes, e você pode pedir para apagá-los a
+          qualquer momento.
+        </li>
+        <li>
+          <b>Seus direitos.</b>
+          Você pode pedir para ver, corrigir ou apagar os seus dados. Escreva pela
+          <a href="/contato">página Contato</a> com o nome do arquivo e o dia do envio, para acharmos o seu contrato.
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · Cookies -->
+<section
+  class="faixa info-faixa"
+  id="cookies"
+  aria-labelledby="politicas-cookies"
+  style="--cor: #ffb454; --cor-tela: #ffb454"
+>
+  <i class="fundo-faixa"></i>
+  <div class="grade">
+    <div>
+      <span class="etiqueta">Cookies</span>
+      <h2 id="politicas-cookies">Nada de <span class="destaque">rastreamento.</span></h2>
+      <p class="subtitulo">
+        O site não usa cookies de propaganda nem de estatística. O que fica guardado no seu navegador é só a sua
+        escolha de acessibilidade.
+      </p>
+      <div class="traco"></div>
+      <p class="observacao">Ficou alguma dúvida sobre estes termos?</p>
+      <a class="info-botao" href="/contato">Falar com a gente</a>
+    </div>
+    <div class="cartao flutua env-card">
+      <div class="cartao-titulo">
+        <span class="icone" style="color: var(--cor)">
+          <svg viewBox="0 0 24 24">
+            <path d="M20.5 12.6A8.5 8.5 0 1 1 11.4 3.5a3 3 0 0 0 3.6 3.6 3 3 0 0 0 5.5 5.5z" />
+            <path d="M8.5 10h.01M9.5 15h.01M14 14h.01" />
+          </svg>
+        </span>
+        <h3>Cookies e armazenamento</h3>
+      </div>
+      <ul class="info-lista">
+        <li>
+          <b>Sem cookies de rastreamento.</b>
+          Não usamos cookies de propaganda, de estatística ou de redes sociais, nem ferramentas que acompanham a sua
+          navegação.
+        </li>
+        <li>
+          <b>Suas escolhas de acessibilidade.</b>
+          O tamanho do texto, o alto contraste e a pausa das animações ficam guardados no seu navegador
+          (localStorage), para valer em todas as páginas. Eles não saem do seu aparelho, e o botão “Restaurar o padrão”
+          do painel de Acessibilidade apaga tudo.
+        </li>
+        <li>
+          <b>A fonte do site.</b>
+          As letras do site vêm do Google Fonts, que recebe o endereço IP do seu acesso para entregar a fonte.
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

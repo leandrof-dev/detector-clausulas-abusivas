@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Envie seu PDF</title>
     {% include "acessibilidade-preferencias.html" %}
+    {% include "icones.html" %}
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
     <!-- comum.css = visual geral do site (menu, rodapé, faixas e cartões); enviar-pdf.css = só o que é desta página -->
     <link rel="stylesheet" href="/static/css/comum.css" />
@@ -21,16 +22,9 @@
   <body class="pagina-envio">
     <!-- atalho para quem navega pelo teclado: aparece com o Tab e pula o menu -->
     <a class="pular-para-conteudo" href="#env-principal">Pular para o conteúdo</a>
-    <!-- MENU (o mesmo da página inicial; aqui "Envie seu PDF" é a página atual) -->
+    <!-- MENU (o mesmo de todas as páginas; aqui "Envie seu PDF" é a página atual) -->
     <header class="env-topo">
-      <nav>
-        <a href="/">Início</a>
-        <a href="/enviar_pdf" class="ativo" aria-current="page">Envie seu PDF</a>
-        <a href="/faq">FAQ</a>
-        <a href="/sobre">Sobre nós</a>
-        <a href="/contato">Contato</a>
-        {% include "acessibilidade-painel.html" %}
-      </nav>
+      {% include "menu.html" %}
     </header>
 
     <main class="env-principal" id="env-principal" tabindex="-1">
@@ -811,30 +805,7 @@
       <p class="env-ficha" id="env-ficha" hidden></p>
     </dialog>
 
-    <!-- RODAPÉ (o mesmo da página inicial, com os links das páginas) -->
-    <footer class="rodape">
-      <div class="rodape-colunas">
-        <div class="rodape-coluna" role="navigation" aria-label="Rodapé">
-          <h2>Navegação</h2>
-          <a href="/">Início</a>
-          <a href="/enviar_pdf">Envie seu PDF</a>
-          <a href="/faq">FAQ</a>
-          <a href="/sobre">Sobre nós</a>
-          <a href="/contato">Contato</a>
-          <a href="#">Políticas e termos</a>
-        </div>
-        <div class="rodape-coluna">
-          <h2>Projeto</h2>
-          <span>Projeto integrador</span>
-          <span>Fatec Taquaritinga</span>
-          <span>Protótipo em desenvolvimento</span>
-        </div>
-      </div>
-      <div class="rodape-base">
-        <span>© 2026 Detector de Cláusulas Abusivas em Contrato</span>
-        <span>Protótipo acadêmico · não é aconselhamento jurídico</span>
-      </div>
-    </footer>
+    {% include "rodape.html" %}
 
     <script type="module" src="/static/js/enviar-pdf.js"></script>
   </body>

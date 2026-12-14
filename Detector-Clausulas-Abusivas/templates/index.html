@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Você sabe o que está pagando?</title>
     {% include "acessibilidade-preferencias.html" %}
+    {% include "icones.html" %}
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
     <!-- comum.css = visual geral do site (menu, faixas, cartões, rodapé); inicio.css = só o que é desta página -->
     <link rel="stylesheet" href="/static/css/comum.css" />
@@ -31,14 +32,7 @@
           <video data-giro="vitrine" muted playsinline loop preload="none"></video>
           <video data-giro="fim" muted playsinline loop preload="none"></video>
         </div>
-        <nav>
-          <a href="/" class="ativo" aria-current="page">Início</a>
-          <a href="/enviar_pdf">Envie seu PDF</a>
-          <a href="/faq">FAQ</a>
-          <a href="/sobre">Sobre nós</a>
-          <a href="/contato">Contato</a>
-          {% include "acessibilidade-painel.html" %}
-        </nav>
+        {% include "menu.html" %}
         <!-- espaço do carro no celular em pé (o carro fica em cima e o texto embaixo, sem nada por cima dele) -->
         <div class="lugar-do-carro" aria-hidden="true"></div>
         <div class="texto-topo">
@@ -819,30 +813,7 @@
           </div>
         </div>
       </section>
-      <!-- rodapé -->
-      <footer class="rodape">
-        <div class="rodape-colunas">
-          <div class="rodape-coluna" role="navigation" aria-label="Rodapé">
-            <h2>Navegação</h2>
-            <a href="/" data-topo="">Início</a>
-            <a href="/enviar_pdf">Envie seu PDF</a>
-            <a href="/faq">FAQ</a>
-            <a href="/sobre">Sobre nós</a>
-            <a href="/contato">Contato</a>
-            <a href="#">Políticas e termos</a>
-          </div>
-          <div class="rodape-coluna">
-            <h2>Projeto</h2>
-            <span>Projeto integrador</span>
-            <span>Fatec Taquaritinga</span>
-            <span>Protótipo em desenvolvimento</span>
-          </div>
-        </div>
-        <div class="rodape-base">
-          <span>© 2026 Detector de Cláusulas Abusivas em Contrato</span>
-          <span>Protótipo acadêmico · não é aconselhamento jurídico</span>
-        </div>
-      </footer>
+      {% include "rodape.html" %}
     </main>
     <!-- script da página (static/js/inicio/principal.js liga as outras partes; o Three.js fica em static/vendor/three,
          apontado pelo importmap no <head>) -->

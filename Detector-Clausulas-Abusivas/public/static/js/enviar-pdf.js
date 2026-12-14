@@ -6,6 +6,7 @@ import { iniciarCalculadora } from './calculadora.js';
 import { iniciarAcessibilidade } from './comum/acessibilidade.js';
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from './comum/desempenho.js';
+import { iniciarMenu } from './comum/menu.js';
 import { movimentoReduzido, quandoChegarPerto } from './comum/utilidades.js';
 
 /* ---------- textos, cores e elementos da tela ---------- */
@@ -417,6 +418,7 @@ function iniciarPaginaDeEnvio() {
   });
   atualizarJanelaDeEnvio(estado);
   iniciarCalculadora(); // a calculadora do financiamento, para quem ainda não quer enviar o PDF
+  iniciarMenu(); // botão "Menu" do celular (os links das páginas ficam dentro dele)
   iniciarAcessibilidade(); // botão "Acessibilidade" do menu
   iniciarModoDeDesempenho(); // aparelhos modestos: brilhos dos títulos mais leves (CSS)
   iniciarCartoes3D(); // os cartões da direita inclinam com o mouse e brilham, como na página inicial

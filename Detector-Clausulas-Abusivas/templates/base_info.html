@@ -1,12 +1,14 @@
 <!doctype html>
-<!-- Molde das páginas informativas (FAQ, Sobre nós e Contato): menu, fundo e rodapé iguais aos das outras páginas.
-     Cada página só preenche o título, a página atual do menu e o conteúdo. -->
+<!-- Molde das páginas informativas (FAQ, Sobre nós, Contato e Políticas e termos): menu, fundo e rodapé iguais aos das
+     outras páginas (templates/menu.html e templates/rodape.html). Cada página só preenche o título e o conteúdo; a
+     página atual do menu vem da rota, no app.py (pagina_atual). -->
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>{% block titulo %}{% endblock %} · Detector de Cláusulas</title>
     {% include "acessibilidade-preferencias.html" %}
+    {% include "icones.html" %}
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
@@ -16,43 +18,16 @@
     <!-- atalho para quem navega pelo teclado: aparece com o Tab e pula o menu -->
     <a class="pular-para-conteudo" href="#env-principal">Pular para o conteúdo</a>
     <header class="env-topo">
-      <nav>
-        {% for endereco, nome, chave in [("/", "Início", "index"), ("/enviar_pdf", "Envie seu PDF", "enviar_pdf"), ("/faq", "FAQ", "faq"), ("/sobre", "Sobre nós", "sobre"), ("/contato", "Contato", "contato")] %}
-        <a href="{{ endereco }}"{% if chave == pagina_atual %} class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>
-        {% endfor %}
-        {% include "acessibilidade-painel.html" %}
-      </nav>
+      {% include "menu.html" %}
     </header>
 
     <main class="env-principal" id="env-principal" tabindex="-1">
       {% block conteudo %}{% endblock %}
     </main>
 
-    <footer class="rodape">
-      <div class="rodape-colunas">
-        <div class="rodape-coluna" role="navigation" aria-label="Rodapé">
-          <h2>Navegação</h2>
-          <a href="/">Início</a>
-          <a href="/enviar_pdf">Envie seu PDF</a>
-          <a href="/faq">FAQ</a>
-          <a href="/sobre">Sobre nós</a>
-          <a href="/contato">Contato</a>
-          <a href="#">Políticas e termos</a>
-        </div>
-        <div class="rodape-coluna">
-          <h2>Projeto</h2>
-          <span>Projeto integrador</span>
-          <span>Fatec Taquaritinga</span>
-          <span>Protótipo em desenvolvimento</span>
-        </div>
-      </div>
-      <div class="rodape-base">
-        <span>© 2026 Detector de Cláusulas Abusivas em Contrato</span>
-        <span>Protótipo acadêmico · não é aconselhamento jurídico</span>
-      </div>
-    </footer>
+    {% include "rodape.html" %}
 
-    <!-- os cartões inclinam com o mouse e brilham, como nas outras páginas -->
+    <!-- o menu do celular, o botão "Acessibilidade" e os cartões que inclinam com o mouse, como nas outras páginas -->
     <script type="module" src="/static/js/paginas.js"></script>
   </body>
 </html>

@@ -20,6 +20,26 @@ def limite_de_envio_em_mb():
     return limite
 
 
+def paginas_do_menu():
+    """As páginas do menu e do rodapé, na ordem: (endereço, nome, chave). A chave é a mesma "pagina_atual" que cada
+    rota manda para o HTML, e marca no menu a página que está aberta. Ex.: ("/faq", "FAQ", "faq")"""
+    paginas = [
+        ("/", "Início", "index"),
+        ("/enviar_pdf", "Envie seu PDF", "enviar_pdf"),
+        ("/faq", "FAQ", "faq"),
+        ("/sobre", "Sobre nós", "sobre"),
+        ("/contato", "Contato", "contato"),
+    ]
+    return paginas
+
+
+def dados_de_todas_as_paginas():
+    """O que todas as páginas recebem, além do que cada rota manda: a lista do menu e do rodapé
+    (templates/menu.html e templates/rodape.html)."""
+    dados = {"paginas_do_menu": paginas_do_menu()}
+    return dados
+
+
 def perguntas_do_faq():
     """As perguntas e respostas da página FAQ, na ordem em que aparecem: (pergunta, resposta, link). O link é um botão
     embaixo da resposta, como (texto, endereço), ou None."""
@@ -78,7 +98,7 @@ def perguntas_do_faq():
             "Antes da análise, CPF, CNPJ, e-mail e telefone são escondidos no texto. O PDF e o texto extraído são "
             "guardados em um armazenamento privado, usado para a análise e para a comparação entre contratos. "
             "Evite enviar documentos com dados pessoais que você não queira guardar.",
-            None,
+            ("Ler a política de privacidade", "/politicas#privacidade"),
         ),
         (
             "A IA pode errar?",
@@ -92,13 +112,13 @@ def perguntas_do_faq():
 
 def pagina_inicio():
     """Página inicial."""
-    pagina = render_template("index.html")
+    pagina = render_template("index.html", pagina_atual="index")
     return pagina
 
 
 def pagina_enviar_pdf():
     """Página de envio do PDF."""
-    pagina = render_template("enviar_pdf.html", limite_mb=limite_de_envio_em_mb())
+    pagina = render_template("enviar_pdf.html", pagina_atual="enviar_pdf", limite_mb=limite_de_envio_em_mb())
     return pagina
 
 
@@ -118,6 +138,12 @@ def pagina_contato():
     """Página de contato."""
     email = (os.getenv("CONTATO_EMAIL") or "").strip()
     pagina = render_template("contato.html", pagina_atual="contato", email_contato=email)
+    return pagina
+
+
+def pagina_politicas():
+    """Página "Políticas e termos": termos de uso, privacidade e cookies (o link fica no rodapé)."""
+    pagina = render_template("politicas.html", pagina_atual="politicas")
     return pagina
 
 
@@ -150,7 +176,7 @@ def erro_inesperado(erro):
 
 
 def criar_app():
-    """Monta o site: limite de tamanho, endereços das páginas e a rota que recebe o PDF."""
+    """Monta o site: limite de tamanho, endereços das páginas, a rota que recebe o PDF e o menu de todas as páginas."""
     app = Flask(__name__, static_folder="public/static", static_url_path="/static")
     # limite do PDF + 1 MB de folga para o resto do formulário (50 MB é também o limite do armazenamento no Supabase)
     app.config["MAX_CONTENT_LENGTH"] = (limite_de_envio_em_mb() + 1) * 1024 * 1024
@@ -160,7 +186,9 @@ def criar_app():
     app.add_url_rule("/faq", "faq", pagina_faq)
     app.add_url_rule("/sobre", "sobre", pagina_sobre)
     app.add_url_rule("/contato", "contato", pagina_contato)
+    app.add_url_rule("/politicas", "politicas", pagina_politicas)
     app.add_url_rule("/ler-pdf", "ler_pdf", receber_pdf, methods=["POST"])
+    app.context_processor(dados_de_todas_as_paginas)
     app.register_error_handler(413, arquivo_grande_demais)
     app.register_error_handler(500, erro_inesperado)
 

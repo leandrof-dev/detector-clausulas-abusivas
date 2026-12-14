@@ -87,21 +87,25 @@ detector-clausulas-abusivas/
     │   ├── index.html              página inicial
     │   ├── enviar_pdf.html         envio do PDF, resultado, calculadora do financiamento e tabela Price
     │   ├── base_info.html          molde das páginas informativas
-    │   ├── faq.html · sobre.html · contato.html
+    │   ├── faq.html · sobre.html · contato.html · politicas.html (termos de uso, privacidade e cookies)
+    │   ├── menu.html · rodape.html menu e rodapé de todas as páginas (a lista das páginas vem do app.py)
+    │   ├── logo.html               a logo (DETECTOR com o O desenhado), usada no menu e no rodapé
+    │   ├── icones.html             ícone da aba e do atalho no celular
     │   ├── acessibilidade-painel.html        botão "Acessibilidade" do menu e o painel dele
     │   └── acessibilidade-preferencias.html  aplica as escolhas salvas antes de a página aparecer
     └── public/static/              arquivos do navegador (na Vercel, entregues pela CDN)
         ├── css/
-        │   ├── comum.css           base, menu, faixas, cartões e rodapé (todas as páginas)
+        │   ├── comum.css           base, menu, logo, faixas, cartões e rodapé (todas as páginas)
         │   ├── inicio.css          só a página inicial
         │   ├── enviar-pdf.css      só a página de envio (classes "env-")
         │   ├── calculadora.css     calculadora e faixa "Tabela Price", na página de envio ("calc-" e "price-")
-        │   └── paginas.css         só FAQ, Sobre e Contato (classes "info-")
+        │   └── paginas.css         só FAQ, Sobre, Contato e Políticas (classes "info-")
         ├── js/
         │   ├── comum/              usado por mais de uma página
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
         │   │   ├── financiamento.js  contas do financiamento (tabela Price) e a média do Banco Central
         │   │   ├── acessibilidade.js  painel de acessibilidade: tamanho do texto, alto contraste, pausar animações
+        │   │   ├── menu.js         botão "Menu" do celular (os links das páginas ficam dentro dele)
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
         │   │   └── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
@@ -123,7 +127,8 @@ detector-clausulas-abusivas/
         │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, envia e monta o resultado
         │   ├── calculadora.js      calculadora do financiamento (o enviar-pdf.js liga)
         │   ├── documento-3d.js     pasta 3D da faixa "Tabela Price" (o enviar-pdf.js baixa quando a pessoa chega perto)
-        │   └── paginas.js          FAQ, Sobre e Contato: liga os cartões 3D
+        │   └── paginas.js          FAQ, Sobre, Contato e Políticas: liga o menu, a acessibilidade e os cartões 3D
+        ├── logo/                   ícone da aba: icone.svg, favicon.ico (16, 32 e 48 px) e icone-180.png (iPhone)
         ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg),
         │                           calculadora.glb (faixa "Calculadora") e documento.glb (faixa "Tabela Price")
         ├── videos/topo/            giro parado do carro do topo em vídeo (computador): vitrine e fim
@@ -135,7 +140,7 @@ detector-clausulas-abusivas/
 
 | Arquivo | O que faz | Funções principais |
 | --- | --- | --- |
-| `app.py` | Cria o site Flask, as rotas e as respostas de erro em JSON. | `criar_app()`, `receber_pdf()`, `limite_de_envio_em_mb()`, `perguntas_do_faq()` |
+| `app.py` | Cria o site Flask, as rotas e as respostas de erro em JSON. | `criar_app()`, `receber_pdf()`, `limite_de_envio_em_mb()`, `perguntas_do_faq()`, `paginas_do_menu()` |
 | `main_detector.py` | O passo a passo de uma análise. Também roda pelo terminal. | `detectar()`, `ler_texto()`, `ler_com_ia()`, `guardar_no_banco()` |
 | `pdf_leitor.py` | Lê o PDF direto da memória (sem salvar arquivo). | `ler_pdf()` |
 | `ia.py` | Instruções da IA (versão, normas, assuntos), anonimização, chamadas à OpenAI, embeddings e separação em cláusulas. | `instrucoes_da_ia()`, `anonimizar_texto()`, `ler_contrato()`, `classificar_clausulas()`, `gerar_embeddings()`, `separar_clausulas()` |
@@ -150,9 +155,14 @@ detector-clausulas-abusivas/
 | `/enviar_pdf` | Envio do PDF, resultado e calculadora do financiamento (`/enviar_pdf#calculadora`) |
 | `/ler-pdf` (POST) | Recebe o PDF (campo `pdf`) e devolve o resultado em JSON |
 | `/faq`, `/sobre`, `/contato` | Páginas informativas |
+| `/politicas` | Políticas e termos: termos de uso (`#termos`), privacidade (`#privacidade`) e cookies (`#cookies`) |
 
 As perguntas do FAQ ficam em `perguntas_do_faq()` (`app.py`): cada uma tem a resposta e, quando precisa, um botão
 com link, como o "Abrir a calculadora".
+
+O menu e o rodapé são os mesmos em todas as páginas (`templates/menu.html` e `templates/rodape.html`). A lista das
+páginas fica em `paginas_do_menu()` (`app.py`) e chega a todas elas pelo `context_processor`; cada rota manda o
+`pagina_atual`, que marca no menu a página aberta. O rodapé acrescenta o link "Políticas e termos".
 
 **Bibliotecas** (`requirements.txt`): `flask` (site), `pymupdf` (PDF), `python-dotenv` (lê o `.env`),
 `supabase` (banco e armazenamento) e `openai` (IA). Python 3.10 ou mais novo.
@@ -181,7 +191,14 @@ com link, como o "Abrir a calculadora".
   tamanhos de letra. Sem escolha no painel, as animações seguem o "reduzir movimento" do aparelho. O site também tem
   o link "Pular para o conteúdo" (primeiro Tab), foco visível no teclado, um título principal (`h1`) por página, o
   balão do glossário lido pelo leitor de tela e fechado com Esc, e contraste dos textos no mínimo da WCAG (4,5:1 no
-  texto comum), conferido nas cinco páginas (computador e celular, nos três modos).
+  texto comum), conferido nas seis páginas (computador e celular, nos três modos).
+- **Menu e logo:** no computador, a logo fica na ponta esquerda do menu, os links no meio e o botão "Acessibilidade"
+  na direita. No celular e no tablet (até 900px), os links ficam dentro do botão "Menu", que abre uma lista no mesmo
+  formato do painel de acessibilidade e fecha com Esc, com um clique fora ou quando o foco sai dela (`comum/menu.js`).
+  A logo (`templates/logo.html`) é a palavra DETECTOR com o O desenhado: três partes douradas e um ponteiro que aponta
+  para o fim da escala. No alto contraste, o dourado vira amarelo e brilha; ao ligar o modo, as partes acendem uma a
+  uma e o ponteiro dá a volta no O (`acenderLogo()` em `comum/acessibilidade.js`; o efeito fica no `comum.css`). Com
+  as animações pausadas, a logo já aparece acesa.
 - **Calculadora do financiamento** (`calculadora.js` e `calculadora.css`): é a penúltima faixa da página de envio
   (`/enviar_pdf#calculadora`), para quem ainda não quer enviar o PDF. A pessoa digita o valor do veículo, a entrada, o
   número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que
@@ -279,7 +296,11 @@ Com poucos contratos na base, a nota indica pouco. Por isso o site explica como 
   trocados por marcas como `[CPF]` (`anonimizar_texto()` em `ia.py`). Números com formato de telefone (10 ou 11
   dígitos seguidos) também viram `[TELEFONE]`.
 - **Ainda não:** nomes e endereços não são detectados, e o **PDF original é guardado sem alterações** no bucket
-  privado (por isso a coluna `anonimizado` continua `false`). A página inicial e o FAQ avisam isso.
+  privado (por isso a coluna `anonimizado` continua `false`). A página inicial, o FAQ e a página "Políticas e termos"
+  (`/politicas#privacidade`) avisam isso.
+- **Página "Políticas e termos"** (`templates/politicas.html`): termos de uso, privacidade (o que é guardado, quem
+  participa, por quanto tempo e como pedir para apagar) e cookies (o site não usa cookies; só a escolha de
+  acessibilidade fica no navegador). Se o código mudar o que é guardado ou enviado, este texto precisa mudar junto.
 - **Chaves:** ficam só no `.env` (no computador) ou nas variáveis da Vercel. O `.env` está no `.gitignore` e
   **nunca** deve ir para o GitHub. A chave secreta do Supabase só existe no servidor, nunca no navegador.
 
@@ -451,4 +472,4 @@ bem em notebooks:
 - A calculadora é uma estimativa (tabela Price, sem datas exatas nem carência), e a média do Banco Central é
   atualizada à mão, uma vez por mês. Os exemplos usam a FIPE de novembro de 2026 e envelhecem com ela. A leitura do
   PDF ainda não compara a taxa do contrato com essa média.
-- Falta a página de políticas e termos (o link do rodapé ainda não leva a ela).
+- A página "Políticas e termos" foi escrita pela equipe e ainda não passou por revisão jurídica.
