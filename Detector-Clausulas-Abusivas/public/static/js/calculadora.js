@@ -1,9 +1,10 @@
 /* Calculadora do financiamento (faixa "Calculadora" da página "Envie seu PDF", templates/enviar_pdf.html).
    Para quem ainda não quer enviar o PDF: a pessoa digita o valor do carro, a entrada, as parcelas e a parcela ou a
    taxa (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que abre e fecha deslizando). A calculadora
-   mostra quanto pagaria na média do mercado, o custo real da parcela, os pontos que vale conferir e o quanto deu para
-   comparar (análise básica, parcial ou completa). O cartão muda de arrumação com o resultado (data-arranjo): vazio,
-   básica (sem os valores de "Mais detalhes") ou detalhada (com eles, e com "Para onde vai o total pago").
+   mostra quanto pagaria na média do mercado, o custo real da parcela, para onde vai o dinheiro das parcelas (num
+   gráfico), os pontos que vale conferir e o quanto deu para comparar (análise básica, parcial ou completa).
+   O cartão tem quatro seções, uma embaixo da outra, que abrem e fecham pelo topo: os dados (começa aberta) e, depois
+   da conta, o resultado, as comparações e os pontos a conferir, que aparecem fechadas, uma de cada vez.
    O botão "Testar com um exemplo" abre a janela com 4 exemplos de carros reais: 2 de análise básica e 2 de completa.
    As contas ficam em comum/financiamento.js e rodam no navegador: nada do que a pessoa digita vai para o servidor.
    Os textos entram na página com textContent (nunca innerHTML). */
@@ -43,11 +44,10 @@ function formatarTaxa(taxa) {
   return texto;
 }
 
-/** Uma data ano-mês-dia escrita por extenso. Ex.: dataPorExtenso('2026-12-13') → "13 de dezembro de 2026" */
-function dataPorExtenso(iso) {
-  const [ano, mes, dia] = iso.split('-').map(Number);
-  const data = new Date(ano, mes - 1, dia);
-  const texto = data.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+/** Uma fração em porcentagem inteira (abaixo de 1%, "menos de 1%").
+    Ex.: formatarPorcentagem(0.318) → "32%" · formatarPorcentagem(0.004) → "menos de 1%" */
+function formatarPorcentagem(fracao) {
+  const texto = fracao < 0.01 ? 'menos de 1%' : Math.round(fracao * 100) + '%';
   return texto;
 }
 
@@ -133,13 +133,16 @@ function elementosDaCalculadora() {
   const tela = {
     formulario,
     campos: Object.fromEntries(Object.keys(tiposDosCampos()).map((nome) => [nome, formulario.elements[nome]])),
-    corpo: porId('calc-corpo'),
+    secoes: {
+      dados: porId('calc-dados'),
+      resultado: porId('calc-resultado'),
+      comparacoes: porId('calc-profundidade'),
+      pontos: porId('calc-analise'),
+    },
     detalhes: porId('calc-detalhes'),
     erro: porId('calc-erro'),
-    resultado: porId('calc-resultado'),
     espera: porId('calc-espera'),
     esperaLista: porId('calc-espera-lista'),
-    pronto: porId('calc-pronto'),
     veiculo: porId('calc-veiculo-nome'),
     respostaRotulo: porId('calc-resposta-rotulo'),
     respostaValor: porId('calc-resposta-valor'),
@@ -150,11 +153,9 @@ function elementosDaCalculadora() {
     notaDaMedia: porId('calc-nota-media'),
     barras: porId('calc-barras'),
     composicao: porId('calc-composicao'),
-    analise: porId('calc-analise'),
     contagem: porId('calc-contagem'),
     pontos: porId('calc-pontos'),
     fonte: porId('calc-fonte'),
-    consulta: porId('calc-consulta'),
     cidade: porId('calc-cidade'),
     nivel: porId('calc-nivel'),
     profundidade: porId('calc-profundidade'),
@@ -193,6 +194,33 @@ function lerFormulario(tela) {
     }),
   );
   return dados;
+}
+
+/** O resumo do que foi digitado, no topo da seção "Dados do financiamento" (aparece com ela fechada): o carro, o valor,
+    as parcelas e a taxa, só o que já está preenchido, com os números como estão nos campos (centavos inclusive).
+    Ex.: resumoDosDados({ veiculo: 'Polo 2021', valor: 80000, parcelas: 48, parcela: 2150.5, taxa: null, … }) →
+    "Polo 2021 · R$ 80.000 · 48 × R$ 2.150,50" */
+function resumoDosDados(dados) {
+  const tem = (valor) => Number.isFinite(valor) && valor > 0;
+  const reais = (valor) => `R$\u00a0${escreverNumero(valor, 'reais')}`; // o "R$" não se separa do número
+  const quantas = tem(dados.parcelas) ? dados.parcelas.toLocaleString('pt-BR') : '';
+  const prazo = quantas // "48 × R$ 2.150" não quebra no meio
+    ? `${quantas}\u00a0×\u00a0${tem(dados.parcela) ? reais(dados.parcela) : 'parcelas'}`
+    : tem(dados.parcela)
+      ? `parcela de ${reais(dados.parcela)}`
+      : '';
+  const taxa = tem(dados.taxa)
+    ? `${escreverNumero(dados.taxa, 'taxa')}% ${dados.unidadeDaTaxa === 'ano' ? 'ao ano' : 'ao mês'}`
+    : '';
+  const partes = [dados.veiculo, tem(dados.valor) ? reais(dados.valor) : '', prazo, taxa].filter(Boolean);
+  const resumo = partes.length > 0 ? partes.join(' · ') : 'Nenhum número digitado ainda';
+  return resumo;
+}
+
+/** Escreve no topo da seção "Dados do financiamento" o resumo do que está nos campos agora.
+    Ex.: preencherResumoDosDados(tela) */
+function preencherResumoDosDados(tela) {
+  campoDe(tela.secoes.dados, 'resumo').textContent = resumoDosDados(lerFormulario(tela));
 }
 
 /** Aviso de juros ou CET altos demais (ao mês, talvez a pessoa tenha digitado a taxa ao ano).
@@ -301,10 +329,40 @@ function alternarDetalhes(detalhes, abrir, animar) {
   }
 }
 
-/** Mostra o problema embaixo do formulário, marca o campo (abrindo os detalhes, se ele estiver lá) e põe o foco nele.
-    Ex.: mostrarErro(tela, { campo: 'valor', mensagem: 'Informe o valor do veículo.' }) */
+/** Abre ou fecha uma das quatro seções do cartão (os dados, o resultado, as comparações e os pontos). O botão do topo
+    diz se ela está aberta (aria-expanded) e troca o "Ocultar" pelo "Mostrar" (calculadora.css). Com animar, o conteúdo
+    desliza da altura atual até a nova (0,38 s) e, ao fechar, só some no fim; com as animações pausadas, ou sem animar,
+    ele só aparece ou some. Clicar de novo no meio do deslize volta dali (como no "Mais detalhes").
+    Ex.: alternarSecao(tela.secoes.resultado, true, true) */
+function alternarSecao(secao, abrir, animar) {
+  const conteudo = secao.querySelector('.calc-secao-conteudo');
+  const atual = conteudo.hidden ? 0 : conteudo.offsetHeight;
+  conteudo.getAnimations().forEach((animacao) => animacao.cancel());
+  conteudo.style.overflow = '';
+  secao.dataset.estado = abrir ? 'aberto' : 'fechado';
+  secao.querySelector('.calc-secao-botao').setAttribute('aria-expanded', String(abrir));
+  conteudo.hidden = false;
+  const alvo = abrir ? conteudo.offsetHeight : 0;
+  if (animar && !movimentoReduzido() && Math.abs(alvo - atual) > 1) {
+    conteudo.style.overflow = 'hidden';
+    const deslize = conteudo.animate(
+      { height: [`${atual}px`, `${alvo}px`] },
+      { duration: 380, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)' },
+    );
+    deslize.onfinish = () => {
+      conteudo.style.overflow = '';
+      conteudo.hidden = !abrir;
+    };
+  } else {
+    conteudo.hidden = !abrir;
+  }
+}
+
+/** Mostra o problema embaixo do formulário, marca o campo (abrindo a seção dos dados e os detalhes, se ele estiver lá)
+    e põe o foco nele. Ex.: mostrarErro(tela, { campo: 'valor', mensagem: 'Informe o valor do veículo.' }) */
 function mostrarErro(tela, problema) {
   const campo = tela.campos[problema.campo];
+  if (tela.secoes.dados.dataset.estado !== 'aberto') alternarSecao(tela.secoes.dados, true, false);
   if (tela.detalhes.contains(campo)) alternarDetalhes(tela.detalhes, true, false);
   tela.erro.textContent = problema.mensagem;
   tela.erro.hidden = false;
@@ -560,8 +618,9 @@ function profundidadeDaAnalise(dados, contas) {
 
 /* ---------- resultado ---------- */
 
-/** A resposta em destaque: quanto daria para economizar na média do mercado (ou que o contrato já está na média).
-    Ex.: respostaDoResultado({ economia: 19366, parcela: 2407.63 }).valor → "R$ 19.366" */
+/** A resposta em destaque: quanto daria para economizar na média do mercado (ou que o contrato já está na média), e o
+    resumo dela para o topo da seção "Resultado". Ex.: respostaDoResultado({ economia: 19366, parcela: 2407.63 }) →
+    { valor: 'R$ 19.366', resumo: 'Economia possível de R$ 19.366', … } */
 function respostaDoResultado(contas) {
   const economia = contas.economia;
   const parcelas = economia < contas.parcela * 0.75 ? 'menos de uma parcela' : emParcelas(economia, contas.parcela);
@@ -571,6 +630,7 @@ function respostaDoResultado(contas) {
           rotulo: 'Economia possível com a média do mercado',
           valor: formatarReais(economia),
           detalhe: `O mesmo que ${parcelas} do seu contrato.`,
+          resumo: `Economia possível de ${formatarReais(economia)}`,
         }
       : {
           rotulo: 'Comparado à média do mercado',
@@ -579,6 +639,7 @@ function respostaDoResultado(contas) {
             economia <= -50
               ? `Seu contrato custa ${formatarReais(-economia)} a menos que um financiamento na média.`
               : 'Seu contrato custa o mesmo que um financiamento na média.',
+          resumo: economia <= -50 ? 'Abaixo da média do mercado' : 'Na média do mercado',
         };
   return resposta;
 }
@@ -614,25 +675,29 @@ function linhasDaTabela(contas, referencia) {
 
 /** Para onde vai o total pago: o carro, os juros, as tarifas, os seguros, o IOF e, quando a taxa e a parcela foram
     informadas, o que a parcela paga além disso sem aparecer (outros embutidos, com a mesma folga do pontoDaParcela).
-    As partes somam o total, e as que dão zero ficam de fora. Cada uma tem a chave da cor (calculadora.css), o nome e o
-    valor. Ex.: partesDoTotal({ tarifas: 2398, seguros: 2890, iof: 1835.78 }, contas)[1] →
-    { chave: 'juros', nome: 'Juros', valor: 30976.1 } */
+    As partes somam o total, vêm da maior para a menor, e as que dão zero ficam de fora. Cada uma tem a chave da cor
+    (calculadora.css), o nome, o jeito de escrever no meio de uma frase e o valor.
+    Ex.: partesDoTotal({ tarifas: 2398, seguros: 2890, iof: 1835.78 }, contas)[1] →
+    { chave: 'juros', nome: 'Juros', naFrase: 'os juros', valor: 30976.1 } */
 function partesDoTotal(dados, contas) {
   const folga = Math.max(100, contas.base * 0.005);
   const semNome = contas.embutido === null ? 0 : contas.embutido - contas.extras;
   const embutido = semNome > folga ? semNome : 0;
   const partes = [
-    { chave: 'carro', nome: 'Carro', valor: contas.base },
+    { chave: 'carro', nome: 'Carro', naFrase: 'o carro', valor: contas.base },
     {
       chave: 'juros',
       nome: contas.taxaEstimada ? 'Juros (estimados)' : 'Juros',
+      naFrase: contas.taxaEstimada ? 'os juros (estimados)' : 'os juros',
       valor: Math.max(0, contas.total - contas.base - contas.extras - embutido),
     },
-    { chave: 'tarifas', nome: 'Tarifas', valor: dados.tarifas || 0 },
-    { chave: 'seguros', nome: 'Seguros', valor: dados.seguros || 0 },
-    { chave: 'iof', nome: 'IOF', valor: dados.iof || 0 },
-    { chave: 'embutido', nome: 'Outros embutidos', valor: embutido },
-  ].filter((parte) => parte.valor > 0);
+    { chave: 'tarifas', nome: 'Tarifas', naFrase: 'as tarifas', valor: dados.tarifas || 0 },
+    { chave: 'seguros', nome: 'Seguros', naFrase: 'os seguros', valor: dados.seguros || 0 },
+    { chave: 'iof', nome: 'IOF', naFrase: 'o IOF', valor: dados.iof || 0 },
+    { chave: 'embutido', nome: 'Outros embutidos', naFrase: 'outros valores embutidos', valor: embutido },
+  ]
+    .filter((parte) => parte.valor > 0)
+    .sort((a, b) => b.valor - a.valor);
   return partes;
 }
 
@@ -662,28 +727,62 @@ function preencherComparacao(tela, contas, referencia, dados) {
   barra('media').querySelector('[data-campo="total"]').textContent = formatarReais(contas.media.total);
 }
 
-/** Preenche "Para onde vão os R$ … das parcelas": a barra com um pedaço por parte, do tamanho do valor dela, e a lista
-    com a cor, o nome e o valor de cada uma.
+/** Preenche o gráfico "Para onde vão os R$ … das parcelas": uma linha por parte, da maior para a menor, com o nome, a
+    barra do tamanho da parte no total (--parte; o trilho apagado é o total) e o valor. A porcentagem fica na dica do
+    mouse e, para quem usa leitor de tela, no fim da linha. Embaixo, quanto vai além do carro e para onde.
     Ex.: preencherComposicao(tela, partesDoTotal(dados, contas), contas.total) */
 function preencherComposicao(tela, partes, total) {
   const bloco = tela.composicao;
+  const alemDoCarro = partes.filter((parte) => parte.chave !== 'carro');
+  const resto = alemDoCarro.reduce((soma, parte) => soma + parte.valor, 0);
   campoDe(bloco, 'titulo').textContent = `Para onde vão os ${formatarReais(total)} das parcelas`;
-  campoDe(bloco, 'barra').replaceChildren(
-    ...partes.map((parte) => {
-      const pedaco = criar('i');
-      pedaco.dataset.parte = parte.chave;
-      pedaco.style.flexGrow = String(parte.valor);
-      return pedaco;
-    }),
-  );
   campoDe(bloco, 'lista').replaceChildren(
-    ...partes.map((parte) => {
+    ...partes.map((parte, ordem) => {
       const item = criar('li');
+      const trilho = criar('span', 'calc-grafico-trilho');
+      const porcentagem = formatarPorcentagem(parte.valor / total);
       item.dataset.parte = parte.chave;
-      item.append(criar('span', '', parte.nome), criar('b', '', formatarReais(parte.valor)));
+      item.dataset.porcentagem = porcentagem;
+      item.style.setProperty('--parte', `${(parte.valor / total) * 100}%`);
+      item.style.setProperty('--ordem', String(ordem));
+      trilho.setAttribute('aria-hidden', 'true');
+      trilho.append(criar('i'));
+      item.append(
+        criar('span', 'calc-grafico-nome', parte.nome),
+        trilho,
+        criar('b', '', formatarReais(parte.valor)),
+        criar('span', 'so-leitor', `, ${porcentagem} do total`),
+      );
       return item;
     }),
   );
+  campoDe(bloco, 'conclusao').textContent =
+    resto > 0
+      ? `Além do carro, ${formatarReais(resto)} (${formatarPorcentagem(resto / total)} do total) vão para ` +
+        `${juntarComE(alemDoCarro.map((parte) => parte.naFrase))}.`
+      : 'Todo o valor das parcelas paga o carro.';
+}
+
+/** Mostra a dica do gráfico perto do mouse, com o valor em destaque, o nome e a porcentagem da linha que está embaixo
+    dele, e acende essa linha; fora das linhas (ou quando o mouse sai do gráfico), apaga a dica.
+    Ex.: moverDicaDoGrafico(tela, evento) */
+function moverDicaDoGrafico(tela, evento) {
+  const bloco = tela.composicao;
+  const dica = campoDe(bloco, 'dica');
+  const linha = evento.type === 'pointerleave' ? null : evento.target.closest('.calc-grafico li');
+  bloco.querySelectorAll('.calc-grafico li').forEach((item) => item.classList.toggle('acesa', item === linha));
+  dica.hidden = !linha;
+  if (linha) {
+    const caixa = bloco.getBoundingClientRect();
+    const nome = linha.querySelector('.calc-grafico-nome').textContent;
+    dica.dataset.parte = linha.dataset.parte;
+    campoDe(dica, 'dica-valor').textContent = linha.querySelector('b').textContent;
+    campoDe(dica, 'dica-nome').textContent = `${nome} · ${linha.dataset.porcentagem} do total`;
+    const metade = dica.offsetWidth / 2;
+    const x = Math.min(Math.max(evento.clientX - caixa.left, metade), caixa.width - metade);
+    dica.style.left = `${x}px`;
+    dica.style.top = `${linha.getBoundingClientRect().top - caixa.top}px`;
+  }
 }
 
 /** Um ponto a conferir: bolinha, título, nível, explicação e a norma (quando há).
@@ -722,17 +821,20 @@ function preencherAnalise(tela, pontos) {
   tela.pontos.dataset.quantos = String(pontos.length);
 }
 
-/** Preenche o quanto a análise comparou: a etiqueta do resultado ("Análise básica") e o quadro das comparações, com a
-    conta ("1 de 6 comparações"), as 6 comparações (feitas acesas, as que faltam apagadas), o texto e o botão para
-    comparar mais: num exemplo, ele abre os exemplos completos; nos números da pessoa, leva ao primeiro campo que falta.
-    Ex.: preencherProfundidade(tela, profundidadeDaAnalise(dados, contas), null) */
+/** Preenche a seção do quanto a análise comparou. No topo, a conta ("1 de 6 comparações"), o tipo de análise ("Análise
+    básica") e os 6 tracinhos (acesos os das comparações feitas); dentro, as 6 comparações (feitas acesas, as que
+    faltam tracejadas), o texto e o botão para comparar mais: num exemplo, ele abre os exemplos completos; nos números
+    da pessoa, leva ao primeiro campo que falta. Ex.: preencherProfundidade(tela, profundidadeDaAnalise(dados, contas),
+    null) */
 function preencherProfundidade(tela, profundidade, exemplo) {
   const bloco = tela.profundidade;
   const botao = campoDe(bloco, 'completar');
   bloco.dataset.nivel = profundidade.nivel;
-  tela.nivel.dataset.nivel = profundidade.nivel;
   tela.nivel.textContent = profundidade.nome;
   campoDe(bloco, 'conta').textContent = profundidade.conta;
+  campoDe(bloco, 'medidor').replaceChildren(
+    ...profundidade.comparacoes.map((comparacao) => criar('i', comparacao.feita ? 'feita' : '')),
+  );
   campoDe(bloco, 'comparacoes').replaceChildren(
     ...profundidade.comparacoes.map((comparacao) => {
       const item = criar('li', comparacao.feita ? 'feita' : '', comparacao.nome);
@@ -745,24 +847,30 @@ function preencherProfundidade(tela, profundidade, exemplo) {
   botao.textContent = exemplo ? 'Ver um exemplo completo' : 'Completar os números';
 }
 
-/** Faz as contas e preenche o resultado inteiro (resposta, custo real, tabela, barras, "Para onde vai o total pago",
-    pontos e o quanto deu para comparar). Escolhe a arrumação do cartão: básica, sem os valores de "Mais detalhes", ou
-    detalhada, com eles (e só então aparece "Para onde vai o total pago"). As cores do seu contrato seguem o nível dos
+/** As barras do resultado (o total das parcelas e o gráfico de para onde vai o dinheiro) crescem do zero, uma depois da
+    outra (calculadora.css). Dois quadros de espera: o navegador precisa desenhar a largura zero antes.
+    Ex.: crescerBarras(tela) (quando a seção "Resultado" abre ou as contas mudam com ela aberta) */
+function crescerBarras(tela) {
+  const blocos = [tela.barras, tela.composicao];
+  blocos.forEach((bloco) => bloco.classList.remove('visivel'));
+  requestAnimationFrame(() => requestAnimationFrame(() => blocos.forEach((bloco) => bloco.classList.add('visivel'))));
+}
+
+/** Faz as contas e preenche as seções do resultado (resposta, custo real, tabela, barras, o gráfico de para onde vai o
+    dinheiro, pontos e o quanto deu para comparar) e os resumos dos topos. As cores do seu contrato seguem o nível dos
     juros; num exemplo, aparece a cidade dele. Ex.: mostrarContas(tela, lerFormulario(tela), null) */
 function mostrarContas(tela, dados, exemplo) {
   const referencia = referenciaDoMercado();
   const contas = contasDoFinanciamento(dados, referencia);
   const resposta = respostaDoResultado(contas);
   const custo = destaqueDoCusto(contas);
-  const profundidade = profundidadeDaAnalise(dados, contas);
-  const detalhada = profundidade.nivel !== 'basica';
-  const barras = [tela.barras, tela.composicao];
+  const resultado = tela.secoes.resultado;
 
-  tela.corpo.dataset.arranjo = detalhada ? 'detalhada' : 'basica';
-  tela.resultado.style.setProperty('--cor-contrato', corDoContrato(pontoDaTaxa(contas, referencia).nivel));
+  resultado.style.setProperty('--cor-contrato', corDoContrato(pontoDaTaxa(contas, referencia).nivel));
   tela.veiculo.textContent = dados.veiculo ? ` · ${dados.veiculo}` : '';
   tela.cidade.textContent = exemplo ? `Exemplo em ${exemplo.cidade}` : '';
   tela.cidade.hidden = !exemplo;
+  campoDe(resultado, 'resumo').textContent = `${resposta.resumo} · custo real de ${custo.valor} ao mês`;
   tela.respostaRotulo.textContent = resposta.rotulo;
   tela.respostaValor.textContent = resposta.valor;
   tela.respostaDetalhe.textContent = resposta.detalhe;
@@ -771,31 +879,44 @@ function mostrarContas(tela, dados, exemplo) {
   preencherComparacao(tela, contas, referencia, dados);
   preencherComposicao(tela, partesDoTotal(dados, contas), contas.total);
   preencherAnalise(tela, pontosAConferir(dados, contas, referencia));
-  preencherProfundidade(tela, profundidade, exemplo);
-  tela.composicao.hidden = !detalhada;
-  tela.espera.hidden = true;
-  tela.pronto.hidden = false;
-  tela.profundidade.hidden = false;
-  tela.analise.hidden = false;
-  // as barras crescem depois de aparecer (dois quadros: o navegador precisa desenhar a largura zero antes)
-  barras.forEach((bloco) => bloco.classList.remove('visivel'));
-  requestAnimationFrame(() => requestAnimationFrame(() => barras.forEach((bloco) => bloco.classList.add('visivel'))));
+  preencherProfundidade(tela, profundidadeDaAnalise(dados, contas), exemplo);
+  preencherResumoDosDados(tela);
+  if (resultado.dataset.estado === 'aberto') crescerBarras(tela);
 }
 
-/** Rola a página até o resultado, se o começo dele não estiver na metade de cima da tela. */
-function rolarAteOResultado(tela) {
-  const topo = tela.resultado.getBoundingClientRect().top;
-  if (topo < 0 || topo > innerHeight * 0.5) {
-    window.scrollTo({
-      top: Math.max(0, topo + window.scrollY - 16),
-      behavior: movimentoReduzido() ? 'auto' : 'smooth',
-    });
+/** Mostra as seções do resultado depois de uma conta pedida (botão Calcular ou exemplo), no lugar do aviso "O resultado
+    computará:". Na primeira vez, elas aparecem fechadas, uma de cada vez, subindo com um brilho que atravessa o topo
+    (calculadora.css); nas outras, ficam abertas ou fechadas como a pessoa deixou, e só o brilho passa de novo, para
+    mostrar que os números mudaram. Com as animações pausadas, só aparecem. Ex.: apresentarSecoes(tela) */
+function apresentarSecoes(tela) {
+  const secoes = [tela.secoes.resultado, tela.secoes.comparacoes, tela.secoes.pontos];
+  const novas = secoes[0].hidden;
+  tela.espera.hidden = true;
+  secoes.forEach((secao) => {
+    if (novas) alternarSecao(secao, false, false);
+    secao.hidden = false;
+    secao.classList.remove('surgindo', 'atualizando');
+    if (!movimentoReduzido()) {
+      secao.getBoundingClientRect(); // o navegador registra a retirada da classe, e a animação recomeça do zero
+      secao.classList.add(novas ? 'surgindo' : 'atualizando');
+    }
+  });
+}
+
+/** Rola a página até as seções do resultado ficarem à vista (do topo da primeira ao fim da última), sem passar do topo
+    da primeira. Ex.: rolarAteAsSecoes(tela) */
+function rolarAteAsSecoes(tela) {
+  const topo = tela.secoes.resultado.getBoundingClientRect().top - 16;
+  const fim = tela.secoes.pontos.getBoundingClientRect().bottom + 16 - innerHeight;
+  const deslocamento = topo < 0 ? topo : fim > 0 ? Math.min(fim, topo) : 0;
+  if (deslocamento !== 0) {
+    window.scrollBy({ top: deslocamento, behavior: movimentoReduzido() ? 'auto' : 'smooth' });
   }
 }
 
-/** Confere o formulário e calcula. Pedido pelo botão (ou pelo exemplo), mostra o erro ou leva o foco ao resultado;
-    nas mudanças depois da primeira conta, só refaz as contas quando está tudo certo (sem mexer no foco).
-    Ex.: calcular(estado, true) */
+/** Confere o formulário e calcula. Pedido pelo botão (ou pelo exemplo), mostra o erro ou as seções do resultado, com o
+    foco no topo da primeira; nas mudanças depois da primeira conta, só refaz as contas quando está tudo certo (sem
+    mexer no foco nem nas seções). Ex.: calcular(estado, true) */
 function calcular(estado, pedido) {
   const dados = lerFormulario(estado.tela);
   const problema = problemaDosDados(dados);
@@ -805,9 +926,10 @@ function calcular(estado, pedido) {
       mostrarErro(estado.tela, problema);
     } else {
       mostrarContas(estado.tela, dados, estado.exemplo);
+      apresentarSecoes(estado.tela);
       estado.calculou = true;
-      estado.tela.resultado.focus({ preventScroll: true });
-      rolarAteOResultado(estado.tela);
+      estado.tela.secoes.resultado.querySelector('.calc-secao-botao').focus({ preventScroll: true });
+      rolarAteAsSecoes(estado.tela);
     }
   } else if (estado.calculou && !problema) {
     mostrarContas(estado.tela, dados, estado.exemplo);
@@ -904,9 +1026,9 @@ function usarExemplo(estado, exemplo) {
   calcular(estado, true);
 }
 
-/** O botão para comparar mais, embaixo do quanto a análise comparou: num exemplo, abre os exemplos completos; nos
-    números da pessoa, leva ao primeiro que falta (a taxa, a parcela ou um dos detalhes, abrindo "Mais detalhes").
-    Ex.: compararMais(estado) */
+/** O botão para comparar mais, na seção das comparações: num exemplo, abre os exemplos completos; nos números da
+    pessoa, leva ao primeiro que falta (a taxa, a parcela ou um dos detalhes), abrindo a seção dos dados e o "Mais
+    detalhes", se estiverem fechados. Ex.: compararMais(estado) */
 function compararMais(estado) {
   const tela = estado.tela;
   const dados = lerFormulario(tela);
@@ -915,64 +1037,78 @@ function compararMais(estado) {
   if (estado.exemplo) {
     abrirExemplos(estado, 'completa');
   } else {
+    if (tela.secoes.dados.dataset.estado !== 'aberto') alternarSecao(tela.secoes.dados, true, true);
     if (tela.detalhes.contains(campo)) alternarDetalhes(tela.detalhes, true, true);
     campo.focus();
   }
 }
 
-/** Escreve a média do Banco Central usada nas contas: a taxa e o mês dela no selo da explicação e, no rodapé do
-    cartão, o dia em que ela foi consultada. Ex.: preencherReferencia(tela, referenciaDoMercado()) → "1,97% ao mês",
-    "Taxa de outubro de 2026" e "13 de dezembro de 2026" */
+/** Escreve no selo do topo a média do Banco Central usada nas contas: a taxa e o mês dela.
+    Ex.: preencherReferencia(tela, referenciaDoMercado()) → "1,97% ao mês" e "Taxa de outubro de 2026" */
 function preencherReferencia(tela, referencia) {
   campoDe(tela.fonte, 'taxa').textContent = `${formatarTaxa(referencia.aoMes)} ao mês`;
   campoDe(tela.fonte, 'mes').textContent = `Taxa de ${referencia.mes}`;
-  tela.consulta.dateTime = referencia.consultadaEm;
-  tela.consulta.textContent = dataPorExtenso(referencia.consultadaEm);
 }
 
-/** Mede o caminho do ponto branco do aviso "O resultado computará:", da primeira à última bolinha (--percurso, que o
-    CSS usa na animação), e mede de novo quando a lista muda de tamanho (texto maior, tela girada, aviso que volta).
-    Ex.: medirPercursoDaEspera(tela) */
+/** Mede o caminho do ponto branco do aviso "O resultado computará:", da primeira à última bolinha: na largura, quando
+    os itens estão lado a lado (--percurso-x), e na altura, quando estão um embaixo do outro (--percurso-y). O CSS usa
+    os dois na animação, e o calculadora.js mede de novo quando a lista muda de tamanho (texto maior, tela girada,
+    aviso que volta). Ex.: medirPercursoDaEspera(tela) */
 function medirPercursoDaEspera(tela) {
   const lista = tela.esperaLista;
   const observador = new ResizeObserver(() => {
-    const itens = lista.children;
-    lista.style.setProperty('--percurso', `${itens[itens.length - 1].offsetTop - itens[0].offsetTop}px`);
+    const primeiro = lista.firstElementChild;
+    const ultimo = lista.lastElementChild;
+    lista.style.setProperty('--percurso-x', `${ultimo.offsetLeft - primeiro.offsetLeft}px`);
+    lista.style.setProperty('--percurso-y', `${ultimo.offsetTop - primeiro.offsetTop}px`);
   });
   observador.observe(lista);
 }
 
-/** Volta ao começo (botão Limpar): sem erro, sem contas pendentes e o aviso "O resultado computará:" no lugar do
-    resultado (os campos são esvaziados pelo próprio navegador). Ex.: recomecar(estado) */
+/** Volta ao começo (botão Limpar): sem erro, sem contas pendentes, as seções do resultado escondidas (na próxima conta
+    elas voltam fechadas) e o aviso "O resultado computará:" no lugar delas. Os campos são esvaziados pelo próprio
+    navegador, logo depois: só então o resumo da seção dos dados é escrito de novo. Ex.: recomecar(estado) */
 function recomecar(estado) {
   const tela = estado.tela;
   clearTimeout(estado.espera);
   estado.calculou = false;
   estado.exemplo = null;
   limparErro(tela);
-  tela.corpo.dataset.arranjo = 'vazio';
   tela.espera.hidden = false;
-  tela.pronto.hidden = true;
-  tela.profundidade.hidden = true;
-  tela.analise.hidden = true;
+  [tela.secoes.resultado, tela.secoes.comparacoes, tela.secoes.pontos].forEach((secao) => {
+    secao.hidden = true;
+    secao.classList.remove('surgindo', 'atualizando');
+  });
+  setTimeout(() => preencherResumoDosDados(tela));
 }
 
 /* ---------- início ---------- */
 
-/** Liga a calculadora: botão Calcular (ou Enter), Limpar, a janela dos exemplos, o botão para comparar mais, o
-    "Mais detalhes" que desliza, a arrumação dos números ao sair de um campo e as contas refeitas a cada mudança depois
-    da primeira (que deixam de ser um exemplo assim que a pessoa mexe nos números). Escreve também a média usada, com o
-    mês e o dia da consulta, e mede o caminho do ponto branco do aviso.
-    Ex.: iniciarCalculadora() (uma vez, quando a página abre) */
+/** Liga a calculadora: botão Calcular (ou Enter), Limpar, a janela dos exemplos, o botão para comparar mais, as
+    seções e o "Mais detalhes" que abrem e fecham deslizando, a dica do gráfico, a arrumação dos números ao sair de um
+    campo e as contas refeitas a cada mudança depois da primeira (que deixam de ser um exemplo assim que a pessoa mexe
+    nos números). Escreve também a média usada e o mês dela, o resumo dos dados e mede o caminho do ponto branco do
+    aviso. Ex.: iniciarCalculadora() (uma vez, quando a página abre) */
 export function iniciarCalculadora() {
   const tela = elementosDaCalculadora();
   const estado = { tela, calculou: false, espera: 0, exemplo: null };
   const referencia = referenciaDoMercado();
   const tipos = tiposDosCampos();
+  const grafico = campoDe(tela.composicao, 'lista');
 
   preencherReferencia(tela, referencia);
   preencherExemplos(estado, referencia);
+  preencherResumoDosDados(tela);
   medirPercursoDaEspera(tela);
+  Object.values(tela.secoes).forEach((secao) => {
+    secao.querySelector('.calc-secao-botao').addEventListener('click', () => {
+      const abrir = secao.dataset.estado !== 'aberto';
+      alternarSecao(secao, abrir, true);
+      if (abrir && secao === tela.secoes.resultado) crescerBarras(tela);
+    });
+  });
+  grafico.addEventListener('pointermove', (evento) => moverDicaDoGrafico(tela, evento));
+  grafico.addEventListener('pointerleave', (evento) => moverDicaDoGrafico(tela, evento));
   tela.detalhes.querySelector('summary').addEventListener('click', (evento) => {
     evento.preventDefault(); // quem abre e fecha é o alternarDetalhes, deslizando
     alternarDetalhes(tela.detalhes, tela.detalhes.dataset.estado !== 'aberto', true);
@@ -990,6 +1126,7 @@ export function iniciarCalculadora() {
   tela.formulario.addEventListener('reset', () => recomecar(estado));
   tela.formulario.addEventListener('input', () => {
     estado.exemplo = null; // a pessoa mudou um número: já não é o exemplo
+    preencherResumoDosDados(tela);
     clearTimeout(estado.espera);
     estado.espera = setTimeout(() => calcular(estado, false), 300);
   });

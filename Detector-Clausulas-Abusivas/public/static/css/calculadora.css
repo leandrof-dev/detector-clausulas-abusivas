@@ -6,20 +6,24 @@
    (.env-link), o aviso de erro (.env-erro) e a contagem dos pontos (.env-contagem). As classes novas começam com
    "calc-".
      --cor            âmbar da faixa
+     --recuo          margem dos lados de dentro de cada seção do cartão
+     --cor-secao      cor de cada seção (o ícone, a borda e o brilho que atravessa o topo quando ela aparece)
+     --ordem          ordem das seções do resultado (0, 1 e 2): uma aparece depois da outra
      --cor-contrato   cor do seu contrato na tabela e nas barras: vermelho bem acima da média, âmbar acima e azul
                       dentro dela (calculadora.js)
      --cor-media      verde da média do mercado (o mesmo do "ajustado" da página inicial)
      --cor-ponto      cor de cada ponto a conferir · --total = comprimento de cada barra do total
      --cor-nivel      cor do tipo de análise: âmbar na básica e na parcial, verde na completa (data-nivel)
      --cor-item       cor de cada bolinha do aviso "O resultado computará:" (--cor-seguinte: a da próxima)
-     --percurso       caminho do ponto branco do aviso, da primeira à última bolinha (calculadora.js)
-     --fundo-parte    cor de cada parte de "Para onde vai o total pago" (data-parte)
+     --percurso-x/-y  caminho do ponto branco do aviso, da primeira à última bolinha (calculadora.js)
+     --cor-parte      cor de cada parte do gráfico de para onde vai o dinheiro (data-parte); --fundo-parte é o
+                      preenchimento da barra (listrado no que foi embutido sem nome) e --parte, o tamanho dela
 
-   Índice: 1. Faixa e cartão · 2. Formulário · 3. Antes da conta: "O resultado computará:"
-           4. Resultado (resposta, custo real, tabela, barras e para onde vai o total pago)
-           5. Pontos a conferir e o quanto a análise comparou · 6. Média do Banco Central e janela dos exemplos
-           7. Faixa "Tabela Price" · 8. Arrumação do cartão (vazio, básica e detalhada) e telas menores
-           9. Animações pausadas e alto contraste
+   Índice: 1. Faixa e cartão · 2. Seções que abrem e fecham · 3. Dados do financiamento (formulário)
+           4. Antes da conta: "O resultado computará:" · 5. Resultado (economia, custo real, tabela, barras e
+           o gráfico de para onde vai o dinheiro) · 6. Comparações e pontos a conferir
+           7. Topo da faixa ("Como funciona" e a média do Banco Central) e janela dos exemplos
+           8. Faixa "Tabela Price" · 9. Computador e telas menores · 10. Animações pausadas e alto contraste
    ========================================================================== */
 /* ---------- 1. Faixa e cartão ---------- */
 .calc-faixa {
@@ -27,44 +31,238 @@
   --cor-media: #5fe0a8;
   --cor-nivel: #ffb454;
 }
-/* análise completa em verde (calculadora.js põe data-nivel no resultado; a janela dos exemplos já vem com ele) */
+/* análise completa em verde (calculadora.js põe data-nivel na seção das comparações; a janela dos exemplos já vem
+   com ele) */
 [data-nivel="completa"] {
   --cor-nivel: #5fe0a8;
 }
 .calc-cartao {
-  padding: clamp(16px, 2.2vw, 34px);
+  padding: clamp(14px, 2.2vw, 34px);
   font-variant-numeric: tabular-nums;
 }
-/* no celular, tudo um embaixo do outro: o formulário, o resultado, o quanto deu para comparar e os pontos. No
-   computador, cada arrumação tem o seu desenho (seção 8) */
+/* as quatro seções, uma embaixo da outra, na largura toda. As letras do cartão (e o "em" das medidas das seções)
+   crescem com o texto maior do painel de acessibilidade */
 .calc-corpo {
+  container: calc-corpo / inline-size;
+  --recuo: clamp(14px, 1.6vw, 24px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: clamp(24px, 3vw, 48px);
+  gap: clamp(10px, 1vw, 14px);
   margin-top: 1.3em;
+  font-size: calc(clamp(13.5px, 1vw, 15.5px) * var(--texto));
 }
-/* subtítulos de dentro do cartão: "Resultado" e "Pontos a conferir" */
-.calc-subtitulo {
-  color: #e6ecf7;
-  font-size: calc(clamp(13px, 1.1vw, 17px) * var(--texto));
-  font-weight: 600;
+/* ---------- 2. Seções que abrem e fecham ---------- */
+/* cada seção: uma caixa com a borda e a faixinha da esquerda na cor dela (como os cartões), mais acesa quando aberta.
+   Sem a conta, as três do resultado ficam escondidas (hidden) */
+.calc-secao {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: inset 3px 0 0 -1px var(--cor-secao);
+  transition:
+    border-color 0.3s,
+    background-color 0.3s;
 }
-.calc-subtitulo span {
+.calc-secao[hidden] {
+  display: none;
+}
+.calc-secao[data-estado="aberto"] {
+  border-color: color-mix(in srgb, var(--cor-secao) 30%, transparent);
+  background: color-mix(in srgb, var(--cor-secao) 3%, rgba(255, 255, 255, 0.02));
+}
+/* o topo é o botão que abre e fecha: o ícone, o nome, as etiquetas e o resumo (o que fica à mostra com a seção
+   fechada) e, na ponta, "Mostrar" ou "Ocultar" com a setinha. O nome, as etiquetas e o resumo vão um depois do outro
+   e descem para a linha de baixo quando não cabem; o ícone e o "Mostrar" ficam na altura da primeira linha */
+.calc-secao-topo {
+  position: relative;
+  overflow: hidden; /* o brilho que atravessa o topo não passa das bordas */
+  border-radius: 17px;
+}
+.calc-secao[data-estado="aberto"] .calc-secao-topo {
+  border-radius: 17px 17px 0 0;
+}
+.calc-secao-botao {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 0.35em 0.9em;
+  width: 100%;
+  min-height: 3.5em;
+  padding: 0.75em calc(var(--recuo) + 7em) 0.75em calc(var(--recuo) + 2.95em);
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: calc(clamp(14px, 1.08vw, 17px) * var(--texto));
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+.calc-secao-botao:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+.calc-secao-icone {
+  position: absolute;
+  left: var(--recuo);
+  top: 1.75em; /* o meio da primeira linha */
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 2.1em;
+  height: 2.1em;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--cor-secao) 15%, transparent);
+  color: var(--cor-secao);
+}
+.calc-secao-icone svg {
+  width: 1.2em;
+  height: 1.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.calc-secao-nome {
+  min-width: 0;
+  font-size: 1.04em;
+  font-weight: 650;
+}
+.calc-secao-nome span {
   color: #aab5c8;
   font-weight: 500;
 }
-/* ---------- 2. Formulário ---------- */
+/* as etiquetas e o resumo entram na fila do nome, cada um descendo inteiro para a linha de baixo quando não cabe */
+.calc-secao-extra {
+  display: contents;
+  font-size: 0.86em;
+}
+.calc-secao-resumo {
+  color: #c6cfdc;
+}
+/* aberta, o resumo some: o conteúdo já mostra tudo */
+.calc-secao[data-estado="aberto"] .calc-secao-resumo {
+  display: none;
+}
+.calc-secao-extra .env-contagem {
+  margin-left: 0;
+  font-size: 1em;
+}
+.calc-secao-acao {
+  position: absolute;
+  right: var(--recuo);
+  top: 2.08em; /* o meio da primeira linha (1,75em do botão, nas letras menores daqui) */
+  translate: 0 -50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.35em 0.7em 0.35em 0.9em;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 30px;
+  color: #dfe6f2;
+  font-size: 0.84em;
+  font-weight: 600;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+.calc-secao-botao:hover .calc-secao-acao {
+  border-color: color-mix(in srgb, var(--cor-secao) 70%, transparent);
+  background: color-mix(in srgb, var(--cor-secao) 12%, transparent);
+}
+.calc-secao-acao svg {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.3s;
+}
+/* aberta: "Ocultar" e a setinha para cima; fechada: "Mostrar" e a setinha para baixo */
+.calc-secao[data-estado="aberto"] .calc-secao-acao svg {
+  rotate: 180deg;
+}
+.calc-secao[data-estado="aberto"] .calc-mostrar,
+.calc-secao[data-estado="fechado"] .calc-ocultar {
+  display: none;
+}
+/* o conteúdo, que desliza ao abrir e fechar (calculadora.js anima a altura). Ele é a referência das medidas de
+   dentro (@container calc-secao): a arrumação acompanha a largura da seção */
+.calc-secao-conteudo {
+  container: calc-secao / inline-size;
+}
+.calc-secao-dentro {
+  margin-inline: var(--recuo);
+  padding: 1.15em 0 1.35em;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+/* as três seções do resultado aparecem uma de cada vez (--ordem): sobem do fundo e um brilho na cor de cada uma
+   atravessa o topo, como se ela fosse gerada ali (.surgindo, do calculadora.js). Nas contas seguintes, só o brilho
+   passa de novo (.atualizando) */
+.calc-secao-topo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--cor-secao) 28%, transparent) 50%,
+    transparent 80%
+  );
+  translate: -100% 0;
+  pointer-events: none;
+}
+.calc-secao.surgindo {
+  animation: surgir-secao 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--ordem, 0) * 0.16s) both;
+}
+.calc-secao:is(.surgindo, .atualizando) .calc-secao-topo::after {
+  animation: varrer-secao 0.95s ease-in-out calc(var(--ordem, 0) * 0.16s + 0.15s) both;
+}
+.calc-secao.surgindo .calc-secao-icone {
+  animation: acender-icone 0.8s ease-out calc(var(--ordem, 0) * 0.16s + 0.3s) both;
+}
+@keyframes surgir-secao {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes varrer-secao {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
+}
+@keyframes acender-icone {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--cor-secao) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+/* ---------- 3. Dados do financiamento (formulário) ---------- */
+/* os campos lado a lado: 6 numa linha no computador, 3 em telas médias, 2 no tablet e 1 no celular (a taxa, com o
+   "ao mês / ao ano", fica um pouco mais larga). Os rótulos que quebram em duas linhas não desalinham as caixas */
 .calc-formulario {
   color-scheme: dark; /* a lista do "ao mês / ao ano" abre escura */
-  font-size: calc(clamp(13.5px, 1vw, 15.5px) * var(--texto));
 }
 .calc-campos {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1em 1.1em;
+  align-items: end;
 }
-.calc-largo {
-  grid-column: 1 / -1;
+.calc-campo {
+  min-width: 0; /* as colunas da grade podem ficar mais estreitas que o rótulo mais longo */
 }
 .calc-campo > label {
   display: block;
@@ -143,6 +341,7 @@
   background: rgba(255, 85, 102, 0.08);
 }
 .calc-dica {
+  max-width: 62em;
   margin-top: 0.9em;
   color: #aab5c8;
   font-size: 0.88em;
@@ -182,8 +381,10 @@
 .calc-detalhes .calc-campos {
   padding: 0.2em 0 1.1em;
 }
+/* os botões no fim do formulário, à direita (no celular, o "Calcular" ocupa a linha) */
 .calc-botoes {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: 0.8em;
   margin-top: 1.2em;
@@ -211,25 +412,47 @@
   border-color: rgba(255, 255, 255, 0.5);
   color: #fff;
 }
-/* ---------- 3. Antes da conta: "O resultado computará:" ---------- */
-.calc-resultado {
-  container-type: inline-size; /* as letras do resultado acompanham a largura dele: 1cqw = 1% dela */
-  min-width: 0;
+@container calc-secao (min-width: 30em) {
+  .calc-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .calc-botoes .env-botao {
+    flex: none;
+    min-width: 13em;
+  }
 }
-/* direto no fundo, sem caixa: o título e as três coisas que o resultado vai mostrar */
+@container calc-secao (min-width: 48em) {
+  .calc-formulario > .calc-campos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container calc-secao (min-width: 60em) {
+  .calc-detalhes .calc-campos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container calc-secao (min-width: 68em) {
+  .calc-formulario > .calc-campos {
+    grid-template-columns: 1.05fr 1fr 1fr 0.95fr 1fr 1.4fr;
+  }
+}
+/* ---------- 4. Antes da conta: "O resultado computará:" ---------- */
+/* no lugar das seções do resultado, uma caixa tracejada com o título e as três coisas que o resultado vai mostrar,
+   cada uma com uma bolinha da sua cor. No celular, uma embaixo da outra; no computador, lado a lado */
 .calc-espera {
-  padding: 0.4em 0;
+  padding: 1.1em var(--recuo) 1.35em;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
   color: #d3dbe9;
-  font-size: calc(clamp(15px, 1.3vw, 20px) * var(--texto));
+  font-size: calc(clamp(15px, 1.2vw, 19px) * var(--texto));
   line-height: 1.5;
 }
-.calc-espera[hidden],
-.calc-pronto[hidden] {
+.calc-espera[hidden] {
   display: none;
 }
 .calc-espera-titulo {
   color: #fff;
-  font-size: 1.3em;
+  font-size: 1.15em;
   font-weight: 650;
   letter-spacing: -0.01em;
 }
@@ -240,7 +463,7 @@
   position: relative;
   display: grid;
   gap: var(--vao);
-  margin-top: 1.15em;
+  margin-top: 1em;
   list-style: none;
 }
 .calc-espera-lista li {
@@ -273,7 +496,7 @@
   background: linear-gradient(var(--cor-item), var(--cor-seguinte));
   opacity: 0.55;
 }
-/* o ponto branco que desce da primeira à última bolinha (como nos "Cinco passos" da página inicial) */
+/* o ponto branco que corre da primeira à última bolinha (como nos "Cinco passos" da página inicial) */
 .calc-espera-lista::after {
   content: "";
   position: absolute;
@@ -297,84 +520,53 @@
     opacity: 1;
   }
   100% {
-    translate: 0 var(--percurso, 0px);
+    translate: var(--percurso-x, 0px) var(--percurso-y, 0px);
     opacity: 0;
   }
 }
-.calc-botao-contorno {
-  margin-top: 0.3em;
-  padding: 0.7em 1.3em;
-  border: 1px solid var(--cor);
-  border-radius: 40px;
-  background: color-mix(in srgb, var(--cor) 10%, transparent);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s;
+/* lado a lado: as bolinhas numa linha só, com o texto embaixo de cada uma, e o ponto branco correndo para a direita */
+@container calc-corpo (min-width: 46em) {
+  .calc-espera-lista {
+    --vao: 2.4em;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 1.1em;
+  }
+  .calc-espera-lista li {
+    padding: calc(var(--bolinha) + 0.75em) 0 0;
+  }
+  .calc-espera-lista li::before {
+    left: 0;
+    top: 0;
+  }
+  .calc-espera-lista li:not(:last-child)::after {
+    left: calc(var(--bolinha) / 2);
+    top: calc(var(--bolinha) / 2 - 1px);
+    width: calc(100% + var(--vao));
+    height: 2px;
+    background: linear-gradient(90deg, var(--cor-item), var(--cor-seguinte));
+  }
+  .calc-espera-lista::after {
+    left: calc(var(--bolinha) / 2 - 4px);
+    top: calc(var(--bolinha) / 2 - 4px);
+  }
 }
-.calc-botao-contorno:hover {
-  background: color-mix(in srgb, var(--cor) 22%, transparent);
+/* ---------- 5. Resultado: economia, custo real, tabela, barras e o gráfico de para onde vai o dinheiro ---------- */
+/* três colunas no computador (os dois números principais, a tabela com o total das parcelas e o gráfico), duas em
+   telas médias (os números em cima, lado a lado) e uma no celular */
+.calc-resultado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.8em;
 }
-/* ---------- 4. Resultado: resposta, resumo, tabela e barras ---------- */
-/* etiquetas embaixo do título: a cidade (só nos exemplos) e o tipo de análise */
-.calc-etiquetas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45em;
-  margin-top: 0.65em;
-  font-size: calc(clamp(11.5px, 2.5cqw, 13px) * var(--texto));
-}
-.calc-cidade,
-.calc-nivel {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.25em 0.75em;
-  border-radius: 20px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-.calc-cidade[hidden] {
-  display: none;
-}
-/* a cidade, com um alfinete de mapa na frente */
-.calc-cidade {
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.05);
-  color: #dfe6f2;
-}
-/* o alfinete: um quadrado com três cantos redondos, girado (a ponta fica para baixo) */
-.calc-cidade::before {
-  content: "";
-  flex: none;
-  width: 0.55em;
-  height: 0.55em;
-  margin: 0 0.1em 0.15em;
-  border: 0.17em solid var(--cor);
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-}
-/* o tipo de análise: âmbar na básica e na parcial, verde na completa */
-.calc-nivel {
-  border: 1px solid color-mix(in srgb, var(--cor-nivel) 55%, transparent);
-  background: color-mix(in srgb, var(--cor-nivel) 14%, transparent);
-  color: #fff;
-}
-/* os dois números principais, lado a lado: a economia possível na média do mercado (em verde, como a economia da
-   página inicial) e, depois de um traço, o custo real da parcela, só com a largura que precisa (até 13em). No
-   resultado estreito, um embaixo do outro */
+/* os dois números principais: a economia possível na média do mercado (em verde, como a economia da página inicial)
+   e o custo real da parcela, num quadro âmbar que chama a atenção */
 .calc-destaques {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.9em clamp(14px, 4cqw, 26px);
-  margin-top: 0.8em;
-  padding-bottom: clamp(14px, 4cqw, 22px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: calc(clamp(13px, 3cqw, 16px) * var(--texto));
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 1.2em;
 }
-.calc-resposta small,
-.calc-custo small {
+.calc-resposta small {
   display: block;
   color: #a3aec0;
   font-size: 1em;
@@ -383,7 +575,8 @@
   display: block;
   margin: 0.3em 0 0.15em;
   color: var(--cor-media);
-  font-size: calc(clamp(30px, 9cqw, 46px) * var(--texto));
+  font-size: calc(clamp(30px, 3.1vw, 46px) * var(--texto));
+  font-variant-numeric: normal;
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.1;
@@ -391,55 +584,65 @@
 .calc-resposta span {
   color: #d3dbe9;
 }
+/* o custo real: o número grande em âmbar, com brilho, num quadro com a borda e o fundo da mesma cor */
 .calc-custo {
-  max-width: 13em;
-  padding-left: clamp(14px, 4cqw, 26px);
-  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  align-self: start;
+  padding: 0.95em 1.1em 1.05em;
+  border: 1px solid rgba(255, 180, 84, 0.6);
+  border-radius: 16px;
+  background:
+    radial-gradient(130% 150% at 0% 0%, rgba(255, 180, 84, 0.22), transparent 62%),
+    linear-gradient(135deg, rgba(255, 180, 84, 0.1), rgba(255, 107, 122, 0.07));
+  box-shadow: 0 12px 34px -16px rgba(255, 180, 84, 0.65);
+}
+.calc-custo small {
+  display: block;
+  color: #ffd9a3;
+  font-size: 0.8em;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 .calc-custo b {
   display: block;
-  margin: 0.45em 0 0.25em;
-  color: #fff;
-  font-size: calc(clamp(20px, 4.8cqw, 28px) * var(--texto));
-  font-weight: 700;
+  margin: 0.3em 0 0.25em;
+  color: #ffc46b;
+  font-size: calc(clamp(26px, 2.5vw, 36px) * var(--texto));
+  font-variant-numeric: normal;
+  font-weight: 750;
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: 1.1;
+  text-shadow: 0 0 22px rgba(255, 180, 84, 0.45);
 }
 /* o "ao mês" menor ao lado da taxa, como o "R$" de um preço: assim o número cabe numa linha */
 .calc-custo-unidade {
-  color: #c6cfdc;
-  font-size: 0.58em;
+  color: #ffd9a3;
+  font-size: 0.55em;
   font-weight: 600;
   letter-spacing: 0;
+  text-shadow: none;
 }
 .calc-custo > span {
-  color: #c6cfdc;
+  color: #f0dcc2;
   font-size: 0.92em;
-}
-@container (max-width: 400px) {
-  .calc-destaques {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .calc-custo {
-    max-width: none;
-    padding: 0.9em 0 0;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    border-left: 0;
-  }
+  line-height: 1.45;
 }
 /* tabela: seu contrato (na cor dos juros), a média (em verde) e a diferença, com os valores alinhados à direita.
    Com o texto maior (painel de acessibilidade), as letras crescem até onde os três valores ainda cabem lado a lado */
 .calc-tabela {
   container: calc-tabela / inline-size;
-  margin-top: 1.2em;
-  font-size: min(calc(clamp(13px, 3cqw, 16px) * var(--texto)), max(clamp(13px, 3cqw, 16px), 5.2cqw));
+  font-size: min(calc(clamp(13px, 1vw, 15px) * var(--texto)), max(clamp(13px, 1vw, 15px), 5.2cqw));
 }
 .calc-tabela-cabecalho,
 .calc-tabela-linha {
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) repeat(3, minmax(0, 1fr));
-  column-gap: clamp(8px, 2.4cqw, 16px);
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  column-gap: clamp(8px, 1vw, 16px);
   align-items: baseline;
+}
+/* um título que quebra em duas linhas ("Seu contrato") fica alinhado embaixo com os outros */
+.calc-tabela-cabecalho {
+  align-items: end;
 }
 .calc-tabela-linha {
   border-top: 1px solid rgba(255, 255, 255, 0.07);
@@ -449,7 +652,7 @@
   color: #8995aa;
   font-size: max(calc(10px * var(--texto)), 0.7em);
   font-weight: 600;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.07em;
   text-align: right;
   text-transform: uppercase;
 }
@@ -478,8 +681,8 @@
   font-weight: 600;
 }
 /* quando a tabela não cabe numa linha só (celular, ou texto maior), cada linha vira dois andares: o nome em cima e,
-   embaixo, o seu contrato, a média e a diferença (27em = a largura que ela precisa numa linha, nas letras dela) */
-@container calc-tabela (max-width: 27em) {
+   embaixo, o seu contrato, a média e a diferença (24em = a largura que ela precisa numa linha, nas letras dela) */
+@container calc-tabela (max-width: 24em) {
   .calc-tabela-cabecalho,
   .calc-tabela-linha {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -510,14 +713,14 @@
 .calc-nota {
   margin-top: 0.6em;
   color: #aab5c8;
-  font-size: calc(clamp(12px, 2.5cqw, 13.5px) * var(--texto));
+  font-size: calc(clamp(12px, 0.92vw, 13.5px) * var(--texto));
   line-height: 1.5;
 }
 /* total das parcelas: barras finas na mesma escala (--total), a do seu contrato na cor dos juros e a da média em
-   verde, com a diferença tracejada no fim. Crescem quando o resultado aparece (.visivel, do calculadora.js) */
+   verde, com a diferença tracejada no fim. Crescem quando o resultado abre (.visivel, do calculadora.js) */
 .calc-barras {
   margin-top: 1.2em;
-  font-size: calc(clamp(12px, 2.8cqw, 14.5px) * var(--texto));
+  font-size: calc(clamp(12px, 0.95vw, 14.5px) * var(--texto));
 }
 .calc-barras-topo {
   display: flex;
@@ -605,112 +808,303 @@
 .calc-barras.sem-diferenca .calc-barra.media .calc-parte-total {
   border-radius: 5px;
 }
-/* "Para onde vão os R$ … das parcelas" (só com os valores de "Mais detalhes"): uma barra fina, dividida em partes do
-   tamanho de cada valor, com 2px entre elas, e a lista com a cor, o nome e o valor de cada parte. A barra cresce
-   depois das do total (.visivel, do calculadora.js). As cores foram conferidas num simulador de daltonismo (todas se
-   distinguem umas das outras): o carro em cinza azulado, os juros em vermelho (como na tabela Price), as tarifas em
-   âmbar, os seguros em lilás, o IOF em azul e o que foi embutido sem nome, listrado */
+/* o gráfico "Para onde vão os R$ … das parcelas": uma linha por parte, da maior para a menor, com o nome e o valor
+   em cima e, embaixo, a barra do tamanho da parte no total (--parte) sobre o trilho apagado na cor dela, que é o
+   total. As barras saem da esquerda (o canto reto) e crescem uma depois da outra quando o resultado abre (.visivel,
+   do calculadora.js). As cores foram conferidas num simulador de daltonismo (todas se distinguem umas das outras): o
+   carro em cinza azulado, os juros em vermelho (como na tabela Price), as tarifas em âmbar, os seguros em lilás, o
+   IOF em azul e o que foi embutido sem nome, listrado. Os textos ficam em branco e cinza, nunca na cor da barra */
 .calc-composicao {
-  margin-top: 1.25em;
-  padding-top: 1.1em;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: calc(clamp(12px, 2.8cqw, 14.5px) * var(--texto));
-}
-.calc-composicao[hidden] {
-  display: none;
+  position: relative; /* a dica do mouse fica por cima do gráfico */
+  font-size: calc(clamp(12.5px, 0.95vw, 14.5px) * var(--texto));
 }
 .calc-composicao [data-parte="carro"] {
-  --fundo-parte: #5f6f8c;
+  --cor-parte: #5f6f8c;
 }
 .calc-composicao [data-parte="juros"] {
-  --fundo-parte: #ff6b7a;
+  --cor-parte: #ff6b7a;
 }
 .calc-composicao [data-parte="tarifas"] {
-  --fundo-parte: #ffb454;
+  --cor-parte: #ffb454;
 }
 .calc-composicao [data-parte="seguros"] {
-  --fundo-parte: #b496ff;
+  --cor-parte: #b496ff;
 }
 .calc-composicao [data-parte="iof"] {
-  --fundo-parte: #7fd4ff;
+  --cor-parte: #7fd4ff;
 }
 .calc-composicao [data-parte="embutido"] {
+  --cor-parte: #e6ecf7;
   --fundo-parte: repeating-linear-gradient(135deg, #e6ecf7 0 2px, rgba(230, 236, 247, 0.28) 2px 5px);
 }
 .calc-composicao-titulo {
   display: block;
-  color: #c6cfdc;
+  color: #e6ecf7;
+  font-weight: 600;
 }
-.calc-composicao-barra {
-  display: flex;
-  gap: 2px;
-  height: 10px;
-  margin: 0.7em 0 0.85em;
-  overflow: hidden;
-  border-radius: 5px;
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.6s;
-}
-.calc-composicao.visivel .calc-composicao-barra {
-  clip-path: inset(0 0 0 0);
-}
-.calc-composicao-barra i {
-  flex: 1 1 0;
-  min-width: 3px;
-  background: var(--fundo-parte);
-}
-.calc-composicao-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45em 1.5em;
+.calc-grafico {
+  display: grid;
+  gap: 0.25em;
+  margin-top: 0.75em;
   list-style: none;
 }
-.calc-composicao-lista li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
+.calc-grafico li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "nome valor"
+    "trilho trilho";
+  align-items: baseline;
+  gap: 0.35em 1em;
+  margin: 0 -0.5em;
+  padding: 0.35em 0.5em 0.5em;
+  border-radius: 10px;
+  transition: background-color 0.2s;
+}
+/* a linha embaixo do mouse acende */
+.calc-grafico li.acesa {
+  background: rgba(255, 255, 255, 0.055);
+}
+.calc-grafico-nome {
+  grid-area: nome;
   color: #c6cfdc;
 }
-.calc-composicao-lista li::before {
-  content: "";
-  flex: none;
-  width: 0.75em;
-  height: 0.75em;
-  border-radius: 3px;
-  background: var(--fundo-parte);
-}
-.calc-composicao-lista b {
+.calc-grafico b {
+  grid-area: valor;
   color: #fff;
   font-weight: 650;
   white-space: nowrap;
 }
-/* ---------- 5. Pontos a conferir ---------- */
-/* o título, a contagem, os cartões e o convite para enviar o PDF, um embaixo do outro. Quando a coluna é mais alta
-   que os cartões (arrumação básica), a lista cresce e os cartões esticam junto, sem sobrar espaço embaixo */
-.calc-analise {
-  display: flex;
-  flex-direction: column;
-  gap: 1em;
+.calc-grafico-trilho {
+  grid-area: trilho;
+  display: block;
+  height: 12px;
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in srgb, var(--cor-parte) 16%, transparent);
 }
-.calc-analise[hidden] {
+.calc-grafico-trilho i {
+  display: block;
+  width: max(var(--parte), 3px);
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--fundo-parte, var(--cor-parte));
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.35s + var(--ordem, 0) * 0.09s);
+}
+.calc-composicao.visivel .calc-grafico-trilho i {
+  clip-path: inset(0 0 0 0);
+}
+.calc-grafico li.acesa .calc-grafico-trilho i {
+  filter: brightness(1.18);
+}
+.calc-composicao-conclusao {
+  margin-top: 0.75em;
+  color: #c6cfdc;
+  line-height: 1.5;
+}
+/* a dica do mouse: o valor em destaque, embaixo o nome e a porcentagem, com um tracinho na cor da parte */
+.calc-grafico-dica {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 0.1em;
+  padding: 0.5em 0.8em 0.55em 1.15em;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  background: #0b1220;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.75);
+  color: #c6cfdc;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% calc(-100% - 6px);
+}
+.calc-grafico-dica[hidden] {
   display: none;
 }
-.calc-analise-topo {
+.calc-grafico-dica::before {
+  content: "";
+  position: absolute;
+  left: 0.5em;
+  top: 0.6em;
+  bottom: 0.6em;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--cor-parte);
+}
+.calc-grafico-dica b {
+  color: #fff;
+  font-size: 1.1em;
+  font-weight: 700;
+}
+/* telas médias: os dois números em cima, lado a lado, e embaixo a tabela e o gráfico */
+@container calc-secao (min-width: 34em) {
+  .calc-resultado {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.2em;
+  }
+  .calc-destaques {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.2em 2.2em;
+  }
+}
+/* computador: três colunas separadas por linhas finas */
+@container calc-secao (min-width: 66em) {
+  .calc-resultado {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
+    column-gap: 0;
+  }
+  .calc-destaques {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 2.2em;
+  }
+  .calc-comparacao,
+  .calc-composicao {
+    padding-left: 2.2em;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .calc-comparacao {
+    padding-right: 2.2em;
+  }
+}
+/* ---------- 6. Comparações e pontos a conferir ---------- */
+/* no topo da seção das comparações, a etiqueta do tipo de análise: âmbar na básica e na parcial, verde na completa */
+.calc-profundidade {
+  --cor-secao: var(--cor-nivel);
+}
+.calc-cidade,
+.calc-nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.75em;
+  border-radius: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+.calc-cidade[hidden] {
+  display: none;
+}
+/* a cidade (só nos exemplos), com um alfinete de mapa na frente */
+.calc-cidade {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #dfe6f2;
+}
+/* o alfinete: um quadrado com três cantos redondos, girado (a ponta fica para baixo) */
+.calc-cidade::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  margin: 0 0.1em 0.15em;
+  border: 0.17em solid var(--cor);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+.calc-nivel {
+  border: 1px solid color-mix(in srgb, var(--cor-nivel) 55%, transparent);
+  background: color-mix(in srgb, var(--cor-nivel) 14%, transparent);
+  color: #fff;
+}
+/* dentro: as 6 comparações numa linha (as feitas acesas, as que faltam tracejadas) e, embaixo, o que mais números
+   trariam e, à direita, o botão para comparar mais. No celular, um embaixo do outro */
+.calc-profundidade .calc-secao-dentro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 1em;
+}
+.calc-comparacoes {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6em 1em;
+  gap: 0.45em;
+  list-style: none;
 }
-.calc-analise-topo .env-contagem {
-  font-size: calc(clamp(11.5px, 0.85vw, 13.5px) * var(--texto));
+.calc-comparacoes li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.3em 0.75em;
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border-radius: 20px;
+  color: #929eb3;
+  font-size: 0.92em;
+}
+.calc-comparacoes li::before {
+  content: "";
+  flex: none;
+  width: 0.55em;
+  height: 0.55em;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.calc-comparacoes li.feita {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--cor-nivel) 50%, transparent);
+  background: color-mix(in srgb, var(--cor-nivel) 12%, transparent);
+  color: #fff;
+}
+.calc-comparacoes li.feita::before {
+  border-color: var(--cor-nivel);
+  background: var(--cor-nivel);
+}
+.calc-profundidade p {
+  max-width: 62em;
+  color: #d3dbe9;
+  line-height: 1.55;
+}
+.calc-botao-contorno {
+  padding: 0.7em 1.3em;
+  border: 1px solid var(--cor-nivel);
+  border-radius: 40px;
+  background: color-mix(in srgb, var(--cor-nivel) 10%, transparent);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.calc-botao-contorno:hover {
+  background: color-mix(in srgb, var(--cor-nivel) 22%, transparent);
+}
+.calc-botao-contorno[hidden] {
+  display: none;
+}
+@container calc-secao (min-width: 46em) {
+  .calc-profundidade .calc-secao-dentro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "comparacoes comparacoes"
+      "texto botao";
+    align-items: center;
+    column-gap: 2em;
+  }
+  .calc-comparacoes {
+    grid-area: comparacoes;
+  }
+  .calc-profundidade p {
+    grid-area: texto;
+  }
+  .calc-botao-contorno {
+    grid-area: botao;
+  }
+}
+/* os pontos a conferir: cartões na cor do nível de cada um (como na leitura do PDF). No celular, um embaixo do outro;
+   em telas médias, dois por linha; no computador, numa grade de 6 colunas, sem buraco no fim: 3 ou 6 pontos, três por
+   linha (6 pontos = 3 colunas e 2 linhas); 2 ou 4, dois por linha; 5, três em cima e dois embaixo; 1, a linha toda,
+   com o título à esquerda e o texto à direita (data-quantos, do calculadora.js) */
+.calc-analise .calc-secao-dentro {
+  display: grid;
+  gap: 1em;
 }
 .calc-pontos {
-  flex: 1;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21em), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.8em;
   list-style: none;
-  font-size: calc(clamp(13px, 1vw, 15px) * var(--texto));
 }
 .calc-ponto {
   display: grid;
@@ -759,117 +1153,59 @@
   justify-self: start;
   text-align: left;
 }
-/* o quanto a análise comparou (um quadro na cor do tipo de análise): a conta ("1 de 6 comparações"), as 6 comparações
-   (as feitas acesas, as que faltam tracejadas), o que mais números trariam e o botão para comparar mais. Quando o
-   quadro estica (arrumação básica), o botão fica no pé dele */
-.calc-profundidade {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.8em;
-  padding: 1.05em 1.15em 1.15em;
-  border: 1px solid color-mix(in srgb, var(--cor-nivel) 32%, transparent);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--cor-nivel) 5%, rgba(255, 255, 255, 0.02));
-  font-size: calc(clamp(13px, 1vw, 15px) * var(--texto));
-}
-.calc-profundidade[hidden] {
-  display: none;
-}
-.calc-profundidade-titulo {
-  color: #fff;
-  font-size: 1.06em;
-  font-weight: 650;
-}
-.calc-comparacoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45em;
-  list-style: none;
-}
-.calc-comparacoes li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  padding: 0.3em 0.75em;
-  border: 1px dashed rgba(255, 255, 255, 0.24);
-  border-radius: 20px;
-  color: #929eb3;
-  font-size: 0.92em;
-}
-.calc-comparacoes li::before {
-  content: "";
-  flex: none;
-  width: 0.55em;
-  height: 0.55em;
-  border: 1.5px solid currentColor;
-  border-radius: 50%;
-}
-.calc-comparacoes li.feita {
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--cor-nivel) 50%, transparent);
-  background: color-mix(in srgb, var(--cor-nivel) 12%, transparent);
-  color: #fff;
-}
-.calc-comparacoes li.feita::before {
-  border-color: var(--cor-nivel);
-  background: var(--cor-nivel);
-}
-.calc-profundidade p {
-  max-width: 60em;
-  color: #d3dbe9;
-  line-height: 1.55;
-}
-.calc-profundidade .calc-botao-contorno {
-  margin-top: auto;
-  border-color: var(--cor-nivel);
-  background: color-mix(in srgb, var(--cor-nivel) 10%, transparent);
-}
-.calc-profundidade .calc-botao-contorno[hidden] {
-  display: none;
-}
 .calc-proximo {
   color: #d3dbe9;
-  font-size: calc(clamp(13px, 1vw, 15px) * var(--texto));
   line-height: 1.5;
 }
 .calc-proximo a {
   color: var(--cor);
   font-weight: 600;
 }
-/* rodapé do cartão: só o dia em que a média do Banco Central foi consultada, num selo dourado com um calendário */
-.calc-rodape {
-  display: flex;
-  align-items: center;
-  gap: 0.6em;
-  width: fit-content;
-  max-width: 100%;
-  margin-top: clamp(20px, 2.2vw, 30px);
-  padding: 0.55em 1.1em 0.55em 0.85em;
-  border: 1px solid rgba(255, 180, 84, 0.6);
-  border-radius: 40px;
-  background: linear-gradient(90deg, rgba(255, 180, 84, 0.18), rgba(255, 180, 84, 0.06));
-  box-shadow: 0 0 24px -8px rgba(255, 180, 84, 0.55);
-  color: #ffd391;
-  font-size: calc(clamp(12.5px, 0.95vw, 14.5px) * var(--texto));
-  font-weight: 600;
-  line-height: 1.4;
+@container calc-secao (min-width: 40em) {
+  .calc-pontos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-.calc-rodape svg {
-  flex: none;
-  width: 1.4em;
-  height: 1.4em;
-  fill: none;
-  stroke: #ffb454;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+/* dois por linha com um número ímpar de pontos: o último ocupa a linha toda */
+@container calc-secao (40em <= width < 60em) {
+  .calc-ponto:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
-.calc-rodape time {
-  color: #fff;
+@container calc-secao (min-width: 60em) {
+  .calc-pontos {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .calc-pontos .calc-ponto {
+    grid-column: span 2;
+  }
+  .calc-pontos:is([data-quantos="2"], [data-quantos="4"]) .calc-ponto,
+  .calc-pontos[data-quantos="5"] .calc-ponto:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .calc-pontos[data-quantos="1"] .calc-ponto {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    column-gap: 1.6em;
+  }
+  .calc-pontos[data-quantos="1"] .calc-ponto > p {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
-/* ---------- 6. Média do Banco Central e janela dos exemplos ---------- */
-/* selo da média do Banco Central, embaixo da explicação: a taxa e o mês dela (o dia da consulta fica no rodapé) */
+/* ---------- 7. Topo da faixa ("Como funciona" e a média do Banco Central) e janela dos exemplos ---------- */
+/* "Como funciona": uma caixa pequena no estilo das do FAQ (o cartão de vidro, com o ícone e o título em cima de uma
+   linha) e o texto que explica a calculadora */
+.calc-como {
+  max-width: 36em;
+}
+.calc-como p {
+  margin-top: 0.85em;
+  color: #c3cddd;
+  font-size: calc(clamp(14px, 1.05vw, 16.5px) * var(--texto));
+  line-height: 1.6;
+}
+/* selo da média do Banco Central, embaixo da caixa: a taxa e o mês dela */
 .calc-fonte {
   display: flex;
   align-items: flex-start;
@@ -1015,7 +1351,7 @@
 .calc-medidor i.feita {
   background: var(--cor-nivel);
 }
-/* ---------- 7. Faixa "Tabela Price" ---------- */
+/* ---------- 8. Faixa "Tabela Price" ---------- */
 /* a última faixa da página: fica bem afastada do rodapé */
 .price-faixa > .grade {
   padding-bottom: clamp(150px, 24vh, 280px);
@@ -1114,10 +1450,9 @@
 .price-documento.sem-3d {
   display: none;
 }
-/* ---------- 8. Arrumação do cartão (vazio, básica e detalhada) e telas menores ---------- */
-/* computador: o título à esquerda e a explicação à direita, as duas começando na mesma altura (a explicação não sobe
-   acima do título), e o cartão largo embaixo. No cartão, cada arrumação (data-arranjo, do calculadora.js) tem as suas
-   áreas: o formulário sempre à esquerda e o resultado à direita */
+/* ---------- 9. Computador e telas menores ---------- */
+/* computador: o título à esquerda e, à direita, a caixa "Como funciona" e a média do Banco Central, as duas colunas
+   começando na mesma altura (a caixa não sobe acima do título), e o cartão largo embaixo */
 @media (min-width: 901px) {
   .calc-faixa .grade {
     grid-template-columns: minmax(0, 1fr);
@@ -1133,132 +1468,12 @@
     grid-column: 1 / -1;
     justify-self: start;
   }
-  /* o título grande tem mais ar em cima das letras: o texto desce um pouco para as letras começarem juntas */
-  .calc-explicacao .subtitulo {
-    margin-top: 0.2em;
-  }
-  .calc-corpo {
-    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
-    grid-template-areas: "formulario resultado";
-    align-items: start;
-    row-gap: clamp(20px, 2.2vw, 30px);
-  }
-  .calc-formulario {
-    grid-area: formulario;
-  }
-  .calc-resultado {
-    grid-area: resultado;
-  }
-  .calc-profundidade {
-    grid-area: profundidade;
-  }
-  .calc-analise {
-    grid-area: analise;
-  }
-  /* vazio: o "O resultado computará:" fica no meio da altura do formulário */
-  .calc-corpo[data-arranjo="vazio"] > .calc-resultado {
-    align-self: center;
-  }
-  /* depois da conta, o resultado vai até o fim do formulário: quando o formulário é mais alto, a sobra vira ar antes
-     da tabela, das barras e de "Para onde vai o total pago" (as linhas vazias de 1fr), e não um buraco no fim */
-  .calc-corpo:not([data-arranjo="vazio"]) > .calc-resultado {
-    display: grid;
-    align-self: stretch;
-  }
-  .calc-corpo:not([data-arranjo="vazio"]) .calc-pronto:not([hidden]) {
-    display: grid;
-    grid-template-rows: auto auto auto 1fr auto auto 1fr auto 1fr auto;
-  }
-  .calc-pronto > .calc-tabela {
-    grid-row: 5;
-  }
-  .calc-pronto > .calc-nota {
-    grid-row: 6;
-  }
-  .calc-pronto > .calc-barras {
-    grid-row: 8;
-  }
-  .calc-pronto > .calc-composicao {
-    grid-row: 10;
-  }
-  /* depois da conta, uma linha na largura toda separa as contas da análise (o ::after também é um item da grade) */
-  .calc-corpo:not([data-arranjo="vazio"])::after {
-    content: "";
-    grid-area: divisoria;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  /* básica (sem os valores de "Mais detalhes"): o formulário e o resultado têm quase a mesma altura. Embaixo do
-     formulário, o quanto deu para comparar; embaixo do resultado, os pontos (um ou dois, lado a lado). Os dois esticam
-     até a mesma altura */
-  .calc-corpo[data-arranjo="basica"] {
-    grid-template-areas:
-      "formulario resultado"
-      "divisoria divisoria"
-      "profundidade analise";
-  }
-  .calc-corpo[data-arranjo="basica"] > :is(.calc-profundidade, .calc-analise) {
-    align-self: stretch;
-  }
-  .calc-corpo[data-arranjo="basica"] .calc-pontos {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr));
-  }
-  /* detalhada (com eles): o resultado ganha "Para onde vai o total pago" e fica da altura do formulário com os
-     detalhes abertos. Embaixo, o quanto deu para comparar numa faixa larga (a conta e as comparações numa linha, o
-     texto e o botão na de baixo) e os pontos na largura toda */
-  .calc-corpo[data-arranjo="detalhada"] {
-    grid-template-areas:
-      "formulario resultado"
-      "divisoria divisoria"
-      "profundidade profundidade"
-      "analise analise";
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-profundidade {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "titulo comparacoes comparacoes"
-      "texto texto botao";
-    align-items: center;
-    gap: 0.8em clamp(16px, 2vw, 28px);
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-profundidade-titulo {
-    grid-area: titulo;
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-comparacoes {
-    grid-area: comparacoes;
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-profundidade p {
-    grid-area: texto;
-    max-width: none;
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-profundidade .calc-botao-contorno {
-    grid-area: botao;
-    margin-top: 0;
-  }
-  /* os pontos numa grade de 6 colunas, sem buraco no fim: 3 ou 6 pontos, três por linha; 2 ou 4, dois por linha; 5,
-     três em cima e dois embaixo; 1, a linha toda, com o título à esquerda e o texto à direita */
-  .calc-corpo[data-arranjo="detalhada"] .calc-pontos {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-ponto {
-    grid-column: span 2;
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-pontos:is([data-quantos="2"], [data-quantos="4"]) .calc-ponto,
-  .calc-corpo[data-arranjo="detalhada"] .calc-pontos[data-quantos="5"] .calc-ponto:nth-child(n + 4) {
-    grid-column: span 3;
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-pontos[data-quantos="1"] .calc-ponto {
-    grid-column: 1 / -1;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    column-gap: 1.6em;
-  }
-  .calc-corpo[data-arranjo="detalhada"] .calc-pontos[data-quantos="1"] .calc-ponto > p {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
 }
-/* celular e tablet: a pasta da tabela Price, menor, embaixo do texto */
+/* celular e tablet: a caixa "Como funciona" embaixo do título e a pasta da tabela Price, menor, embaixo do texto */
 @media (max-width: 900px) {
+  .calc-explicacao {
+    margin-top: 1.4em;
+  }
   .price-documento {
     width: min(100%, 440px);
   }
@@ -1269,11 +1484,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* celular: um campo por linha e, no total, o nome e o valor em cima e a barra embaixo */
+/* celular: no total das parcelas, o nome e o valor em cima e a barra embaixo */
 @media (max-width: 480px) {
-  .calc-campos {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .calc-barra {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -1284,22 +1496,53 @@
     min-width: 0;
   }
 }
-/* ---------- 9. Animações pausadas e alto contraste ---------- */
-/* animações pausadas (<html data-movimento="pausado">, ver o comum.css): as barras e o "+" aparecem direto (e o
-   "Mais detalhes" abre sem deslizar: calculadora.js) */
+/* cartão estreito (celular, ou texto bem maior): no topo de cada seção, só a setinha num círculo, para sobrar
+   espaço para o nome. O "Mostrar" e o "Ocultar" continuam escritos para o leitor de tela */
+@container calc-corpo (max-width: 30em) {
+  .calc-secao-botao {
+    padding-right: calc(var(--recuo) + 2.7em);
+  }
+  .calc-secao-acao {
+    padding: 0.4em;
+  }
+  .calc-secao-acao > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* ---------- 10. Animações pausadas e alto contraste ---------- */
+/* animações pausadas (<html data-movimento="pausado">, ver o comum.css): as barras, a setinha e o "+" mudam direto,
+   as seções do resultado aparecem sem subir nem brilhar, e elas e o "Mais detalhes" abrem sem deslizar
+   (calculadora.js) */
 :root[data-movimento="pausado"]
-  :is(.calc-trilho, .calc-composicao-barra, .calc-caixa, .calc-limpar, .calc-botao-contorno, .calc-exemplo) {
+  :is(
+    .calc-trilho,
+    .calc-grafico-trilho i,
+    .calc-grafico li,
+    .calc-secao,
+    .calc-secao-acao,
+    .calc-secao-acao svg,
+    .calc-caixa,
+    .calc-limpar,
+    .calc-botao-contorno,
+    .calc-exemplo
+  ) {
   transition: none;
 }
 :root[data-movimento="pausado"] .calc-detalhes summary::after {
   transition: none;
 }
-/* o ponto branco do "O resultado computará:" não desce: some (a linha e as bolinhas ficam) */
+/* o ponto branco do "O resultado computará:" não corre: some (a linha e as bolinhas ficam) */
 :root[data-movimento="pausado"] .calc-espera-lista::after {
   display: none;
 }
-/* alto contraste (<html data-contraste="alto">, ver o comum.css): textos cinza em branco e campos com borda forte.
-   O brilho atrás da pasta da tabela Price é parte do fundo: some (a pasta 3D fica igual) */
+/* alto contraste (<html data-contraste="alto">, ver o comum.css): textos cinza em branco, campos, seções e quadros
+   com borda forte e fundo preto. O brilho atrás da pasta da tabela Price é parte do fundo: some (a pasta 3D fica
+   igual) */
 :root[data-contraste="alto"] .price-documento::before {
   display: none;
 }
@@ -1310,13 +1553,16 @@
 }
 :root[data-contraste="alto"]
   :is(
+    .calc-como p,
     .calc-campo > label,
     .calc-campo > label small,
     .calc-detalhes summary small,
     .calc-caixa > span,
     .calc-dica,
     .calc-espera,
-    .calc-subtitulo span,
+    .calc-secao-nome span,
+    .calc-secao-resumo,
+    .calc-secao-acao,
     .calc-resposta small,
     .calc-resposta span,
     .calc-custo small,
@@ -1329,7 +1575,9 @@
     .calc-legenda,
     .calc-barra > span,
     .calc-composicao-titulo,
-    .calc-composicao-lista li,
+    .calc-grafico-nome,
+    .calc-composicao-conclusao,
+    .calc-grafico-dica,
     .calc-ponto p,
     .calc-proximo,
     .calc-fonte,
@@ -1343,8 +1591,16 @@
   ) {
   color: #fff;
 }
-:root[data-contraste="alto"] :is(.calc-exemplo, .calc-comparacoes li, .calc-cidade) {
+:root[data-contraste="alto"]
+  :is(.calc-exemplo, .calc-comparacoes li, .calc-cidade, .calc-secao-acao, .calc-espera, .calc-grafico-dica) {
   border-color: rgba(255, 255, 255, 0.7);
+}
+:root[data-contraste="alto"] :is(.calc-secao, .calc-custo) {
+  border-color: rgba(255, 255, 255, 0.75);
+  background: #000;
+}
+:root[data-contraste="alto"] .calc-custo b {
+  text-shadow: none;
 }
 :root[data-contraste="alto"] .calc-caixa {
   border-color: rgba(255, 255, 255, 0.75);

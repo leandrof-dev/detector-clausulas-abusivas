@@ -202,17 +202,29 @@
       >
         <i class="fundo-faixa"></i>
         <div class="grade">
-          <!-- no computador, o título à esquerda e a explicação à direita, as duas começando na mesma altura -->
+          <!-- no computador, o título à esquerda e, à direita, a caixa "Como funciona" (no estilo das do FAQ) e a média
+               do Banco Central, as duas colunas começando na mesma altura -->
           <div class="calc-texto">
             <span class="etiqueta">Calculadora</span>
             <h2 id="calc-titulo">Ainda sem o PDF? <span class="destaque">Comece pelas contas.</span></h2>
             <div class="calc-explicacao">
-              <p class="subtitulo">
-                Digite os números do financiamento: a calculadora mostra quanto ele custa de verdade, compara com a
-                média do Banco Central e aponta o que vale conferir no contrato.
-              </p>
+              <div class="cartao env-card calc-como" data-inclinacao="nenhuma">
+                <div class="cartao-titulo">
+                  <span class="icone" style="color: var(--cor)">
+                    <svg viewBox="0 0 24 24">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M12 11v5.5M12 7.6h.01" />
+                    </svg>
+                  </span>
+                  <h3>Como funciona</h3>
+                </div>
+                <p>
+                  Digite os números do financiamento: a calculadora mostra quanto ele custa de verdade, compara com a
+                  média do Banco Central e aponta o que vale conferir no contrato.
+                </p>
+              </div>
               <!-- a média usada nas contas e o mês dela (calculadora.js preenche com a referenciaDoMercado() do
-                   comum/financiamento.js, onde ela é atualizada). O dia da consulta fica no rodapé do cartão -->
+                   comum/financiamento.js, onde ela é atualizada) -->
               <p class="calc-fonte" id="calc-fonte">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" />
@@ -224,8 +236,10 @@
               </p>
             </div>
           </div>
-          <!-- cartão reto (data-inclinacao="nenhuma"), para os campos não se mexerem. A arrumação muda com o resultado
-               (data-arranjo no .calc-corpo, do calculadora.js; veja a seção 8 do calculadora.css) -->
+          <!-- cartão reto (data-inclinacao="nenhuma"), para os campos não se mexerem. Dentro, quatro seções na largura
+               toda, uma embaixo da outra, que abrem e fecham pelo topo (calculadora.js): os dados do financiamento
+               (começa aberta) e, depois da conta, o resultado, as comparações e os pontos a conferir, que aparecem
+               fechadas, uma de cada vez (veja a seção 8 do calculadora.css) -->
           <div class="cartao env-card calc-cartao" data-inclinacao="nenhuma">
             <div class="cartao-titulo">
               <span class="icone" style="color: var(--cor)">
@@ -240,315 +254,426 @@
               </button>
             </div>
 
-            <!-- vazio: o formulário e, ao lado, o que o resultado vai mostrar. Básica (sem os valores de "Mais
-                 detalhes"): o formulário e o resultado lado a lado e, embaixo, o quanto deu para comparar e os pontos.
-                 Completa (com eles): o resultado ganha "Para onde vai o total pago", e as comparações e os pontos
-                 ocupam a largura toda. No celular, tudo um embaixo do outro -->
-            <div class="calc-corpo" id="calc-corpo" data-arranjo="vazio">
-              <form class="calc-formulario" id="calc-formulario" novalidate>
-                <div class="calc-campos">
-                  <div class="calc-campo calc-largo">
-                    <label for="calc-veiculo">Veículo <small>opcional</small></label>
-                    <div class="calc-caixa">
-                      <input
-                        id="calc-veiculo"
-                        name="veiculo"
-                        type="text"
-                        maxlength="60"
-                        autocomplete="off"
-                        placeholder="Ex.: Polo 2021"
-                      />
-                    </div>
-                  </div>
-                  <div class="calc-campo">
-                    <label for="calc-valor">Valor do veículo</label>
-                    <div class="calc-caixa">
-                      <span aria-hidden="true">R$</span>
-                      <input
-                        id="calc-valor"
-                        name="valor"
-                        type="text"
-                        inputmode="decimal"
-                        autocomplete="off"
-                        placeholder="80.000"
-                        aria-required="true"
-                      />
-                    </div>
-                  </div>
-                  <div class="calc-campo">
-                    <label for="calc-entrada">Entrada <small>opcional</small></label>
-                    <div class="calc-caixa">
-                      <span aria-hidden="true">R$</span>
-                      <input
-                        id="calc-entrada"
-                        name="entrada"
-                        type="text"
-                        inputmode="decimal"
-                        autocomplete="off"
-                        placeholder="20.000"
-                      />
-                    </div>
-                  </div>
-                  <div class="calc-campo">
-                    <label for="calc-parcelas">Número de parcelas</label>
-                    <div class="calc-caixa">
-                      <input
-                        id="calc-parcelas"
-                        name="parcelas"
-                        type="text"
-                        inputmode="numeric"
-                        autocomplete="off"
-                        placeholder="48"
-                        aria-required="true"
-                      />
-                    </div>
-                  </div>
-                  <div class="calc-campo">
-                    <label for="calc-parcela">Valor da parcela</label>
-                    <div class="calc-caixa">
-                      <span aria-hidden="true">R$</span>
-                      <input
-                        id="calc-parcela"
-                        name="parcela"
-                        type="text"
-                        inputmode="decimal"
-                        autocomplete="off"
-                        placeholder="2.150"
-                        aria-describedby="calc-dica"
-                      />
-                    </div>
-                  </div>
-                  <div class="calc-campo calc-largo">
-                    <label for="calc-taxa">Taxa de juros do contrato</label>
-                    <div class="calc-caixa">
-                      <input
-                        id="calc-taxa"
-                        name="taxa"
-                        type="text"
-                        inputmode="decimal"
-                        autocomplete="off"
-                        placeholder="2,5"
-                        aria-describedby="calc-dica"
-                      />
-                      <span aria-hidden="true">%</span>
-                      <label class="so-leitor" for="calc-taxa-unidade">Taxa ao mês ou ao ano</label>
-                      <select id="calc-taxa-unidade" name="unidadeDaTaxa">
-                        <option value="mes" selected>ao mês</option>
-                        <option value="ano">ao ano</option>
-                      </select>
-                    </div>
+            <div class="calc-corpo">
+              <!-- SEÇÃO 1 · DADOS DO FINANCIAMENTO: os campos lado a lado. Fechada, o topo resume o que foi
+                   digitado -->
+              <div class="calc-secao" id="calc-dados" data-estado="aberto" style="--cor-secao: #9cc2ff">
+                <h4 class="calc-secao-topo">
+                  <button
+                    class="calc-secao-botao"
+                    type="button"
+                    aria-expanded="true"
+                    aria-controls="calc-dados-conteudo"
+                  >
+                    <span class="calc-secao-icone" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" /></svg>
+                    </span>
+                    <span class="calc-secao-nome">Dados do financiamento</span>
+                    <span class="calc-secao-extra">
+                      <span class="calc-secao-resumo" data-campo="resumo"></span>
+                    </span>
+                    <span class="calc-secao-acao">
+                      <span class="calc-mostrar">Mostrar</span><span class="calc-ocultar">Ocultar</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                    </span>
+                  </button>
+                </h4>
+                <div class="calc-secao-conteudo" id="calc-dados-conteudo">
+                  <div class="calc-secao-dentro">
+                    <form class="calc-formulario" id="calc-formulario" novalidate>
+                      <div class="calc-campos">
+                        <div class="calc-campo">
+                          <label for="calc-veiculo">Veículo <small>opcional</small></label>
+                          <div class="calc-caixa">
+                            <input
+                              id="calc-veiculo"
+                              name="veiculo"
+                              type="text"
+                              maxlength="60"
+                              autocomplete="off"
+                              placeholder="Ex.: Polo 2021"
+                            />
+                          </div>
+                        </div>
+                        <div class="calc-campo">
+                          <label for="calc-valor">Valor do veículo</label>
+                          <div class="calc-caixa">
+                            <span aria-hidden="true">R$</span>
+                            <input
+                              id="calc-valor"
+                              name="valor"
+                              type="text"
+                              inputmode="decimal"
+                              autocomplete="off"
+                              placeholder="80.000"
+                              aria-required="true"
+                            />
+                          </div>
+                        </div>
+                        <div class="calc-campo">
+                          <label for="calc-entrada">Entrada <small>opcional</small></label>
+                          <div class="calc-caixa">
+                            <span aria-hidden="true">R$</span>
+                            <input
+                              id="calc-entrada"
+                              name="entrada"
+                              type="text"
+                              inputmode="decimal"
+                              autocomplete="off"
+                              placeholder="20.000"
+                            />
+                          </div>
+                        </div>
+                        <div class="calc-campo">
+                          <label for="calc-parcelas">Número de parcelas</label>
+                          <div class="calc-caixa">
+                            <input
+                              id="calc-parcelas"
+                              name="parcelas"
+                              type="text"
+                              inputmode="numeric"
+                              autocomplete="off"
+                              placeholder="48"
+                              aria-required="true"
+                            />
+                          </div>
+                        </div>
+                        <div class="calc-campo">
+                          <label for="calc-parcela">Valor da parcela</label>
+                          <div class="calc-caixa">
+                            <span aria-hidden="true">R$</span>
+                            <input
+                              id="calc-parcela"
+                              name="parcela"
+                              type="text"
+                              inputmode="decimal"
+                              autocomplete="off"
+                              placeholder="2.150"
+                              aria-describedby="calc-dica"
+                            />
+                          </div>
+                        </div>
+                        <div class="calc-campo calc-campo-taxa">
+                          <label for="calc-taxa">Taxa de juros do contrato</label>
+                          <div class="calc-caixa">
+                            <input
+                              id="calc-taxa"
+                              name="taxa"
+                              type="text"
+                              inputmode="decimal"
+                              autocomplete="off"
+                              placeholder="2,5"
+                              aria-describedby="calc-dica"
+                            />
+                            <span aria-hidden="true">%</span>
+                            <label class="so-leitor" for="calc-taxa-unidade">Taxa ao mês ou ao ano</label>
+                            <select id="calc-taxa-unidade" name="unidadeDaTaxa">
+                              <option value="mes" selected>ao mês</option>
+                              <option value="ano">ao ano</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+                      <p class="calc-dica" id="calc-dica">
+                        Informe a parcela, a taxa ou as duas. Com as duas, a calculadora descobre se há valores
+                        embutidos na parcela.
+                      </p>
+
+                      <!-- o que nem todo mundo sabe de cabeça: fica guardado até a pessoa abrir -->
+                      <details class="calc-detalhes" id="calc-detalhes">
+                        <summary>
+                          Mais detalhes <small>para a análise completa: tarifas, seguros, IOF e CET</small>
+                        </summary>
+                        <div class="calc-campos">
+                          <div class="calc-campo">
+                            <label for="calc-tarifas">
+                              Tarifas financiadas <small>cadastro, avaliação, registro</small>
+                            </label>
+                            <div class="calc-caixa">
+                              <span aria-hidden="true">R$</span>
+                              <input
+                                id="calc-tarifas"
+                                name="tarifas"
+                                type="text"
+                                inputmode="decimal"
+                                autocomplete="off"
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                          <div class="calc-campo">
+                            <label for="calc-seguros">
+                              Seguros financiados <small>prestamista, proteção</small>
+                            </label>
+                            <div class="calc-caixa">
+                              <span aria-hidden="true">R$</span>
+                              <input
+                                id="calc-seguros"
+                                name="seguros"
+                                type="text"
+                                inputmode="decimal"
+                                autocomplete="off"
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                          <div class="calc-campo">
+                            <label for="calc-iof">IOF financiado</label>
+                            <div class="calc-caixa">
+                              <span aria-hidden="true">R$</span>
+                              <input
+                                id="calc-iof"
+                                name="iof"
+                                type="text"
+                                inputmode="decimal"
+                                autocomplete="off"
+                                placeholder="0"
+                              />
+                            </div>
+                          </div>
+                          <div class="calc-campo">
+                            <label for="calc-cet">CET informado <small>custo efetivo total</small></label>
+                            <div class="calc-caixa">
+                              <input
+                                id="calc-cet"
+                                name="cet"
+                                type="text"
+                                inputmode="decimal"
+                                autocomplete="off"
+                                placeholder="38,5"
+                              />
+                              <span aria-hidden="true">%</span>
+                              <label class="so-leitor" for="calc-cet-unidade">CET ao ano ou ao mês</label>
+                              <select id="calc-cet-unidade" name="unidadeDoCet">
+                                <option value="ano" selected>ao ano</option>
+                                <option value="mes">ao mês</option>
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      </details>
+
+                      <div class="calc-botoes">
+                        <button class="env-botao" type="submit">Calcular</button>
+                        <button class="calc-limpar" type="reset">Limpar</button>
+                      </div>
+                      <div class="env-erro" id="calc-erro" role="alert" hidden></div>
+                    </form>
                   </div>
                 </div>
-                <p class="calc-dica" id="calc-dica">
-                  Informe a parcela, a taxa ou as duas. Com as duas, a calculadora descobre se há valores embutidos na
-                  parcela.
-                </p>
+              </div>
 
-                <!-- o que nem todo mundo sabe de cabeça: fica guardado até a pessoa abrir -->
-                <details class="calc-detalhes" id="calc-detalhes">
-                  <summary>Mais detalhes <small>para a análise completa: tarifas, seguros, IOF e CET</small></summary>
-                  <div class="calc-campos">
-                    <div class="calc-campo">
-                      <label for="calc-tarifas">Tarifas financiadas <small>cadastro, avaliação, registro</small></label>
-                      <div class="calc-caixa">
-                        <span aria-hidden="true">R$</span>
-                        <input
-                          id="calc-tarifas"
-                          name="tarifas"
-                          type="text"
-                          inputmode="decimal"
-                          autocomplete="off"
-                          placeholder="0"
-                        />
-                      </div>
-                    </div>
-                    <div class="calc-campo">
-                      <label for="calc-seguros">Seguros financiados <small>prestamista, proteção</small></label>
-                      <div class="calc-caixa">
-                        <span aria-hidden="true">R$</span>
-                        <input
-                          id="calc-seguros"
-                          name="seguros"
-                          type="text"
-                          inputmode="decimal"
-                          autocomplete="off"
-                          placeholder="0"
-                        />
-                      </div>
-                    </div>
-                    <div class="calc-campo">
-                      <label for="calc-iof">IOF financiado</label>
-                      <div class="calc-caixa">
-                        <span aria-hidden="true">R$</span>
-                        <input
-                          id="calc-iof"
-                          name="iof"
-                          type="text"
-                          inputmode="decimal"
-                          autocomplete="off"
-                          placeholder="0"
-                        />
-                      </div>
-                    </div>
-                    <div class="calc-campo">
-                      <label for="calc-cet">CET informado <small>custo efetivo total</small></label>
-                      <div class="calc-caixa">
-                        <input
-                          id="calc-cet"
-                          name="cet"
-                          type="text"
-                          inputmode="decimal"
-                          autocomplete="off"
-                          placeholder="38,5"
-                        />
-                        <span aria-hidden="true">%</span>
-                        <label class="so-leitor" for="calc-cet-unidade">CET ao ano ou ao mês</label>
-                        <select id="calc-cet-unidade" name="unidadeDoCet">
-                          <option value="ano" selected>ao ano</option>
-                          <option value="mes">ao mês</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                </details>
+              <!-- antes da primeira conta: o que o resultado vai mostrar, direto no fundo. Uma linha liga as três
+                   bolinhas, e um ponto branco corre por ela (como nos "Cinco passos" da página inicial): no computador,
+                   da esquerda para a direita; no celular, de cima para baixo (o tamanho do percurso vem do
+                   calculadora.js) -->
+              <div class="calc-espera" id="calc-espera">
+                <p class="calc-espera-titulo">O resultado computará:</p>
+                <ul class="calc-espera-lista" id="calc-espera-lista">
+                  <li style="--cor-item: #5fe0a8; --cor-seguinte: #ffb454">quanto pagaria com a média do mercado;</li>
+                  <li style="--cor-item: #ffb454; --cor-seguinte: #ff6b7d">
+                    o custo real da parcela, com tarifas e seguros;
+                  </li>
+                  <li style="--cor-item: #ff6b7d">os pontos que vale conferir no contrato.</li>
+                </ul>
+              </div>
 
-                <div class="calc-botoes">
-                  <button class="env-botao" type="submit">Calcular</button>
-                  <button class="calc-limpar" type="reset">Limpar</button>
-                </div>
-                <div class="env-erro" id="calc-erro" role="alert" hidden></div>
-              </form>
-
+              <!-- SEÇÃO 2 · RESULTADO (depois da conta; calculadora.js preenche): os dois números principais, a tabela
+                   seu contrato × média com o total das parcelas e o gráfico de para onde vai o dinheiro, lado a lado no
+                   computador. Fechada, o topo mostra a economia e o custo real -->
               <div
-                class="calc-resultado"
+                class="calc-secao"
                 id="calc-resultado"
-                tabindex="-1"
-                role="region"
-                aria-label="Resultado da calculadora"
+                data-estado="fechado"
+                style="--cor-secao: #5fe0a8; --ordem: 0"
+                hidden
               >
-                <!-- antes da primeira conta: o que o resultado vai mostrar, direto no fundo. Uma linha liga as três
-                     bolinhas, e um ponto branco desce por ela (como nos "Cinco passos" da página inicial; o tamanho do
-                     percurso, --percurso, vem do calculadora.js) -->
-                <div class="calc-espera" id="calc-espera">
-                  <p class="calc-espera-titulo">O resultado computará:</p>
-                  <ul class="calc-espera-lista" id="calc-espera-lista">
-                    <li style="--cor-item: #5fe0a8; --cor-seguinte: #ffb454">
-                      quanto pagaria com a média do mercado;
-                    </li>
-                    <li style="--cor-item: #ffb454; --cor-seguinte: #ff6b7d">
-                      o custo real da parcela, com tarifas e seguros;
-                    </li>
-                    <li style="--cor-item: #ff6b7d">os pontos que vale conferir no contrato.</li>
-                  </ul>
-                </div>
-
-                <!-- depois da conta (calculadora.js preenche) -->
-                <div class="calc-pronto" id="calc-pronto" hidden>
-                  <h4 class="calc-subtitulo">Resultado<span id="calc-veiculo-nome"></span></h4>
-                  <!-- a cidade (só nos exemplos: ela não entra nas contas) e o tipo de análise (básica, parcial ou
-                       completa), explicado no quadro das comparações -->
-                  <p class="calc-etiquetas">
-                    <span class="calc-cidade" id="calc-cidade" hidden></span>
-                    <span class="calc-nivel" id="calc-nivel"></span>
-                  </p>
-                  <!-- os dois números principais: quanto daria para economizar na média do mercado (em verde) e o
-                       custo real da parcela, com tudo o que foi financiado ("ao mês" menor, para caber numa linha) -->
-                  <div class="calc-destaques">
-                    <div class="calc-resposta">
-                      <small id="calc-resposta-rotulo"></small>
-                      <b id="calc-resposta-valor"></b>
-                      <span id="calc-resposta-detalhe"></span>
-                    </div>
-                    <div class="calc-custo">
-                      <small>Custo real da parcela</small>
-                      <b><span id="calc-custo-valor"></span> <span class="calc-custo-unidade">ao mês</span></b>
-                      <span id="calc-custo-detalhe"></span>
-                    </div>
-                  </div>
-                  <!-- seu contrato (na cor dos juros) × a média (em verde) e a diferença de cada item. O total fica nas
-                       barras logo abaixo -->
-                  <div class="calc-tabela" id="calc-tabela" role="table" aria-label="Seu contrato e a média do mercado">
-                    <div class="calc-tabela-cabecalho" role="row">
-                      <span role="columnheader"><span class="so-leitor">Item</span></span>
-                      <span class="calc-seu" role="columnheader">Seu contrato</span>
-                      <span class="calc-media" role="columnheader">Na média</span>
-                      <span role="columnheader">Diferença</span>
-                    </div>
-                    <div class="calc-tabela-linha" role="row" data-linha="parcela">
-                      <span role="rowheader">Parcela</span>
-                      <b class="calc-seu" role="cell" data-coluna="seu"></b>
-                      <b class="calc-media" role="cell" data-coluna="media"></b>
-                      <em role="cell" data-coluna="diferenca"></em>
-                    </div>
-                    <div class="calc-tabela-linha" role="row" data-linha="juros">
-                      <span role="rowheader">Juros ao mês</span>
-                      <b class="calc-seu" role="cell" data-coluna="seu"></b>
-                      <b class="calc-media" role="cell" data-coluna="media"></b>
-                      <em role="cell" data-coluna="diferenca"></em>
-                    </div>
-                  </div>
-                  <p class="calc-nota" id="calc-nota-media"></p>
-                  <!-- total das parcelas: as duas barras na mesma escala; na média, a diferença fica tracejada -->
-                  <div class="calc-barras" id="calc-barras">
-                    <div class="calc-barras-topo">
-                      <span data-campo="titulo"></span>
-                      <span class="calc-legenda" aria-hidden="true">diferença</span>
-                    </div>
-                    <div class="calc-barra seu">
-                      <span>Seu contrato</span>
-                      <div class="calc-trilho" aria-hidden="true"><i class="calc-parte-total"></i></div>
-                      <b data-campo="total"></b>
-                    </div>
-                    <div class="calc-barra media">
-                      <span>Na média</span>
-                      <div class="calc-trilho" aria-hidden="true">
-                        <i class="calc-parte-total"></i>
-                        <i class="calc-parte-diferenca"></i>
+                <h4 class="calc-secao-topo">
+                  <button
+                    class="calc-secao-botao"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="calc-resultado-conteudo"
+                  >
+                    <span class="calc-secao-icone" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2" /></svg>
+                    </span>
+                    <span class="calc-secao-nome">Resultado<span id="calc-veiculo-nome"></span></span>
+                    <span class="calc-secao-extra">
+                      <!-- a cidade, só nos exemplos (ela não entra nas contas) -->
+                      <span class="calc-cidade" id="calc-cidade" hidden></span>
+                      <span class="calc-secao-resumo" data-campo="resumo"></span>
+                    </span>
+                    <span class="calc-secao-acao">
+                      <span class="calc-mostrar">Mostrar</span><span class="calc-ocultar">Ocultar</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                    </span>
+                  </button>
+                </h4>
+                <div class="calc-secao-conteudo" id="calc-resultado-conteudo" hidden>
+                  <div class="calc-secao-dentro calc-resultado">
+                    <!-- os dois números principais: quanto daria para economizar na média do mercado (em verde) e o
+                         custo real da parcela, com tudo o que foi financiado, num quadro âmbar que chama a atenção -->
+                    <div class="calc-destaques">
+                      <div class="calc-resposta">
+                        <small id="calc-resposta-rotulo"></small>
+                        <b id="calc-resposta-valor"></b>
+                        <span id="calc-resposta-detalhe"></span>
                       </div>
-                      <b data-campo="total"></b>
+                      <div class="calc-custo">
+                        <small>Custo real da parcela</small>
+                        <b><span id="calc-custo-valor"></span> <span class="calc-custo-unidade">ao mês</span></b>
+                        <span id="calc-custo-detalhe"></span>
+                      </div>
+                    </div>
+                    <!-- seu contrato (na cor dos juros) × a média (em verde) e a diferença de cada item e, embaixo, o
+                         total das parcelas nas duas barras -->
+                    <div class="calc-comparacao">
+                      <div
+                        class="calc-tabela"
+                        id="calc-tabela"
+                        role="table"
+                        aria-label="Seu contrato e a média do mercado"
+                      >
+                        <div class="calc-tabela-cabecalho" role="row">
+                          <span role="columnheader"><span class="so-leitor">Item</span></span>
+                          <span class="calc-seu" role="columnheader">Seu contrato</span>
+                          <span class="calc-media" role="columnheader">Na média</span>
+                          <span role="columnheader">Diferença</span>
+                        </div>
+                        <div class="calc-tabela-linha" role="row" data-linha="parcela">
+                          <span role="rowheader">Parcela</span>
+                          <b class="calc-seu" role="cell" data-coluna="seu"></b>
+                          <b class="calc-media" role="cell" data-coluna="media"></b>
+                          <em role="cell" data-coluna="diferenca"></em>
+                        </div>
+                        <div class="calc-tabela-linha" role="row" data-linha="juros">
+                          <span role="rowheader">Juros ao mês</span>
+                          <b class="calc-seu" role="cell" data-coluna="seu"></b>
+                          <b class="calc-media" role="cell" data-coluna="media"></b>
+                          <em role="cell" data-coluna="diferenca"></em>
+                        </div>
+                      </div>
+                      <p class="calc-nota" id="calc-nota-media"></p>
+                      <!-- total das parcelas: as duas barras na mesma escala; na média, a diferença fica tracejada -->
+                      <div class="calc-barras" id="calc-barras">
+                        <div class="calc-barras-topo">
+                          <span data-campo="titulo"></span>
+                          <span class="calc-legenda" aria-hidden="true">diferença</span>
+                        </div>
+                        <div class="calc-barra seu">
+                          <span>Seu contrato</span>
+                          <div class="calc-trilho" aria-hidden="true"><i class="calc-parte-total"></i></div>
+                          <b data-campo="total"></b>
+                        </div>
+                        <div class="calc-barra media">
+                          <span>Na média</span>
+                          <div class="calc-trilho" aria-hidden="true">
+                            <i class="calc-parte-total"></i>
+                            <i class="calc-parte-diferenca"></i>
+                          </div>
+                          <b data-campo="total"></b>
+                        </div>
+                      </div>
+                    </div>
+                    <!-- o gráfico de para onde vai o dinheiro das parcelas: uma barra por parte (o carro, os juros, as
+                         tarifas, os seguros, o IOF e o que foi embutido sem nome), da maior para a menor, do tamanho
+                         da parte no total (o trilho apagado é o total). Embaixo, quanto vai além do carro. Com o mouse
+                         em cima de uma barra, uma dica mostra o valor e a porcentagem (calculadora.js) -->
+                    <div class="calc-composicao" id="calc-composicao">
+                      <span class="calc-composicao-titulo" id="calc-composicao-titulo" data-campo="titulo"></span>
+                      <ul class="calc-grafico" data-campo="lista" aria-labelledby="calc-composicao-titulo"></ul>
+                      <p class="calc-composicao-conclusao" data-campo="conclusao"></p>
+                      <div class="calc-grafico-dica" data-campo="dica" aria-hidden="true" hidden>
+                        <b data-campo="dica-valor"></b>
+                        <span data-campo="dica-nome"></span>
+                      </div>
                     </div>
                   </div>
-                  <!-- só com os valores de "Mais detalhes": para onde vai o total pago (o carro, os juros, as tarifas,
-                       os seguros, o IOF e o que foi embutido sem nome), numa barra só e na lista com os valores -->
-                  <div class="calc-composicao" id="calc-composicao" hidden>
-                    <span class="calc-composicao-titulo" data-campo="titulo"></span>
-                    <div class="calc-composicao-barra" data-campo="barra" aria-hidden="true"></div>
-                    <ul class="calc-composicao-lista" data-campo="lista"></ul>
+                </div>
+              </div>
+
+              <!-- SEÇÃO 3 · O QUANTO DEU PARA COMPARAR: as 6 comparações (as feitas acesas, as que faltam
+                   tracejadas), o que mais números trariam e o botão para comparar mais. No topo, a conta ("1 de 6
+                   comparações"), o tipo de análise (básica, parcial ou completa) e os 6 tracinhos -->
+              <div
+                class="calc-secao calc-profundidade"
+                id="calc-profundidade"
+                data-estado="fechado"
+                style="--ordem: 1"
+                hidden
+              >
+                <h4 class="calc-secao-topo">
+                  <button
+                    class="calc-secao-botao"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="calc-profundidade-conteudo"
+                  >
+                    <span class="calc-secao-icone" aria-hidden="true">
+                      <svg viewBox="0 0 24 24">
+                        <path d="M10 6h10M10 12h10M10 18h10M3.5 6L5 7.5 7.5 5m-4 7L5 13.5 7.5 11m-4 7L5 19.5 7.5 17" />
+                      </svg>
+                    </span>
+                    <span class="calc-secao-nome" data-campo="conta"></span>
+                    <span class="calc-secao-extra">
+                      <span class="calc-nivel" id="calc-nivel"></span>
+                      <span class="calc-medidor" data-campo="medidor" aria-hidden="true"></span>
+                    </span>
+                    <span class="calc-secao-acao">
+                      <span class="calc-mostrar">Mostrar</span><span class="calc-ocultar">Ocultar</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                    </span>
+                  </button>
+                </h4>
+                <div class="calc-secao-conteudo" id="calc-profundidade-conteudo" hidden>
+                  <div class="calc-secao-dentro">
+                    <ul class="calc-comparacoes" data-campo="comparacoes"></ul>
+                    <p data-campo="texto"></p>
+                    <button class="calc-botao-contorno" type="button" data-campo="completar" hidden></button>
                   </div>
                 </div>
               </div>
 
-              <!-- o quanto a calculadora conseguiu comparar: as 6 comparações (as feitas acesas, as que faltam
-                   tracejadas), o que mais números trariam e o botão para comparar mais (calculadora.js) -->
-              <div class="calc-profundidade" id="calc-profundidade" hidden>
-                <b class="calc-profundidade-titulo" data-campo="conta"></b>
-                <ul class="calc-comparacoes" data-campo="comparacoes"></ul>
-                <p data-campo="texto"></p>
-                <button class="calc-botao-contorno" type="button" data-campo="completar" hidden></button>
-              </div>
-
-              <!-- os pontos a conferir, com o nível e a norma de cada um (como na leitura do PDF). A lista se arruma
-                   pela quantidade de pontos (data-quantos, do calculadora.js) -->
-              <div class="calc-analise" id="calc-analise" hidden>
-                <div class="calc-analise-topo">
-                  <h4 class="calc-subtitulo">Pontos a conferir</h4>
-                  <span class="env-contagem" id="calc-contagem"></span>
+              <!-- SEÇÃO 4 · PONTOS A CONFERIR, com o nível e a norma de cada um (como na leitura do PDF), numa grade
+                   que se arruma pela quantidade (data-quantos, do calculadora.js): 6 pontos ficam em 3 colunas e 2
+                   linhas. No topo, quantos são de cada nível -->
+              <div
+                class="calc-secao calc-analise"
+                id="calc-analise"
+                data-estado="fechado"
+                style="--cor-secao: #ff6b7d; --ordem: 2"
+                hidden
+              >
+                <h4 class="calc-secao-topo">
+                  <button
+                    class="calc-secao-botao"
+                    type="button"
+                    aria-expanded="false"
+                    aria-controls="calc-analise-conteudo"
+                  >
+                    <span class="calc-secao-icone" aria-hidden="true">
+                      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+                    </span>
+                    <span class="calc-secao-nome">Pontos a conferir</span>
+                    <span class="calc-secao-extra"><span class="env-contagem" id="calc-contagem"></span></span>
+                    <span class="calc-secao-acao">
+                      <span class="calc-mostrar">Mostrar</span><span class="calc-ocultar">Ocultar</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                    </span>
+                  </button>
+                </h4>
+                <div class="calc-secao-conteudo" id="calc-analise-conteudo" hidden>
+                  <div class="calc-secao-dentro">
+                    <ul class="calc-pontos" id="calc-pontos"></ul>
+                    <p class="calc-proximo">
+                      Quer saber o que diz cada cláusula? <a href="#envio">Envie o PDF do contrato</a> para a leitura
+                      completa.
+                    </p>
+                  </div>
                 </div>
-                <ul class="calc-pontos" id="calc-pontos"></ul>
-                <p class="calc-proximo">
-                  Quer saber o que diz cada cláusula? <a href="#envio">Envie o PDF do contrato</a> para a leitura
-                  completa.
-                </p>
               </div>
             </div>
-            <!-- o dia em que a média do Banco Central foi consultada, em destaque (calculadora.js preenche) -->
-            <p class="calc-rodape">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
-                <path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4" />
-              </svg>
-              <span>Média do Banco Central consultada em <time id="calc-consulta"></time></span>
-            </p>
           </div>
         </div>
       </section>

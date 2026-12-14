@@ -55,9 +55,9 @@ def perguntas_do_faq():
         (
             "De onde vem a média que a calculadora usa?",
             "É a taxa média de juros que o Banco Central publica para a compra de veículos por pessoa física (série "
-            "20749); a calculadora mostra a taxa, o mês dela e o dia em que foi consultada. Juros mais de 10% acima "
-            "dela aparecem como Verificar e, a partir de uma vez e meia a média, como Atenção. As contas seguem a "
-            "tabela Price (explicada logo abaixo da calculadora) e são uma estimativa, não um parecer jurídico.",
+            "20749); a calculadora mostra a taxa e o mês dela. Juros mais de 10% acima dela aparecem como Verificar "
+            "e, a partir de uma vez e meia a média, como Atenção. As contas seguem a tabela Price (explicada logo "
+            "abaixo da calculadora) e são uma estimativa, não um parecer jurídico.",
             None,
         ),
         (

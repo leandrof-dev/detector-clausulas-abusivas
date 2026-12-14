@@ -193,14 +193,19 @@ com link, como o "Abrir a calculadora".
   (faixa "Calculadora", com uma calculadora 3D que digita sozinha a conta do primeiro exemplo e um botão para ela),
   no FAQ (duas perguntas) e na última faixa do Sobre nós ("Vamos tentar?"), que leva ao envio do PDF ou à
   calculadora.
-- **Arrumação do cartão da calculadora** (`data-arranjo` no `#calc-corpo`, trocado pelo `calculadora.js`): antes da
-  conta, ao lado do formulário, só o que o resultado vai mostrar ("O resultado computará:", com três bolinhas
-  coloridas e uma branca que passa por elas). Sem os valores de "Mais detalhes", a arrumação **básica**: o resultado
-  ao lado do formulário e, embaixo, as comparações feitas (à esquerda) e os pontos a conferir (à direita), os dois da
-  mesma altura. Com eles, a **detalhada**: o resultado ganha "Para onde vão os R$ … das parcelas" (carro, juros,
-  tarifas, seguros e IOF numa barra só) e fica da altura do formulário aberto; embaixo, as comparações numa faixa
-  larga e os pontos numa grade sem buracos. No fim do cartão, só o dia em que a média do Banco Central foi
-  consultada, em dourado.
+- **Seções do cartão da calculadora** (`.calc-secao`, abertas e fechadas pelo `calculadora.js`): acima do cartão,
+  ao lado do título, ficam a caixa "Como funciona" (no estilo das do FAQ) e o selo da média do Banco Central. O cartão
+  é uma pilha de quatro seções na largura toda, cada uma com um topo que abre e fecha ("Mostrar"/"Ocultar"; o
+  conteúdo desliza e o botão tem `aria-expanded`). Em cima, **Dados do financiamento**, o formulário, que começa
+  aberto; fechado, o topo resume o que foi digitado. Antes da conta, embaixo dele, só o que o resultado vai mostrar
+  ("O resultado computará:", com três bolinhas coloridas e uma branca que passa por elas). Depois da conta, surgem as
+  outras três, fechadas, uma de cada vez e com um brilho que atravessa o topo: **Resultado** (a economia possível, o
+  custo real da parcela num cartão dourado, a tabela seu contrato × média, o total pago e o gráfico "Para onde vão os
+  R$ … das parcelas", com uma barra por parte, da maior para a menor, e a porcentagem na dica do mouse), **N de 6
+  comparações** (as feitas e as que faltam) e **Pontos a conferir** (os cartões numa grade, 3 × 2 no computador).
+  Fechada, cada seção mostra um resumo no topo: a economia e o custo real, o tipo de análise com seis tracinhos, a
+  contagem dos pontos. Nas contas seguintes, as seções ficam como a pessoa deixou; com as animações pausadas, tudo só
+  aparece, sem deslizar.
 - **Exemplos da calculadora e tipo de análise:** o botão "Testar com um exemplo" abre quatro contratos simulados com
   carros reais (valor da tabela FIPE de novembro de 2026 e as taxas do Detran de cada estado): dois de **análise
   básica** (só o que toda proposta mostra: valor, entrada, prazo e parcela, às vezes a taxa) e dois de **análise
@@ -217,9 +222,9 @@ com link, como o "Abrir a calculadora".
   a taxa ao ano (`aoAno`, hoje 26,32%), o mês dela (`mes`, outubro de 2026) e o dia em que foi consultada
   (`consultadaEm`, 2026-12-13). É a taxa média de juros para a compra de veículos por pessoa física, série 20749 do
   [SGS do Banco Central](https://www3.bcb.gov.br/sgspub). Todo mês, troque ali os três: a calculadora mostra a taxa
-  e o mês dela no topo ("Média do Banco Central: 1,97% ao mês · Taxa de outubro de 2026") e o dia da consulta no fim
-  do cartão ("Média do Banco Central consultada em 13 de dezembro de 2026"), e a conta da calculadora 3D da página
-  inicial muda junto.
+  e o mês dela no topo ("Média do Banco Central: 1,97% ao mês · Taxa de outubro de 2026"), e a conta da calculadora
+  3D da página inicial muda junto. O dia da consulta não aparece no site: fica ali para quem atualiza saber de quando
+  é o número.
 
 ## 5. Banco de dados (Supabase)
 

@@ -5,9 +5,10 @@
 import { parcelaPrice } from './utilidades.js';
 
 /** Média do mercado: a taxa média de juros que o Banco Central publica para a compra de veículos por pessoa física
-    (série 20749 do SGS, em % ao ano), o mês dessa taxa e o dia em que ela foi consultada (as duas datas aparecem na
-    calculadora). Para atualizar, abra https://www3.bcb.gov.br/sgspub, procure a série 20749 e troque aqui a taxa, o mês
-    e o dia da consulta. O Banco Central publica cada mês uns dois meses depois. A taxa ao mês é a anual convertida.
+    (série 20749 do SGS, em % ao ano), o mês dessa taxa e o dia em que ela foi consultada (a calculadora mostra a taxa
+    e o mês; o dia da consulta fica só aqui, para quem atualiza saber de quando é o número). Para atualizar, abra
+    https://www3.bcb.gov.br/sgspub, procure a série 20749 e troque aqui a taxa, o mês e o dia da consulta. O Banco
+    Central publica cada mês uns dois meses depois. A taxa ao mês é a anual convertida.
     Ex.: referenciaDoMercado().aoMes → 0,0197 (1,97% ao mês) · referenciaDoMercado().consultadaEm → "2026-12-13" */
 export function referenciaDoMercado() {
   const aoAno = 0.2632; // 26,32% ao ano
