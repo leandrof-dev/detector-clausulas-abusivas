@@ -23,10 +23,10 @@ export function referenciaDoMercado() {
 
 /** Os 4 exemplos do botão "Testar com um exemplo": contratos simulados com carros reais, o valor da tabela FIPE de
     novembro de 2026 e as taxas de registro do Detran de cada estado. Os dois primeiros só têm o que toda proposta
-    mostra (análise básica); os dois últimos também têm tarifas, seguros, IOF e CET (análise completa). A cidade só
-    mostra onde o exemplo se passa: ela não entra nas contas. Os números estão como a pessoa digita (taxas em %), e o
-    que o exemplo não informa fica null. Nos básicos, tarifas, seguro e IOF também foram financiados, só que a
-    proposta não mostra: a calculadora descobre isso pela parcela.
+    mostra (estimativa simples); os dois últimos também têm tarifas, seguros, IOF e CET (estimativa detalhada). A
+    cidade só mostra de onde o exemplo é: ela não entra nas contas. Os números estão como a pessoa digita (as taxas
+    em %), e o que o exemplo não informa fica null. Nos dois primeiros, tarifas, seguro e IOF também foram
+    financiados, só que a proposta não mostra: a calculadora descobre isso pela parcela.
     Ex.: exemplosDaCalculadora()[0].cidade → "Recife (PE)" · exemplosDaCalculadora()[2].analise → "completa" */
 export function exemplosDaCalculadora() {
   const semDetalhes = {
@@ -173,9 +173,9 @@ export function emParcelas(valor, parcela) {
       embutido       com a parcela e a taxa, o que elas pagam além do carro (null sem as duas)
       custoReal      a taxa ao mês que a parcela cobra sobre o carro: o custo de verdade, com tudo o que foi financiado
       cet            o CET informado, ao mês (null sem ele)
-      media          o mesmo carro (e o IOF, que todo financiamento tem) na taxa média do mercado: parcela e total
+      media          o mesmo valor financiado na taxa média do mercado (só os juros mudam): parcela e total
       economia       quanto o total das parcelas passa do total na média (negativo: o contrato sai mais barato)
-    Ex.: contasDoFinanciamento(exemplosDaCalculadora()[2].contrato, referenciaDoMercado()).economia → 6.812 */
+    Ex.: contasDoFinanciamento(exemplosDaCalculadora()[3].contrato, referenciaDoMercado()).economia → 5.985 */
 export function contasDoFinanciamento(dados, referencia) {
   const informado = (valor) => valor !== null && valor !== undefined;
   const base = dados.valor - (dados.entrada || 0);
@@ -186,7 +186,7 @@ export function contasDoFinanciamento(dados, referencia) {
   const parcela = temParcela ? dados.parcela : parcelaPrice(base + extras, taxaInformada, dados.parcelas);
   const taxa = temTaxa ? taxaInformada : taxaDaParcela(base + extras, parcela, dados.parcelas);
   const financiado = temTaxa && temParcela ? valorPresente(parcela, taxa, dados.parcelas) : base + extras;
-  const parcelaNaMedia = parcelaPrice(base + (dados.iof || 0), referencia.aoMes, dados.parcelas);
+  const parcelaNaMedia = parcelaPrice(financiado, referencia.aoMes, dados.parcelas);
   const contas = {
     base,
     extras,

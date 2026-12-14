@@ -44,12 +44,12 @@ def perguntas_do_faq():
             None,
         ),
         (
-            "Dá para fazer uma análise sem enviar o PDF?",
+            "Dá para ter uma estimativa sem enviar o PDF?",
             "Dá, com a calculadora do financiamento, na página Envie seu PDF. Você digita o valor do carro, a entrada, "
-            "as parcelas e a parcela ou a taxa (e, para uma análise completa, tarifas, seguros, IOF e CET). Ela mostra "
-            "quanto o financiamento custa de verdade, compara com a média do Banco Central e aponta o que vale "
-            "conferir: quanto mais números, mais comparações. As contas são feitas no seu navegador: nada do que você "
-            "digita é enviado ou guardado. Para ler as cláusulas, só enviando o PDF.",
+            "as parcelas e a parcela ou a taxa (e, se quiser, tarifas, seguros, IOF e CET). É uma conta rápida, que "
+            "mostra quanto o financiamento custa de verdade, compara com a média do Banco Central e aponta o que "
+            "vale conferir: quanto mais números, mais comparações. As contas são feitas no seu navegador: nada do "
+            "que você digita é enviado ou guardado. Para ler as cláusulas, só enviando o PDF.",
             calculadora,
         ),
         (

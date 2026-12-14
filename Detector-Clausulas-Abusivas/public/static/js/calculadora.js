@@ -1,11 +1,13 @@
 /* Calculadora do financiamento (faixa "Calculadora" da página "Envie seu PDF", templates/enviar_pdf.html).
    Para quem ainda não quer enviar o PDF: a pessoa digita o valor do carro, a entrada, as parcelas e a parcela ou a
    taxa (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que abre e fecha deslizando). A calculadora
-   mostra quanto pagaria na média do mercado, o custo real da parcela, para onde vai o dinheiro das parcelas (num
-   gráfico), os pontos que vale conferir e o quanto deu para comparar (análise básica, parcial ou completa).
+   mostra quanto pagaria com o mesmo valor financiado na taxa média do mercado, o custo real da parcela, para onde vai
+   o dinheiro das parcelas (num gráfico), os pontos que vale conferir e o quanto deu para comparar (estimativa simples,
+   parcial ou detalhada). É uma conta rápida, sem inteligência artificial: a leitura do contrato fica com o PDF.
    O cartão tem quatro seções, uma embaixo da outra, que abrem e fecham pelo topo: os dados (começa aberta) e, depois
    da conta, o resultado, as comparações e os pontos a conferir, que aparecem fechadas, uma de cada vez.
-   O botão "Testar com um exemplo" abre a janela com 4 exemplos de carros reais: 2 de análise básica e 2 de completa.
+   O botão "Testar com um exemplo" abre a janela com 4 exemplos de carros reais: 2 de estimativa simples e 2 de
+   detalhada. Com um exemplo na tela, o botão mostra a cidade dele e serve para trocar de exemplo.
    As contas ficam em comum/financiamento.js e rodam no navegador: nada do que a pessoa digita vai para o servidor.
    Os textos entram na página com textContent (nunca innerHTML). */
 import {
@@ -58,20 +60,22 @@ function juntarComE(itens) {
   return texto;
 }
 
-/** Diferença em reais, com o sinal na frente. Ex.: comSinal(-402.3) → "−R$ 402" · comSinal(50) → "+R$ 50" */
-function comSinal(valor) {
-  const texto = (valor < 0 ? '−' : '+') + formatarReais(Math.abs(valor));
+/** Quanto o contrato paga a mais (ou a menos) que a média, em reais (o "a mais" com espaço sem quebra: numa coluna
+    estreita, ele desce inteiro para a linha de baixo).
+    Ex.: diferencaEmReais(365.4) → "R$ 365 a mais" · diferencaEmReais(-29) → "R$ 29 a menos" · diferencaEmReais(0.2) →
+    "igual" */
+function diferencaEmReais(valor) {
+  const lado = valor > 0 ? 'a\u00a0mais' : 'a\u00a0menos';
+  const texto = Math.round(valor) === 0 ? 'igual' : `${formatarReais(Math.abs(valor))} ${lado}`;
   return texto;
 }
 
-/** Quanto a taxa da média é menor (ou maior) que a do contrato. Ex.: diferencaDeTaxa(0.026, 0.0197) → "24% menor" */
+/** Quanto a taxa do contrato está acima (ou abaixo) da média, na mesma conta do ponto dos juros (pontoDaTaxa).
+    Ex.: diferencaDeTaxa(0.0306, 0.0197) → "56% acima" · diferencaDeTaxa(0.0189, 0.0197) → "4% abaixo" */
 function diferencaDeTaxa(doContrato, daMedia) {
-  const texto =
-    doContrato === 0
-      ? '—'
-      : daMedia <= doContrato
-        ? Math.round((1 - daMedia / doContrato) * 100) + '% menor'
-        : Math.round((daMedia / doContrato - 1) * 100) + '% maior';
+  const porcentagem = Math.round((doContrato / daMedia - 1) * 100);
+  const lado = porcentagem > 0 ? 'acima' : 'abaixo';
+  const texto = porcentagem === 0 ? 'igual' : `${Math.abs(porcentagem)}% ${lado}`;
   return texto;
 }
 
@@ -150,17 +154,15 @@ function elementosDaCalculadora() {
     custoValor: porId('calc-custo-valor'),
     custoDetalhe: porId('calc-custo-detalhe'),
     tabela: porId('calc-tabela'),
-    notaDaMedia: porId('calc-nota-media'),
     barras: porId('calc-barras'),
     composicao: porId('calc-composicao'),
     contagem: porId('calc-contagem'),
     pontos: porId('calc-pontos'),
     fonte: porId('calc-fonte'),
-    cidade: porId('calc-cidade'),
     nivel: porId('calc-nivel'),
     profundidade: porId('calc-profundidade'),
     janela: porId('calc-exemplos'),
-    abrirExemplos: document.querySelectorAll('[data-calc="exemplo"]'),
+    trocarExemplo: porId('calc-trocar-exemplo'),
   };
   return tela;
 }
@@ -561,11 +563,12 @@ function pontosAConferir(dados, contas, referencia) {
   return pontos;
 }
 
-/** O quanto a análise conseguiu comparar com os números informados: os juros com a média (sempre), a parcela com a
-    taxa (com as duas) e, com os valores de "Mais detalhes", as tarifas, os seguros, o IOF e o CET. Sem nenhum desses
-    detalhes, a análise é básica; com tudo, completa; no meio, parcial. O texto diz o que mais números trariam.
-    Ex.: profundidadeDaAnalise(dados, contas) → { nivel: 'basica', nome: 'Análise básica', conta: '1 de 6 comparações',
-    comparacoes: [{ nome: 'Juros × média', feita: true }, …], texto: 'Só com a parcela, …' } */
+/** O quanto a calculadora conseguiu comparar com os números informados: os juros com a média (sempre), a parcela com
+    a taxa (com as duas) e, com os valores de "Mais detalhes", as tarifas, os seguros, o IOF e o CET. Sem nenhum desses
+    detalhes, a estimativa é simples; com tudo, detalhada; no meio, parcial. O texto diz o que mais números trariam.
+    Ex.: profundidadeDaAnalise(dados, contas) → { nivel: 'basica', nome: 'Estimativa simples',
+    conta: '1 de 6 comparações', comparacoes: [{ nome: 'Juros × média', feita: true }, …],
+    texto: 'Só com a parcela, …' } */
 function profundidadeDaAnalise(dados, contas) {
   const informado = (valor) => valor !== null && valor !== undefined;
   const comparacoes = [
@@ -600,7 +603,7 @@ function profundidadeDaAnalise(dados, contas) {
         ];
   const textos = {
     basica: basica.join(' '),
-    parcial: `Para a análise completa, falta informar ${juntarComE(faltam)}.`,
+    parcial: `Para a estimativa detalhada, falta informar ${juntarComE(faltam)}.`,
     completa: [
       'Com todos os números, a calculadora separou os juros das tarifas, dos seguros e do IOF, conferiu se a parcela',
       'bate com a taxa e se o CET cobre o custo real.',
@@ -608,7 +611,7 @@ function profundidadeDaAnalise(dados, contas) {
   };
   const profundidade = {
     nivel,
-    nome: { basica: 'Análise básica', parcial: 'Análise parcial', completa: 'Análise completa' }[nivel],
+    nome: { basica: 'Estimativa simples', parcial: 'Estimativa parcial', completa: 'Estimativa detalhada' }[nivel],
     conta: `${feitas} de ${comparacoes.length} comparações`,
     comparacoes,
     texto: textos[nivel],
@@ -618,8 +621,9 @@ function profundidadeDaAnalise(dados, contas) {
 
 /* ---------- resultado ---------- */
 
-/** A resposta em destaque: quanto daria para economizar na média do mercado (ou que o contrato já está na média), e o
-    resumo dela para o topo da seção "Resultado". Ex.: respostaDoResultado({ economia: 19366, parcela: 2407.63 }) →
+/** A resposta em destaque: quanto daria para economizar com o mesmo valor financiado na taxa média do mercado (ou que
+    o contrato já está na média), e o resumo dela para o topo da seção "Resultado".
+    Ex.: respostaDoResultado({ economia: 19366, parcela: 2407.63 }) →
     { valor: 'R$ 19.366', resumo: 'Economia possível de R$ 19.366', … } */
 function respostaDoResultado(contas) {
   const economia = contas.economia;
@@ -627,30 +631,37 @@ function respostaDoResultado(contas) {
   const resposta =
     economia >= 50
       ? {
-          rotulo: 'Economia possível com a média do mercado',
+          rotulo: 'Economia possível na taxa média',
           valor: formatarReais(economia),
           detalhe: `O mesmo que ${parcelas} do seu contrato.`,
           resumo: `Economia possível de ${formatarReais(economia)}`,
         }
       : {
-          rotulo: 'Comparado à média do mercado',
+          rotulo: 'Comparado à taxa média',
           valor: economia <= -50 ? 'Abaixo da média' : 'Na média',
           detalhe:
             economia <= -50
-              ? `Seu contrato custa ${formatarReais(-economia)} a menos que um financiamento na média.`
-              : 'Seu contrato custa o mesmo que um financiamento na média.',
+              ? `Seu contrato custa ${formatarReais(-economia)} a menos do que custaria na taxa média.`
+              : 'Seu contrato custa o mesmo que custaria na taxa média.',
           resumo: economia <= -50 ? 'Abaixo da média do mercado' : 'Na média do mercado',
         };
   return resposta;
 }
 
 /** O custo real da parcela, o segundo número em destaque: a taxa ao mês (o "ao mês" já está na página) e, embaixo,
-    ao ano. Ex.: destaqueDoCusto({ custoReal: 0.0254 }) → { valor: '2,54%',
-    detalhe: '35,16% ao ano, com tudo o que foi financiado' } */
-function destaqueDoCusto(contas) {
+    ao ano e o que faz ele passar dos juros (as partes do total além do carro e dos juros, como no gráfico).
+    Ex.: destaqueDoCusto(contas, partesDoTotal(dados, contas)) no exemplo do Polo → { valor: '2,54%',
+    detalhe: '35,16% ao ano: os juros de 1,89% ao mês mais os seguros, as tarifas e o IOF' } */
+function destaqueDoCusto(contas, partes) {
+  const alem = partes.filter((parte) => parte.chave !== 'carro' && parte.chave !== 'juros');
+  const anual = `${formatarTaxa(taxaAoAno(contas.custoReal))} ao ano`;
+  const juros = `${contas.taxaEstimada ? 'os juros estimados' : 'os juros'} de ${formatarTaxa(contas.taxa)} ao mês`;
   const destaque = {
     valor: formatarTaxa(contas.custoReal),
-    detalhe: `${formatarTaxa(taxaAoAno(contas.custoReal))} ao ano, com tudo o que foi financiado`,
+    detalhe:
+      alem.length > 0
+        ? `${anual}: ${juros} mais ${juntarComE(alem.map((parte) => parte.naFrase))}`
+        : `${anual}, com tudo o que foi financiado`,
   };
   return destaque;
 }
@@ -662,7 +673,7 @@ function linhasDaTabela(contas, referencia) {
     parcela: {
       seu: formatarReais(contas.parcela),
       media: formatarReais(contas.media.parcela),
-      diferenca: comSinal(contas.media.parcela - contas.parcela),
+      diferenca: diferencaEmReais(contas.parcela - contas.media.parcela),
     },
     juros: {
       seu: formatarTaxa(contas.taxa),
@@ -707,7 +718,6 @@ function preencherComparacao(tela, contas, referencia, dados) {
   const linhas = linhasDaTabela(contas, referencia);
   const maior = Math.max(contas.total, contas.media.total);
   const barra = (lado) => tela.barras.querySelector(`.calc-barra.${lado}`);
-  const iof = dados.iof > 0 ? ' e o IOF' : '';
   tela.tabela.querySelector('[data-linha="juros"] [role="rowheader"]').textContent = contas.taxaEstimada
     ? 'Juros ao mês (estimados)'
     : 'Juros ao mês';
@@ -716,9 +726,6 @@ function preencherComparacao(tela, contas, referencia, dados) {
       celula.textContent = linhas[linha.dataset.linha][celula.dataset.coluna];
     });
   });
-  tela.notaDaMedia.textContent =
-    `Na média: o mesmo carro${iof} financiado na taxa média do Banco Central ` +
-    `(${formatarTaxa(referencia.aoMes)} ao mês em ${referencia.mes}), sem tarifas nem seguros.`;
   tela.barras.querySelector('[data-campo="titulo"]').textContent = `Total pago nas ${dados.parcelas} parcelas`;
   tela.barras.classList.toggle('sem-diferenca', contas.total <= contas.media.total);
   barra('seu').style.setProperty('--total', (contas.total / maior) * 100 + '%');
@@ -821,11 +828,11 @@ function preencherAnalise(tela, pontos) {
   tela.pontos.dataset.quantos = String(pontos.length);
 }
 
-/** Preenche a seção do quanto a análise comparou. No topo, a conta ("1 de 6 comparações"), o tipo de análise ("Análise
-    básica") e os 6 tracinhos (acesos os das comparações feitas); dentro, as 6 comparações (feitas acesas, as que
-    faltam tracejadas), o texto e o botão para comparar mais: num exemplo, ele abre os exemplos completos; nos números
-    da pessoa, leva ao primeiro campo que falta. Ex.: preencherProfundidade(tela, profundidadeDaAnalise(dados, contas),
-    null) */
+/** Preenche a seção do quanto a calculadora comparou. No topo, a conta ("1 de 6 comparações"), o tipo de estimativa
+    ("Estimativa simples") e os 6 tracinhos (acesos os das comparações feitas); dentro, as 6 comparações (feitas
+    acesas, as que faltam tracejadas), o texto e o botão para comparar mais: num exemplo, ele abre os exemplos
+    detalhados; nos números da pessoa, leva ao primeiro campo que falta.
+    Ex.: preencherProfundidade(tela, profundidadeDaAnalise(dados, contas), null) */
 function preencherProfundidade(tela, profundidade, exemplo) {
   const bloco = tela.profundidade;
   const botao = campoDe(bloco, 'completar');
@@ -844,7 +851,7 @@ function preencherProfundidade(tela, profundidade, exemplo) {
   );
   campoDe(bloco, 'texto').textContent = profundidade.texto;
   botao.hidden = profundidade.nivel === 'completa';
-  botao.textContent = exemplo ? 'Ver um exemplo completo' : 'Completar os números';
+  botao.textContent = exemplo ? 'Ver um exemplo detalhado' : 'Completar os números';
 }
 
 /** As barras do resultado (o total das parcelas e o gráfico de para onde vai o dinheiro) crescem do zero, uma depois da
@@ -858,18 +865,19 @@ function crescerBarras(tela) {
 
 /** Faz as contas e preenche as seções do resultado (resposta, custo real, tabela, barras, o gráfico de para onde vai o
     dinheiro, pontos e o quanto deu para comparar) e os resumos dos topos. As cores do seu contrato seguem o nível dos
-    juros; num exemplo, aparece a cidade dele. Ex.: mostrarContas(tela, lerFormulario(tela), null) */
+    juros; num exemplo, a cidade dele aparece no botão dos exemplos.
+    Ex.: mostrarContas(tela, lerFormulario(tela), null) */
 function mostrarContas(tela, dados, exemplo) {
   const referencia = referenciaDoMercado();
   const contas = contasDoFinanciamento(dados, referencia);
+  const partes = partesDoTotal(dados, contas);
   const resposta = respostaDoResultado(contas);
-  const custo = destaqueDoCusto(contas);
+  const custo = destaqueDoCusto(contas, partes);
   const resultado = tela.secoes.resultado;
 
   resultado.style.setProperty('--cor-contrato', corDoContrato(pontoDaTaxa(contas, referencia).nivel));
   tela.veiculo.textContent = dados.veiculo ? ` · ${dados.veiculo}` : '';
-  tela.cidade.textContent = exemplo ? `Exemplo em ${exemplo.cidade}` : '';
-  tela.cidade.hidden = !exemplo;
+  marcarExemplo(tela, exemplo);
   campoDe(resultado, 'resumo').textContent = `${resposta.resumo} · custo real de ${custo.valor} ao mês`;
   tela.respostaRotulo.textContent = resposta.rotulo;
   tela.respostaValor.textContent = resposta.valor;
@@ -877,7 +885,7 @@ function mostrarContas(tela, dados, exemplo) {
   tela.custoValor.textContent = custo.valor;
   tela.custoDetalhe.textContent = custo.detalhe;
   preencherComparacao(tela, contas, referencia, dados);
-  preencherComposicao(tela, partesDoTotal(dados, contas), contas.total);
+  preencherComposicao(tela, partes, contas.total);
   preencherAnalise(tela, pontosAConferir(dados, contas, referencia));
   preencherProfundidade(tela, profundidadeDaAnalise(dados, contas), exemplo);
   preencherResumoDosDados(tela);
@@ -974,8 +982,8 @@ function criarCartaoDeExemplo(exemplo, referencia) {
   return item;
 }
 
-/** Monta os cartões da janela dos exemplos, cada um na lista do seu tipo de análise (básica ou completa), e liga o
-    clique de cada um. Ex.: preencherExemplos(estado, referenciaDoMercado()) */
+/** Monta os cartões da janela dos exemplos, cada um na lista do seu tipo de estimativa (simples ou detalhada), e liga
+    o clique de cada um. Ex.: preencherExemplos(estado, referenciaDoMercado()) */
 function preencherExemplos(estado, referencia) {
   const exemplos = exemplosDaCalculadora();
   estado.tela.janela.querySelectorAll('[data-grupo]').forEach((lista) => {
@@ -990,7 +998,8 @@ function preencherExemplos(estado, referencia) {
   });
 }
 
-/** Abre a janela dos exemplos com o foco no primeiro exemplo do tipo pedido ('basica' ou 'completa').
+/** Abre a janela dos exemplos com o foco no primeiro exemplo do tipo pedido ('basica', da estimativa simples, ou
+    'completa', da detalhada).
     Ex.: abrirExemplos(estado, 'completa') */
 function abrirExemplos(estado, grupo) {
   const janela = estado.tela.janela;
@@ -1010,7 +1019,18 @@ function fecharAoClicarFora(evento, janela) {
   if (evento.target === janela && fora) janela.close();
 }
 
-/** Preenche o formulário com um exemplo (os detalhes ficam abertos só nos de análise completa), fecha a janela e
+/** O botão dos exemplos, no topo do cartão: sem exemplo, o link "Testar com um exemplo"; com um, a cidade dele num
+    botão de troca, que abre a janela para escolher outro (a cidade não entra nas contas).
+    Ex.: marcarExemplo(tela, exemplosDaCalculadora()[0]) → o botão mostra "Recife (PE)" · marcarExemplo(tela, null) */
+function marcarExemplo(tela, exemplo) {
+  const botao = tela.trocarExemplo;
+  campoDe(botao, 'cidade').textContent = exemplo ? exemplo.cidade : '';
+  campoDe(botao, 'sem').hidden = Boolean(exemplo);
+  campoDe(botao, 'com').hidden = !exemplo;
+  botao.classList.toggle('com-exemplo', Boolean(exemplo));
+}
+
+/** Preenche o formulário com um exemplo (os detalhes ficam abertos só nos de estimativa detalhada), fecha a janela e
     calcula. Ex.: usarExemplo(estado, exemplosDaCalculadora()[0]) */
 function usarExemplo(estado, exemplo) {
   const tipos = tiposDosCampos();
@@ -1026,7 +1046,7 @@ function usarExemplo(estado, exemplo) {
   calcular(estado, true);
 }
 
-/** O botão para comparar mais, na seção das comparações: num exemplo, abre os exemplos completos; nos números da
+/** O botão para comparar mais, na seção das comparações: num exemplo, abre os exemplos detalhados; nos números da
     pessoa, leva ao primeiro que falta (a taxa, a parcela ou um dos detalhes), abrindo a seção dos dados e o "Mais
     detalhes", se estiverem fechados. Ex.: compararMais(estado) */
 function compararMais(estado) {
@@ -1073,6 +1093,7 @@ function recomecar(estado) {
   clearTimeout(estado.espera);
   estado.calculou = false;
   estado.exemplo = null;
+  marcarExemplo(tela, null);
   limparErro(tela);
   tela.espera.hidden = false;
   [tela.secoes.resultado, tela.secoes.comparacoes, tela.secoes.pontos].forEach((secao) => {
@@ -1126,6 +1147,7 @@ export function iniciarCalculadora() {
   tela.formulario.addEventListener('reset', () => recomecar(estado));
   tela.formulario.addEventListener('input', () => {
     estado.exemplo = null; // a pessoa mudou um número: já não é o exemplo
+    marcarExemplo(tela, null);
     preencherResumoDosDados(tela);
     clearTimeout(estado.espera);
     estado.espera = setTimeout(() => calcular(estado, false), 300);
@@ -1133,7 +1155,7 @@ export function iniciarCalculadora() {
   Object.entries(tela.campos).forEach(([nome, campo]) => {
     campo.addEventListener('blur', () => arrumarCampo(campo, tipos[nome]));
   });
-  tela.abrirExemplos.forEach((botao) => botao.addEventListener('click', () => abrirExemplos(estado, 'basica')));
+  tela.trocarExemplo.addEventListener('click', () => abrirExemplos(estado, 'basica'));
   tela.janela.addEventListener('click', (evento) => fecharAoClicarFora(evento, tela.janela));
   campoDe(tela.profundidade, 'completar').addEventListener('click', () => compararMais(estado));
 }

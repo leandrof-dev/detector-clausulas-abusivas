@@ -208,7 +208,7 @@
             <span class="etiqueta">Calculadora</span>
             <h2 id="calc-titulo">Ainda sem o PDF? <span class="destaque">Comece pelas contas.</span></h2>
             <div class="calc-explicacao">
-              <div class="cartao env-card calc-como" data-inclinacao="nenhuma">
+              <div class="cartao flutua env-card calc-como">
                 <div class="cartao-titulo">
                   <span class="icone" style="color: var(--cor)">
                     <svg viewBox="0 0 24 24">
@@ -236,11 +236,12 @@
               </p>
             </div>
           </div>
-          <!-- cartão reto (data-inclinacao="nenhuma"), para os campos não se mexerem. Dentro, quatro seções na largura
-               toda, uma embaixo da outra, que abrem e fecham pelo topo (calculadora.js): os dados do financiamento
-               (começa aberta) e, depois da conta, o resultado, as comparações e os pontos a conferir, que aparecem
-               fechadas, uma de cada vez (veja a seção 8 do calculadora.css) -->
-          <div class="cartao env-card calc-cartao" data-inclinacao="nenhuma">
+          <!-- cartão que inclina pouco com o mouse (data-inclinacao="suave" e a seção 1 do calculadora.css), para os
+               campos quase não se mexerem, com o brilho que segue o mouse; no celular, reto. Dentro, quatro seções na
+               largura toda, uma embaixo da outra, que abrem e fecham pelo topo (calculadora.js): os dados do
+               financiamento (começa aberta) e, depois da conta, o resultado, as comparações e os pontos a conferir,
+               que aparecem fechadas, uma de cada vez (veja a seção 8 do calculadora.css) -->
+          <div class="cartao env-card calc-cartao" data-inclinacao="suave">
             <div class="cartao-titulo">
               <span class="icone" style="color: var(--cor)">
                 <svg viewBox="0 0 24 24">
@@ -249,8 +250,18 @@
                 </svg>
               </span>
               <h3>Calculadora do financiamento</h3>
-              <button class="env-link" type="button" data-calc="exemplo" aria-haspopup="dialog">
-                Testar com um exemplo
+              <!-- sem exemplo, o link "Testar com um exemplo"; com um exemplo na tela, a cidade dele e o ícone de
+                   troca, para escolher outro (calculadora.js, marcarExemplo) -->
+              <button class="env-link calc-trocar" id="calc-trocar-exemplo" type="button" aria-haspopup="dialog">
+                <span data-campo="sem">Testar com um exemplo</span>
+                <span class="calc-trocar-com" data-campo="com" hidden>
+                  <span class="so-leitor">Exemplo de</span>
+                  <span class="calc-trocar-cidade" data-campo="cidade"></span
+                  ><span class="so-leitor">, trocar de exemplo</span>
+                  <span class="calc-trocar-icone" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" /></svg>
+                  </span>
+                </span>
               </button>
             </div>
 
@@ -382,7 +393,7 @@
                       <!-- o que nem todo mundo sabe de cabeça: fica guardado até a pessoa abrir -->
                       <details class="calc-detalhes" id="calc-detalhes">
                         <summary>
-                          Mais detalhes <small>para a análise completa: tarifas, seguros, IOF e CET</small>
+                          Mais detalhes <small>opcional: tarifas, seguros, IOF e CET</small>
                         </summary>
                         <div class="calc-campos">
                           <div class="calc-campo">
@@ -500,8 +511,6 @@
                     </span>
                     <span class="calc-secao-nome">Resultado<span id="calc-veiculo-nome"></span></span>
                     <span class="calc-secao-extra">
-                      <!-- a cidade, só nos exemplos (ela não entra nas contas) -->
-                      <span class="calc-cidade" id="calc-cidade" hidden></span>
                       <span class="calc-secao-resumo" data-campo="resumo"></span>
                     </span>
                     <span class="calc-secao-acao">
@@ -554,7 +563,6 @@
                           <em role="cell" data-coluna="diferenca"></em>
                         </div>
                       </div>
-                      <p class="calc-nota" id="calc-nota-media"></p>
                       <!-- total das parcelas: as duas barras na mesma escala; na média, a diferença fica tracejada -->
                       <div class="calc-barras" id="calc-barras">
                         <div class="calc-barras-topo">
@@ -595,7 +603,7 @@
 
               <!-- SEÇÃO 3 · O QUANTO DEU PARA COMPARAR: as 6 comparações (as feitas acesas, as que faltam
                    tracejadas), o que mais números trariam e o botão para comparar mais. No topo, a conta ("1 de 6
-                   comparações"), o tipo de análise (básica, parcial ou completa) e os 6 tracinhos -->
+                   comparações"), o tipo de estimativa (simples, parcial ou detalhada) e os 6 tracinhos -->
               <div
                 class="calc-secao calc-profundidade"
                 id="calc-profundidade"
@@ -666,15 +674,16 @@
                 <div class="calc-secao-conteudo" id="calc-analise-conteudo" hidden>
                   <div class="calc-secao-dentro">
                     <ul class="calc-pontos" id="calc-pontos"></ul>
-                    <p class="calc-proximo">
-                      Quer saber o que diz cada cláusula? <a href="#envio">Envie o PDF do contrato</a> para a leitura
-                      completa.
-                    </p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
+          <!-- fora do cartão, logo embaixo: a calculadora é a conta rápida; a leitura de cada cláusula fica com
+               o PDF -->
+          <p class="calc-proximo">
+            Quer saber o que diz cada cláusula? <a href="#envio">Envie o PDF do contrato</a> para a leitura completa.
+          </p>
         </div>
       </section>
 
@@ -698,7 +707,7 @@
             <div class="traco"></div>
             <!-- o exemplo da pasta: a 1ª e a última parcela, com o que vai para os juros (em vermelho) e o que abate a
                  dívida (em verde). A barrinha de cada uma mostra a mesma divisão (--juros = parte da parcela) -->
-            <div class="price-exemplo">
+            <div class="cartao flutua env-card price-exemplo">
               <p>
                 Na pasta, <b>R$&nbsp;40.000</b> viram <b>48 parcelas iguais de R$&nbsp;1.304,07</b>, com juros de 2% ao
                 mês:
@@ -732,8 +741,8 @@
       </section>
     </main>
 
-    <!-- JANELA DOS EXEMPLOS DA CALCULADORA (abre pelos botões "Testar com um exemplo"): dois de análise básica e
-         dois de análise completa. Os cartões vêm do comum/financiamento.js (exemplosDaCalculadora) -->
+    <!-- JANELA DOS EXEMPLOS DA CALCULADORA (abre pelo botão dos exemplos, no topo do cartão): dois de estimativa
+         simples e dois de estimativa detalhada. Os cartões vêm do comum/financiamento.js (exemplosDaCalculadora) -->
     <dialog
       class="env-dialogo calc-janela"
       id="calc-exemplos"
@@ -750,7 +759,7 @@
       </p>
       <div class="calc-grupos">
         <section class="calc-grupo" aria-labelledby="calc-grupo-basica" data-nivel="basica">
-          <h3 class="calc-nivel" id="calc-grupo-basica">Análise básica</h3>
+          <h3 class="calc-nivel" id="calc-grupo-basica">Estimativa simples</h3>
           <p>
             Só o que toda proposta mostra: valor, entrada, prazo e parcela (às vezes, a taxa). A calculadora compara os
             juros com a média, mas não separa o que foi embutido na parcela.
@@ -758,10 +767,10 @@
           <ul class="calc-lista-exemplos" data-grupo="basica"></ul>
         </section>
         <section class="calc-grupo" aria-labelledby="calc-grupo-completa" data-nivel="completa">
-          <h3 class="calc-nivel" id="calc-grupo-completa">Análise completa</h3>
+          <h3 class="calc-nivel" id="calc-grupo-completa">Estimativa detalhada</h3>
           <p>
             Com a taxa e os valores de “Mais detalhes”: tarifas, seguros, IOF e CET. A calculadora separa cada custo e
-            faz todas as comparações.
+            faz as 6 comparações.
           </p>
           <ul class="calc-lista-exemplos" data-grupo="completa"></ul>
         </section>
