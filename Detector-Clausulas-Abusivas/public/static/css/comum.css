@@ -141,7 +141,13 @@ nav a.ativo::after {
   align-items: center;
   overflow: hidden;
 }
-/* arcos de luz decorativos de cada faixa (andam um pouco com o parallax) */
+/* arcos de luz decorativos de cada faixa (andam um pouco com o parallax). Ficam fora da âncora da rolagem
+   (overflow-anchor): medidos em % da faixa, eles sobem quando ela cresce (ao abrir o "Mais detalhes" da calculadora
+   ou uma pergunta do FAQ, por exemplo), e o navegador puxava a página junto para manter o arco no lugar */
+.faixa::before,
+.faixa::after {
+  overflow-anchor: none;
+}
 .faixa::before {
   content: "";
   position: absolute;

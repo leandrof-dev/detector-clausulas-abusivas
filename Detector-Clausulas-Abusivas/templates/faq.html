@@ -20,10 +20,14 @@
         <h2>Perguntas e respostas</h2>
       </div>
       <div class="info-faq">
-        {% for pergunta, resposta in perguntas %}
+        <!-- perguntas do app.py (perguntas_do_faq): algumas têm um botão embaixo da resposta -->
+        {% for pergunta, resposta, link in perguntas %}
         <details{% if loop.first %} open{% endif %}>
           <summary>{{ pergunta }}</summary>
           <p>{{ resposta }}</p>
+          {% if link %}
+          <a class="info-faq-link" href="{{ link[1] }}">{{ link[0] }} <span aria-hidden="true">→</span></a>
+          {% endif %}
         </details>
         {% endfor %}
       </div>

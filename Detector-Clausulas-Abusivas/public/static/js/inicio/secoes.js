@@ -1,6 +1,6 @@
 /* Interações de cada seção da página inicial, na ordem em que aparecem:
-   iceberg (camadas) · caso real · apontamentos · montanha (controle e nota) · antes × depois · quiz ·
-   rodapé · glossário. As partes 3D ficam em iceberg.js e montanha.js; o carro do antes × depois fica em
+   iceberg (camadas) · caso real · apontamentos · montanha (controle e nota) · antes × depois · quiz · rodapé ·
+   glossário. As partes 3D ficam em iceberg.js, montanha.js e calculadora-3d.js; o carro do antes × depois fica em
    carro-comparacao.js (vídeo no cartão) e carro-tela-cheia.js (3D na tela cheia). */
 import {
   conteudoDaMontanha,
@@ -10,6 +10,7 @@ import {
   conteudoDoIceberg,
   conteudoDoQuiz,
 } from './conteudo.js';
+import { emParcelas } from '../comum/financiamento.js';
 import {
   formatarDecimal,
   formatarReais,
@@ -377,17 +378,6 @@ function formatarTaxa(taxa) {
 /** Quanto uma taxa ficou menor que a outra. Ex.: quantoMenor(0.028, 0.024) → "14% menor" */
 function quantoMenor(antes, depois) {
   const texto = Math.round((1 - depois / antes) * 100) + '% menor';
-  return texto;
-}
-
-/** Um valor contado em parcelas, arredondado para a meia parcela mais perto.
-    Ex.: emParcelas(11929, 2154) → "mais de 5 parcelas e meia" · emParcelas(15716, 3221) → "quase 5 parcelas" */
-function emParcelas(valor, parcela) {
-  const quantas = valor / parcela;
-  const meias = Math.max(1, Math.round(quantas * 2) / 2); // 5,54 → 5,5
-  const inteiras = Math.floor(meias);
-  const prefixo = quantas < meias - 0.03 ? 'quase ' : quantas > meias + 0.03 ? 'mais de ' : '';
-  const texto = prefixo + inteiras + (inteiras === 1 ? ' parcela' : ' parcelas') + (meias > inteiras ? ' e meia' : '');
   return texto;
 }
 

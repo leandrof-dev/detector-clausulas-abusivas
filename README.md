@@ -56,6 +56,10 @@ enviar-pdf.js monta 3 faixas:
 Se a leitura principal da IA falhar, o envio falha com uma mensagem clara. Se só a classificação ou os embeddings
 falharem, o site continua e avisa (sem embeddings não há nota).
 
+A mesma página tem a **calculadora do financiamento**, para quem ainda não quer enviar o PDF: a pessoa digita os
+números do contrato e as contas são feitas no próprio navegador, sem passar pelo servidor (seção 4). Logo abaixo, a
+faixa **"Tabela Price"** explica em poucas linhas a conta das parcelas.
+
 ## 2. Pastas do repositório
 
 ```text
@@ -81,7 +85,7 @@ detector-clausulas-abusivas/
     ├── .env.example                modelo do .env (só os NOMES das variáveis, sem chaves)
     ├── templates/                  páginas HTML (Jinja2)
     │   ├── index.html              página inicial
-    │   ├── enviar_pdf.html         envio do PDF e resultado
+    │   ├── enviar_pdf.html         envio do PDF, resultado, calculadora do financiamento e tabela Price
     │   ├── base_info.html          molde das páginas informativas
     │   ├── faq.html · sobre.html · contato.html
     │   ├── acessibilidade-painel.html        botão "Acessibilidade" do menu e o painel dele
@@ -91,10 +95,12 @@ detector-clausulas-abusivas/
         │   ├── comum.css           base, menu, faixas, cartões e rodapé (todas as páginas)
         │   ├── inicio.css          só a página inicial
         │   ├── enviar-pdf.css      só a página de envio (classes "env-")
+        │   ├── calculadora.css     calculadora e faixa "Tabela Price", na página de envio ("calc-" e "price-")
         │   └── paginas.css         só FAQ, Sobre e Contato (classes "info-")
         ├── js/
         │   ├── comum/              usado por mais de uma página
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
+        │   │   ├── financiamento.js  contas do financiamento (tabela Price) e a média do Banco Central
         │   │   ├── acessibilidade.js  painel de acessibilidade: tamanho do texto, alto contraste, pausar animações
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
@@ -112,10 +118,14 @@ detector-clausulas-abusivas/
         │   │   ├── montanha.js     montanha 3D da faixa "Nota de confiabilidade"
         │   │   ├── carro-comparacao.js  carro girando em vídeo na faixa "Antes × depois"
         │   │   ├── carro-tela-cheia.js  o mesmo carro em 3D, em tela cheia (baixado só quando a pessoa pede)
-        │   │   └── carro-3d.js     cena 3D do carro do "Antes × depois" (pódio espelhado, luzes, sombra e câmera)
+        │   │   ├── carro-3d.js     cena 3D do carro do "Antes × depois" (pódio espelhado, luzes, sombra e câmera)
+        │   │   └── calculadora-3d.js  calculadora 3D da faixa "Calculadora" (faz sozinha a conta de um exemplo)
         │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, envia e monta o resultado
+        │   ├── calculadora.js      calculadora do financiamento (o enviar-pdf.js liga)
+        │   ├── documento-3d.js     pasta 3D da faixa "Tabela Price" (o enviar-pdf.js baixa quando a pessoa chega perto)
         │   └── paginas.js          FAQ, Sobre e Contato: liga os cartões 3D
-        ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg)
+        ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg),
+        │                           calculadora.glb (faixa "Calculadora") e documento.glb (faixa "Tabela Price")
         ├── videos/topo/            giro parado do carro do topo em vídeo (computador): vitrine e fim
         ├── videos/comparacao/      carro do "Antes × depois" girando em vídeo (computador e celular) e as capas
         └── vendor/three/           biblioteca Three.js r160 (cópia local, sem depender de CDN externa)
@@ -137,9 +147,12 @@ detector-clausulas-abusivas/
 | Endereço | Página |
 | --- | --- |
 | `/` | Página inicial (conteúdo educativo e interativo) |
-| `/enviar_pdf` | Envio do PDF e resultado |
+| `/enviar_pdf` | Envio do PDF, resultado e calculadora do financiamento (`/enviar_pdf#calculadora`) |
 | `/ler-pdf` (POST) | Recebe o PDF (campo `pdf`) e devolve o resultado em JSON |
 | `/faq`, `/sobre`, `/contato` | Páginas informativas |
+
+As perguntas do FAQ ficam em `perguntas_do_faq()` (`app.py`): cada uma tem a resposta e, quando precisa, um botão
+com link, como o "Abrir a calculadora".
 
 **Bibliotecas** (`requirements.txt`): `flask` (site), `pymupdf` (PDF), `python-dotenv` (lê o `.env`),
 `supabase` (banco e armazenamento) e `openai` (IA). Python 3.10 ou mais novo.
@@ -150,11 +163,11 @@ detector-clausulas-abusivas/
   `public/static/js/`. No HTML ficam só alguns valores pontuais de estilo (uma cor ou uma variável de CSS num
   elemento, como `style="--cor: #3ff0a6"`).
 - **Cada página carrega só o que usa:** a página inicial usa `comum.css` + `inicio.css` e um único script,
-  `inicio/principal.js`; a página de envio usa `comum.css` + `enviar-pdf.css` e `enviar-pdf.js`; as informativas usam
-  `comum.css` + `enviar-pdf.css` + `paginas.css` e `paginas.js`.
+  `inicio/principal.js`; a página de envio usa `comum.css` + `enviar-pdf.css` + `calculadora.css` e `enviar-pdf.js`
+  (que importa `calculadora.js`); as informativas usam `comum.css` + `enviar-pdf.css` + `paginas.css` e `paginas.js`.
 - Os scripts são **módulos JavaScript** (`import`/`export`), sem framework e sem etapa de build.
 - O Three.js é importado pelos nomes `three` e `three/addons/...`, definidos no `<script type="importmap">` da
-  página inicial (a única que usa 3D).
+  página inicial e da página de envio (que só usa 3D na pasta da faixa "Tabela Price").
 - **Segurança:** tudo o que vem do servidor entra na página com `textContent` (nunca `innerHTML`), então um contrato
   com HTML malicioso não consegue executar nada no navegador.
 - **Variáveis do CSS mais usadas:** `--cor` (cor de destaque da faixa), `--cor-tela` (cor da faixa no meio da tela,
@@ -169,6 +182,56 @@ detector-clausulas-abusivas/
   o link "Pular para o conteúdo" (primeiro Tab), foco visível no teclado, um título principal (`h1`) por página, o
   balão do glossário lido pelo leitor de tela e fechado com Esc, e contraste dos textos no mínimo da WCAG (4,5:1 no
   texto comum), conferido nas cinco páginas (computador e celular, nos três modos).
+- **Calculadora do financiamento** (`calculadora.js` e `calculadora.css`): é a penúltima faixa da página de envio
+  (`/enviar_pdf#calculadora`), para quem ainda não quer enviar o PDF. A pessoa digita o valor do veículo, a entrada, o
+  número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que
+  abre e fecha deslizando, sem a página pular). A calculadora mostra quanto daria para economizar com o mesmo valor
+  financiado na taxa média do Banco Central (só os juros mudam: tarifas, seguros e o que foi embutido ficam nos pontos e
+  no gráfico), o custo real da parcela (a taxa que ela esconde), o total pago e os pontos que vale conferir, cada um com
+  a norma: juros mais de 10% acima da média pedem "Verificar"; 1,5 vez a média ou mais, "Atenção" (STJ, REsp
+  1.061.530/RS). Na tabela seu contrato × média, a diferença é sempre a do contrato ("R$ 365 a mais", "56% acima"), na
+  mesma conta dos pontos. É uma conta rápida, sem inteligência artificial: as contas são da tabela Price, ficam em
+  `comum/financiamento.js` e rodam no navegador (nada do que a pessoa digita é enviado ou guardado); a leitura de cada
+  cláusula fica com o envio do PDF, que a frase embaixo do cartão lembra. A calculadora também aparece na página inicial
+  (faixa "Calculadora", com uma calculadora 3D que digita sozinha a conta do primeiro exemplo e um botão para ela), no
+  FAQ (duas perguntas) e na última faixa do Sobre nós ("Vamos tentar?"), que leva ao envio do PDF ou à calculadora.
+- **Seções do cartão da calculadora** (`.calc-secao`, abertas e fechadas pelo `calculadora.js`): acima do cartão, ao
+  lado do título, ficam a caixa "Como funciona" (no estilo das do FAQ, que inclina e brilha com o mouse) e o selo da
+  média do Banco Central. O cartão inclina bem pouco com o mouse (só a metade do `data-inclinacao="suave"`, para os
+  campos quase não se mexerem), com o mesmo brilho dos outros; no celular e nas telas de toque, fica reto. Ele não usa o
+  `preserve-3d` dos outros cartões, que fazia o navegador errar o alvo do clique depois que uma seção abria ou fechava.
+  Ele é uma pilha de quatro seções na largura toda, cada uma com um topo que abre e fecha ("Mostrar"/"Ocultar"; o
+  conteúdo desliza e o botão tem `aria-expanded`). Em cima, **Dados do financiamento**, o formulário, que começa aberto;
+  fechado, o topo resume o que foi digitado. Antes da conta, embaixo dele, só o que o resultado vai mostrar ("O
+  resultado computará:", com três bolinhas coloridas e uma branca que passa por elas). Depois da conta, surgem as outras
+  três, fechadas, uma de cada vez e com um brilho que atravessa o topo: **Resultado** (a economia possível, o custo real
+  da parcela num cartão dourado, a tabela seu contrato × média, o total pago e o gráfico "Para onde vão os R$ … das
+  parcelas", com uma barra por parte, da maior para a menor, no meio da altura da coluna quando são poucas, e a
+  porcentagem na dica do mouse), **N de 6 comparações** (as feitas e as que faltam) e **Pontos a conferir** (os cartões
+  numa grade, 3 × 2 no computador). Fechada, cada seção mostra um resumo no topo: a economia e o custo real, o tipo de
+  estimativa com seis tracinhos, a contagem dos pontos. Nas contas seguintes, as seções ficam como a pessoa deixou; com
+  as animações pausadas, tudo só aparece, sem deslizar.
+- **Exemplos da calculadora e tipo de estimativa:** o botão "Testar com um exemplo" abre quatro contratos simulados com
+  carros reais (valor da tabela FIPE de novembro de 2026 e as taxas do Detran de cada estado): dois de **estimativa
+  simples** (só o que toda proposta mostra: valor, entrada, prazo e parcela, às vezes a taxa) e dois de **estimativa
+  detalhada** (com tarifas, seguros, IOF e CET). Cada cartão mostra a cidade de onde o exemplo é (ela não entra nas
+  contas). Com um exemplo na tela, o botão do topo vira uma pílula com a cidade dele e um ícone de troca, que abre a
+  janela para escolher outro; quando a pessoa muda um número, ele volta a ser "Testar com um exemplo". O resultado diz o
+  tipo de estimativa e quantas das 6 comparações ela conseguiu fazer (juros × média, parcela × taxa, tarifas, seguros,
+  IOF e CET × custo real): quanto mais números, mais comparações. Embaixo do cartão, fora dele, uma frase leva ao envio
+  do PDF para a leitura de cada cláusula. Os exemplos ficam em `exemplosDaCalculadora()`, no `comum/financiamento.js`.
+- **Faixa "Tabela Price"** (`/enviar_pdf#tabela-price`, logo abaixo da calculadora): explica em duas frases o que é a
+  tabela Price, com uma pasta 3D que abre conforme a faixa sobe na tela e mostra a tabela do exemplo do texto (R$ 40.000
+  em 48 parcelas de R$ 1.304,07, a 2% ao mês). O exemplo compara a 1ª parcela (R$ 800,00 de juros, em vermelho) com a
+  última (só R$ 25,57), com uma barrinha que mostra quanto de cada parcela vai para os juros e quanto abate a dívida.
+  Esse exemplo fica num cartão de vidro que inclina e brilha com o mouse, como os outros da página.
+- **Média do Banco Central (atualizar todo mês):** fica em `referenciaDoMercado()`, no `comum/financiamento.js`:
+  a taxa ao ano (`aoAno`, hoje 26,32%), o mês dela (`mes`, outubro de 2026) e o dia em que foi consultada
+  (`consultadaEm`, 2026-12-13). É a taxa média de juros para a compra de veículos por pessoa física, série 20749 do
+  [SGS do Banco Central](https://www3.bcb.gov.br/sgspub). Todo mês, troque ali os três: a calculadora mostra a taxa
+  e o mês dela no topo ("Média do Banco Central: 1,97% ao mês · Taxa de outubro de 2026"), e a conta da calculadora
+  3D da página inicial muda junto. O dia da consulta não aparece no site: fica ali para quem atualiza saber de quando
+  é o número.
 
 ## 5. Banco de dados (Supabase)
 
@@ -274,14 +337,16 @@ Só os nomes aparecem aqui. Os valores ficam no seu `.env` (computador) ou no pa
 
 ## 12. Desempenho
 
-A página inicial tem três cenas 3D (carro do topo, iceberg e montanha); o carro do "Antes × depois" gira em vídeo e
-só vira 3D na tela cheia. Para rodar bem em notebooks:
+A página inicial tem quatro cenas 3D (carro do topo, iceberg, montanha e calculadora); o carro do "Antes × depois"
+gira em vídeo e só vira 3D na tela cheia. A página de envio tem uma (a pasta da faixa "Tabela Price"). Para rodar
+bem em notebooks:
 
-- **Cenas montadas sob demanda:** iceberg e montanha só são criados (e o vídeo do carro do "Antes × depois" só é
-  baixado) quando a pessoa chega perto deles (`inicio/principal.js`).
+- **Cenas montadas sob demanda:** iceberg, montanha e calculadora só são criados (e o vídeo do carro do "Antes ×
+  depois" só é baixado) quando a pessoa chega perto deles (`inicio/principal.js`). Na página de envio, a pasta da
+  tabela Price e o próprio Three.js só são baixados quando a pessoa chega perto da última faixa (`enviar-pdf.js`).
 - **Nada é desenhado fora da tela:** cada cena para quando sai da tela, e as animações de CSS das faixas que não
   aparecem ficam pausadas (classe `.fora-da-tela`).
-- **30 quadros por segundo com a página parada:** sem rolagem, as três cenas 3D desenham metade dos quadros (o
+- **30 quadros por segundo com a página parada:** sem rolagem, as cenas 3D desenham metade dos quadros (o
   carro continua girando suave e o notebook esquenta bem menos); rolando a página, voltam ao ritmo cheio da tela
   (`comum/desempenho.js`).
 - **Resolução que se adapta:** só diminui se a lentidão durar alguns segundos e volta a subir quando o aparelho folga.
@@ -343,12 +408,23 @@ só vira 3D na tela cheia. Para rodar bem em notebooks:
   | `polo.glb` (Antes × depois, tela cheia) | 12,3 MB · 213 chamadas de desenho por quadro | 3,2 MB · 23 chamadas |
   | `car.glb` (topo) | 7,5 MB · 79 chamadas de desenho por quadro | 4,3 MB · 46 chamadas |
   | `ice.glb` (iceberg) | 0,9 MB | sem mudança |
+  | `calculadora.glb` (faixa "Calculadora") | 2,8 MB | 94 KB |
+  | `documento.glb` (faixa "Tabela Price") | 51,5 MB (texturas de 4096 px) | 182 KB |
 
   Os modelos foram otimizados com [glTF-Transform](https://gltf-transform.dev/) (Node.js, fora do projeto). O
   navegador abre o formato comprimido com o `meshopt_decoder` que acompanha o Three.js
   (`vendor/three/addons/libs/`). O `car.glb` original continua no histórico do Git; o Polo original ficou fora do
   repositório. No Polo, a pintura amarela virou prata, as placas ficaram em branco e os vidros trocaram a
   transmissão (que obriga o Three.js a desenhar o carro duas vezes por quadro) por uma transparência simples.
+- **Calculadora e pasta (Sketchfab, licença CC BY 4.0; o crédito fica aqui no README, e não no site):**
+  [“Calculadora”, de ACFT][modelo-calculadora] ganhou o dourado do site, teclas novas e um visor desenhado pelo
+  `inicio/calculadora-3d.js`; [“Document File Folder”, de Kami Rapacz][modelo-pasta] virou uma pasta dourada lisa,
+  com a tabela Price desenhada na folha de cima e só a abertura da animação original (15 quadros, misturados pelo
+  `documento-3d.js` conforme a rolagem). As duas ficam iguais no alto contraste (só o fundo muda) e, com as animações
+  pausadas, paradas: a calculadora com a conta pronta e a pasta aberta.
+
+  [modelo-calculadora]: https://sketchfab.com/3d-models/calculadora-8b37ec7df0844654ab35673c3ebfec04
+  [modelo-pasta]: https://sketchfab.com/3d-models/document-file-folder-11390179bba7462484d344e2fe22c703
 
 ## 13. Padrões de organização do código
 
@@ -372,4 +448,7 @@ só vira 3D na tela cheia. Para rodar bem em notebooks:
   armazenamento do Supabase.
 - As normas e as instruções da IA ainda não passaram por revisão jurídica, e a IA pode errar.
 - A base de comparação ainda é pequena, então a nota indica pouco.
+- A calculadora é uma estimativa (tabela Price, sem datas exatas nem carência), e a média do Banco Central é
+  atualizada à mão, uma vez por mês. Os exemplos usam a FIPE de novembro de 2026 e envelhecem com ela. A leitura do
+  PDF ainda não compara a taxa do contrato com essa média.
 - Falta a página de políticas e termos (o link do rodapé ainda não leva a ela).

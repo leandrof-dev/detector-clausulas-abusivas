@@ -522,7 +522,35 @@
         </div>
       </section>
 
-      <!-- 6 · Teste rápido: quiz (inicio/secoes.js) -->
+      <!-- 6 · Calculadora: a entrada para a calculadora da página "Envie seu PDF". A calculadora 3D
+           (inicio/calculadora-3d.js) aperta as teclas sozinha e faz no visor a conta de um dos exemplos dela, com a
+           média do Banco Central (comum/financiamento.js) -->
+      <section class="faixa faixa-calculadora" style="--cor: #ffb454">
+        <div class="grade">
+          <div>
+            <span class="etiqueta revelar">Calculadora</span>
+            <h2 class="revelar">Faça a mesma conta <span class="destaque">com o seu contrato.</span></h2>
+            <p class="subtitulo revelar">
+              Ainda não quer enviar o PDF? Digite os números do financiamento e veja quanto ele passa da média do
+              Banco Central.
+            </p>
+            <div class="traco revelar"></div>
+            <p class="observacao revelar">
+              As contas são feitas no seu navegador: nada do que você digita é enviado ou guardado.
+            </p>
+            <a class="botao-verde revelar" href="/enviar_pdf#calculadora">Abrir a calculadora</a>
+          </div>
+          <div class="revelar">
+            <!-- calculadora 3D: só enfeite (os leitores de tela leem a descrição embaixo, do calculadora-3d.js) -->
+            <div class="calculadora-3d" id="calculadora-3d">
+              <canvas id="tela-calculadora" aria-hidden="true"></canvas>
+              <p class="so-leitor" id="calculadora-3d-descricao"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 · Teste rápido: quiz (inicio/secoes.js) -->
       <section class="faixa" style="--cor: #b496ff">
         <div class="grade">
           <div>
@@ -591,7 +619,7 @@
         </div>
       </section>
 
-      <!-- 7 · Privacidade -->
+      <!-- 8 · Privacidade -->
       <section class="faixa" style="--cor: #3ff0a6">
         <div class="grade">
           <div>
@@ -666,7 +694,7 @@
         </div>
       </section>
 
-      <!-- 8 · Como funciona -->
+      <!-- 9 · Como funciona -->
       <section class="faixa" style="--cor: #4fd8c0">
         <div class="grade">
           <div>
@@ -720,7 +748,7 @@
         </div>
       </section>
 
-      <!-- 9 · Onde estamos -->
+      <!-- 10 · Onde estamos -->
       <section class="faixa" style="--cor: #4fe8b0">
         <div class="grade">
           <div>
@@ -742,7 +770,8 @@
                     <b>Pronto</b>
                     <small
                       >Envio do PDF, leitura do texto, explicação pela IA, pontos a conferir com a norma, banco de dados
-                      (Supabase), nota de confiabilidade e o site publicado na internet (Vercel).</small
+                      (Supabase), nota de confiabilidade, calculadora do financiamento e o site publicado na internet
+                      (Vercel).</small
                     >
                   </div>
                 </div>
@@ -768,8 +797,8 @@
                   <div>
                     <b>Depois</b>
                     <small
-                      >Comparação com bases públicas (taxas do Banco Central), leitura de fotos e PDFs digitalizados e
-                      revisão jurídica das normas que a IA usa.</small
+                      >Comparar a taxa lida no PDF com a média do Banco Central, ler fotos e PDFs digitalizados e
+                      fazer a revisão jurídica das normas que a IA usa.</small
                     >
                   </div>
                 </div>
@@ -779,7 +808,7 @@
         </div>
       </section>
 
-      <!-- 10 · Chamada final: botão para enviar o PDF -->
+      <!-- 11 · Chamada final: botão para enviar o PDF -->
       <section class="faixa faixa-final" style="--cor: #3ff0a6">
         <div class="grade">
           <div>

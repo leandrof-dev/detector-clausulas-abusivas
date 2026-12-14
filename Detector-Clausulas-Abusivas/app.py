@@ -21,44 +21,70 @@ def limite_de_envio_em_mb():
 
 
 def perguntas_do_faq():
-    """As perguntas e respostas da página FAQ, na ordem em que aparecem (pergunta, resposta)."""
+    """As perguntas e respostas da página FAQ, na ordem em que aparecem: (pergunta, resposta, link). O link é um botão
+    embaixo da resposta, como (texto, endereço), ou None."""
+    calculadora = ("Abrir a calculadora", "/enviar_pdf#calculadora")
     perguntas = [
         (
             "O que este site faz?",
             "Você envia o PDF de um contrato de financiamento de veículo e uma IA explica o documento em linguagem "
             "simples, aponta os pontos que vale conferir e mostra a norma que sustenta cada um.",
+            None,
         ),
         (
             "Isso é um parecer jurídico?",
             "Não. É uma leitura assistida, que serve para você entender melhor o contrato. Em caso de dúvida ou "
             "de conflito com o banco, procure um advogado ou um órgão de defesa do consumidor.",
+            None,
         ),
         (
             "Que tipo de PDF posso enviar?",
             f"PDFs com texto selecionável, de até {limite_de_envio_em_mb()} MB. PDFs digitalizados (fotos de papel) "
             "ainda não são lidos, porque o sistema não faz OCR.",
+            None,
+        ),
+        (
+            "Dá para ter uma estimativa sem enviar o PDF?",
+            "Dá, com a calculadora do financiamento, na página Envie seu PDF. Você digita o valor do carro, a entrada, "
+            "as parcelas e a parcela ou a taxa (e, se quiser, tarifas, seguros, IOF e CET). É uma conta rápida, que "
+            "mostra quanto o financiamento custa de verdade, compara com a média do Banco Central e aponta o que "
+            "vale conferir: quanto mais números, mais comparações. As contas são feitas no seu navegador: nada do "
+            "que você digita é enviado ou guardado. Para ler as cláusulas, só enviando o PDF.",
+            calculadora,
+        ),
+        (
+            "De onde vem a média que a calculadora usa?",
+            "É a taxa média de juros que o Banco Central publica para a compra de veículos por pessoa física (série "
+            "20749); a calculadora mostra a taxa e o mês dela. Juros mais de 10% acima dela aparecem como Verificar "
+            "e, a partir de uma vez e meia a média, como Atenção. As contas seguem a tabela Price (explicada logo "
+            "abaixo da calculadora) e são uma estimativa, não um parecer jurídico.",
+            None,
         ),
         (
             "O que significam Atenção, Verificar e Tudo certo?",
             "Atenção: pode haver cobrança ou cláusula irregular ou abusiva segundo as normas. Verificar: falta "
             "clareza ou informação, vale confirmar com o banco. Tudo certo: o ponto está claro e de acordo.",
+            None,
         ),
         (
             "Como é calculada a nota de confiabilidade?",
             "Cada cláusula do seu contrato é comparada com as de contratos já analisados. A nota é a média de quão "
             "parecida cada assunto é com o mais parecido que o sistema já viu. Ela só aparece quando há contratos "
             "suficientes na base.",
+            None,
         ),
         (
             "O que acontece com o meu arquivo?",
             "Antes da análise, CPF, CNPJ, e-mail e telefone são escondidos no texto. O PDF e o texto extraído são "
             "guardados em um armazenamento privado, usado para a análise e para a comparação entre contratos. "
             "Evite enviar documentos com dados pessoais que você não queira guardar.",
+            None,
         ),
         (
             "A IA pode errar?",
             "Pode. Ela usa apenas o texto do documento e as normas de referência do projeto, mas pode interpretar "
             "algo de forma incompleta. Por isso cada ponto mostra o trecho do contrato, para você conferir.",
+            None,
         ),
     ]
     return perguntas
