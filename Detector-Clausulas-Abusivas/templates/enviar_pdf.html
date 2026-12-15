@@ -14,8 +14,9 @@
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
     <link rel="stylesheet" href="/static/css/calculadora.css" />
-    <!-- importmap: diz ao navegador onde está o Three.js (biblioteca de 3D) quando um script pede "three". Só a pasta
-         3D da faixa "Tabela Price" usa (documento-3d.js, baixado quando a pessoa chega perto dela) -->
+    <!-- importmap: diz ao navegador onde está o Three.js (biblioteca de 3D) quando um script pede "three". Usam o
+         PDF 3D ao lado da janela de envio (comum/pdf-3d.js) e a pasta 3D da faixa "Tabela Price" (documento-3d.js,
+         baixada quando a pessoa chega perto dela) -->
     <script type="importmap">
       {
         "imports": { "three": "/static/vendor/three/three.module.js", "three/addons/": "/static/vendor/three/addons/" }
@@ -31,7 +32,7 @@
     </header>
 
     <main class="env-principal" id="env-principal" tabindex="-1">
-      <!-- FAIXA 1 · JANELA DE ENVIO (no centro da tela) -->
+      <!-- FAIXA 1 · JANELA DE ENVIO (à esquerda) E O PDF 3D (à direita; no celular, embaixo da janela) -->
       <section
         class="faixa env-envio"
         id="envio"
@@ -41,39 +42,71 @@
         <!-- título para quem usa leitor de tela (na tela, a janela de envio já diz o que fazer) -->
         <h1 class="so-leitor" id="env-titulo">Envie seu contrato em PDF</h1>
         <i class="fundo-faixa"></i>
-        <div class="env-janela-envio">
-          <form id="env-formulario" data-limite-mb="{{ limite_mb }}" novalidate>
-            <!-- clicar ou arrastar o PDF para cá; depois de escolher, o nome do arquivo ocupa o lugar do título -->
-            <label class="env-solta" id="env-solta" for="env-arquivo">
-              <input class="env-oculto" type="file" id="env-arquivo" name="pdf" accept="application/pdf,.pdf" />
-              <svg class="env-icone-envio" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 3h7l5 5v13H7z" />
-                <path d="M14 3v5h5M12 18v-6M9.5 14.5L12 12l2.5 2.5" />
-              </svg>
-              <svg class="env-icone-ok" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M7 3h7l5 5v13H7z" />
-                <path d="M14 3v5h5M9.5 14.5l2 2 3.5-4" />
-              </svg>
-              <strong id="env-solta-titulo">Arraste o PDF para cá</strong>
-              <span id="env-solta-sub">ou <u>escolha um arquivo</u></span>
-              <small id="env-solta-dica">PDF com texto selecionável · até {{ limite_mb }} MB</small>
-            </label>
-            <button class="env-botao" id="env-analisar" type="submit" disabled>Analisar contrato</button>
-          </form>
+        <div class="env-envio-grade">
+          <div class="env-janela-envio">
+            <form id="env-formulario" data-limite-mb="{{ limite_mb }}" novalidate>
+              <!-- área de envio: clicar ou arrastar o PDF até ela; depois de escolher, o nome do arquivo ocupa o lugar
+                   do título e o ícone ganha o selo de pronto (textos trocados pelo enviar-pdf.js) -->
+              <label class="env-solta" id="env-solta" for="env-arquivo">
+                <input class="env-oculto" type="file" id="env-arquivo" name="pdf" accept="application/pdf,.pdf" />
+                <!-- borda tracejada que anda devagar (um SVG acompanha os cantos arredondados) -->
+                <svg class="env-borda" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="env-borda-cor" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0" stop-color="#ff7a85" />
+                      <stop offset="0.5" stop-color="#b496ff" />
+                      <stop offset="1" stop-color="#7fd4ff" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="100%" height="100%" rx="17" />
+                </svg>
+                <!-- ícone de arquivo PDF (desenho próprio: folha com a ponta dobrada e a etiqueta vermelha "PDF") -->
+                <svg class="env-icone-pdf" viewBox="0 0 64 72" aria-hidden="true">
+                  <path class="env-pdf-folha" d="M16 3h25l17 17v43a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6z" />
+                  <path class="env-pdf-dobra" d="M41 3v12a5 5 0 0 0 5 5h12z" />
+                  <path class="env-pdf-linhas" d="M20 51h28M20 58h19" />
+                  <rect class="env-pdf-etiqueta" x="3" y="25" width="42" height="18" rx="4" />
+                  <text class="env-pdf-sigla" x="24" y="38.4" text-anchor="middle">PDF</text>
+                  <g class="env-pdf-pronto">
+                    <circle cx="52" cy="60" r="10" />
+                    <path d="M47.4 60.3l3.1 3.1 6.1-6.6" />
+                  </g>
+                </svg>
+                <strong id="env-solta-titulo">Selecione o contrato em PDF</strong>
+                <span class="env-solta-sub" id="env-solta-sub">
+                  Arraste o arquivo até esta área ou <u>clique para procurar</u>
+                </span>
+                <span class="env-requisitos" id="env-solta-dica">
+                  <span class="env-requisito">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h6" /></svg>
+                    PDF com texto selecionável
+                  </span>
+                  <span class="env-requisito">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v7M5 6.5l3 3 3-3M3.5 13h9" /></svg>
+                    Até {{ limite_mb }} MB
+                  </span>
+                </span>
+              </label>
+              <button class="env-botao" id="env-analisar" type="submit" disabled>Analisar contrato</button>
+            </form>
 
-          <!-- enquanto o servidor lê e analisa -->
-          <div class="env-estado" id="env-estado" role="status" aria-live="polite" hidden>
-            <div class="env-barra" aria-hidden="true"><i></i></div>
-            <p id="env-estado-texto"></p>
+            <!-- enquanto o servidor lê e analisa -->
+            <div class="env-estado" id="env-estado" role="status" aria-live="polite" hidden>
+              <div class="env-barra" aria-hidden="true"><i></i></div>
+              <p id="env-estado-texto"></p>
+            </div>
+
+            <!-- se algo der errado -->
+            <div class="env-erro" id="env-erro" role="alert" hidden></div>
+
+            <!-- para quem ainda não quer enviar o PDF: a calculadora, mais embaixo nesta página -->
+            <p class="env-alternativa">
+              Ainda não quer enviar o PDF? <a href="#calculadora">Faça as contas na calculadora</a>.
+            </p>
           </div>
-
-          <!-- se algo der errado -->
-          <div class="env-erro" id="env-erro" role="alert" hidden></div>
-
-          <!-- para quem ainda não quer enviar o PDF: a calculadora, mais embaixo nesta página -->
-          <p class="env-alternativa">
-            Ainda não quer enviar o PDF? <a href="#calculadora">Faça as contas na calculadora</a>.
-          </p>
+          <!-- PDF 3D (comum/pdf-3d.js): brilha quando o mouse passa pela área de envio ou por ele e quando o arquivo é
+               escolhido; clicar nele abre a escolha do arquivo -->
+          <div class="pdf-3d env-pdf-3d" id="env-pdf-3d"><canvas aria-hidden="true"></canvas></div>
         </div>
       </section>
 

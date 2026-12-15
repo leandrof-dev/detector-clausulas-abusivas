@@ -17,7 +17,7 @@
      11. Seção "Calculadora" (calculadora 3D)
      12. Seção "Você assinaria?" (quiz)
      13. Seção "Privacidade"
-     14. Glossário e botão final
+     14. Glossário, botão final e o PDF 3D
      15. Telas menores, modo leve, animações pausadas e alto contraste
      16. Animações (@keyframes)
 
@@ -403,9 +403,10 @@
   text-align: center;
   justify-items: center;
 }
+/* embaixo, pouco espaço: o PDF 3D embaixo do botão já afasta o rodapé */
 .faixa.faixa-final > .grade {
   padding-top: clamp(64px, 11vh, 130px);
-  padding-bottom: clamp(150px, 24vh, 280px);
+  padding-bottom: clamp(24px, 5vh, 64px);
 }
 .faixa.faixa-final h2 {
   max-width: 14em;
@@ -1900,7 +1901,7 @@
 .revelar.revelado .privacidade .conferido .analisado {
   animation: surgir 0.5s cubic-bezier(0.2, 0.7, 0.2, 1.4) calc(2.4s + var(--ordem-linha) * 0.15s) backwards;
 }
-/* ---------- 14. Glossário e botão final ---------- */
+/* ---------- 14. Glossário, botão final e o PDF 3D ---------- */
 /* termo com explicação (span.termo, criado pelo inicio/secoes.js) e o balão (#balao-termo) */
 .termo {
   border-bottom: 1px dashed color-mix(in srgb, var(--cor, #9cc2ff) 75%, #fff);
@@ -1961,6 +1962,61 @@
 .botao-verde:focus-visible {
   transform: translateY(-1px);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--cor) 40%, transparent);
+}
+/* "Enviar meu PDF", na chamada final: quando ele aparece na tela (.revelado), listras diagonais passam devagar por
+   trás do texto e vão trocando de cor, nas cores das faixas do site (verde, ciano, lilás, coral e âmbar). Cada listra
+   é uma linha clara com uma sombra escura do lado, para aparecer até no verde e no ciano, que são claros demais para
+   uma linha só branca. Todas as cores são claras: o texto escuro fica legível em qualquer ponto (contraste de
+   7,4 : 1 ou mais, mesmo em cima da sombra). As listras andam com transform (o navegador só desliza a camada, sem
+   redesenhar). Com o mouse em cima, a borda fica dourada, como o traço que passa no PDF 3D logo abaixo */
+.botao-listrado {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.botao-listrado::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% + 400px); /* uma volta inteira das cores a mais: a animação anda 400px e recomeça sem emenda */
+  /* listras a 45°: 11,3137px na diagonal são 16px na horizontal, ou seja, 25 listras exatas em cada volta de 400px
+     (o recomeço da animação não dá salto) */
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.45) 0 2.2px,
+      rgba(6, 16, 28, 0.12) 2.2px 4px,
+      transparent 4px 11.3137px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      #3ff0a6 0,
+      #7fd4ff 80px,
+      #c3a8ff 160px,
+      #ff9eab 240px,
+      #ffb454 320px,
+      #3ff0a6 400px
+    );
+  opacity: 0;
+  transition: opacity 1.4s ease 0.5s;
+}
+.botao-listrado.revelado::before {
+  opacity: 1;
+  animation: listras-do-botao 11s linear infinite;
+}
+.botao-listrado:hover,
+.botao-listrado:focus-visible {
+  box-shadow:
+    0 0 0 2px rgba(255, 207, 112, 0.9),
+    0 10px 30px rgba(255, 190, 80, 0.38);
+}
+/* o PDF 3D embaixo do botão "Enviar meu PDF" (comum/pdf-3d.js; o quadro e as luzes ficam no comum.css) */
+.faixa-final .pdf-3d {
+  width: min(100%, 400px);
+  margin: clamp(6px, 2vh, 22px) auto 0;
 }
 /* ---------- 15. Telas menores, modo leve, animações pausadas e alto contraste ---------- */
 /* celular e tablet em pé (até 900px de largura), no estilo da Apple: o carro em cima, o texto embaixo dele e os
@@ -2198,6 +2254,9 @@
   .calculadora-3d {
     width: min(100%, 340px);
   }
+  .faixa-final .pdf-3d {
+    width: min(100%, 300px);
+  }
 }
 /* celular e tablet: a faixa da calculadora fica no meio da página, a parte mais clara do fundo (#pagina::before), e
    o texto ocupa a largura toda. O véu escuro, que no computador fica à esquerda (atrás do texto), aqui fica em cima,
@@ -2315,6 +2374,10 @@
 :root[data-movimento="pausado"] .trilho {
   transition: none;
 }
+/* as listras do "Enviar meu PDF" ficam paradas (a animação já para pelo comum.css) e aparecem direto */
+:root[data-movimento="pausado"] .botao-listrado::before {
+  transition: none;
+}
 :root[data-movimento="pausado"] .privacidade .linha {
   opacity: 1;
   translate: none;
@@ -2375,6 +2438,10 @@
 }
 /* o brilho atrás da calculadora 3D é parte do fundo: some (a calculadora fica igual) */
 :root[data-contraste="alto"] .calculadora-3d::before {
+  display: none;
+}
+/* o "Enviar meu PDF" fica só no verde, sem as listras atrás do texto */
+:root[data-contraste="alto"] .botao-listrado::before {
   display: none;
 }
 :root[data-contraste="alto"] .resposta p {
@@ -2462,6 +2529,12 @@
 @keyframes girar {
   to {
     rotate: 360deg;
+  }
+}
+/* listras de cor que passam pelo "Enviar meu PDF" (uma volta inteira das cores: 400px) */
+@keyframes listras-do-botao {
+  to {
+    transform: translateX(-400px);
   }
 }
 /* reflexo que passa pela tarja dos dados pessoais */
