@@ -108,7 +108,8 @@ detector-clausulas-abusivas/
         │   │   ├── menu.js         menu preso no alto: pílula de vidro dos links, vidro ao rolar, botão "Menu", login
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
-        │   │   └── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
+        │   │   ├── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
+        │   │   └── pdf-3d.js       PDF 3D da página inicial e da página de envio (brilha com o mouse no botão)
         │   ├── inicio/             página inicial
         │   │   ├── principal.js    liga tudo e monta as cenas 3D só quando a pessoa chega perto
         │   │   ├── efeitos.js      aparecer ao rolar, títulos palavra por palavra, parallax, barra de progresso
@@ -133,7 +134,8 @@ detector-clausulas-abusivas/
         ├── logo/                   ícone da aba: icone.svg e favicon.ico (16, 32 e 48 px), transparentes; icone-180.png
         │                           (iPhone, com o quadrado escuro: o iPhone pinta de preto o que for transparente)
         ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg),
-        │                           calculadora.glb (faixa "Calculadora") e documento.glb (faixa "Tabela Price")
+        │                           calculadora.glb (faixa "Calculadora"), documento.glb (faixa "Tabela Price") e
+        │                           pdf.glb (o PDF 3D do botão "Enviar meu PDF" e da janela de envio)
         ├── videos/topo/            giro parado do carro do topo em vídeo (computador): vitrine e fim
         ├── videos/comparacao/      carro do "Antes × depois" girando em vídeo (computador e celular) e as capas
         └── vendor/three/           biblioteca Three.js r160 (cópia local, sem depender de CDN externa)
@@ -182,7 +184,8 @@ medidor da logo, com o fundo transparente.
   (que importa `calculadora.js`); as informativas usam `comum.css` + `enviar-pdf.css` + `paginas.css` e `paginas.js`.
 - Os scripts são **módulos JavaScript** (`import`/`export`), sem framework e sem etapa de build.
 - O Three.js é importado pelos nomes `three` e `three/addons/...`, definidos no `<script type="importmap">` da
-  página inicial e da página de envio (que só usa 3D na pasta da faixa "Tabela Price").
+  página inicial e da página de envio (que usa 3D em dois lugares: no PDF ao lado da janela de envio e na pasta da
+  faixa "Tabela Price").
 - **Segurança:** tudo o que vem do servidor entra na página com `textContent` (nunca `innerHTML`), então um contrato
   com HTML malicioso não consegue executar nada no navegador.
 - **Variáveis do CSS mais usadas:** `--cor` (cor de destaque da faixa), `--cor-tela` (cor da faixa no meio da tela,
@@ -221,6 +224,20 @@ medidor da logo, com o fundo transparente.
   entrega, com a licença OFL de cada uma) e são declaradas no `comum.css` (`@font-face`); as páginas fazem o `preload`
   dos arquivos principais. Assim, o navegador de quem visita o site não pede nada a outro servidor para mostrar as
   letras.
+- **PDF 3D, botão "Enviar meu PDF" e janela de envio:** uma prancheta 3D com as cores de um PDF (folha branca e placa
+  vermelha) representa o envio do PDF no site (`comum/pdf-3d.js` e `models/pdf.glb`). Na página inicial, ela fica
+  embaixo do botão "Enviar meu PDF" da última faixa ("Antes de assinar"); na página de envio, à direita da janela de
+  envio (no celular, embaixo dela), do tamanho da calculadora. Ela sobe girando quando aparece, flutua e inclina com o
+  mouse. Com o mouse no botão, na janela de envio ou nela mesma, ela dá um brilho dourado e uma mexidinha para os
+  lados, o que também acontece ao arrastar um arquivo para a janela e ao escolher o PDF. Um clique nela leva à página
+  de envio (na inicial) ou abre a escolha do arquivo (na de envio). O botão "Enviar meu PDF" da página inicial, quando
+  aparece, ganha listras finas que passam devagar trocando de cor, nas cores do site (o texto escuro fica com contraste
+  de 7,9 : 1 ou mais em qualquer uma). A janela de envio mostra o ícone de um PDF, o título "Selecione o contrato em
+  PDF", a borda tracejada colorida que anda devagar e duas etiquetas com o que o arquivo precisa ter (texto
+  selecionável e o limite de tamanho). Ao arrastar um arquivo, o título vira "Solte o arquivo para anexar"; com o
+  arquivo escolhido, a borda fica verde e o ícone ganha um ✓. No celular, os textos falam em tocar, não em arrastar.
+  No alto contraste, o botão e a janela ficam lisos e o PDF perde as auras; com as animações pausadas, tudo fica
+  parado (o brilho dourado continua, sem a mexidinha).
 - **Calculadora do financiamento** (`calculadora.js` e `calculadora.css`): é a penúltima faixa da página de envio
   (`/enviar_pdf#calculadora`), para quem ainda não quer enviar o PDF. A pessoa digita o valor do veículo, a entrada, o
   número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que
@@ -382,13 +399,15 @@ Só os nomes aparecem aqui. Os valores ficam no seu `.env` (computador) ou no pa
 
 ## 12. Desempenho
 
-A página inicial tem quatro cenas 3D (carro do topo, iceberg, montanha e calculadora); o carro do "Antes × depois"
-gira em vídeo e só vira 3D na tela cheia. A página de envio tem uma (a pasta da faixa "Tabela Price"). Para rodar
-bem em notebooks:
+A página inicial tem cinco cenas 3D (carro do topo, iceberg, montanha, calculadora e o PDF da última faixa); o carro
+do "Antes × depois" gira em vídeo e só vira 3D na tela cheia. A página de envio tem duas (o PDF ao lado da janela de
+envio e a pasta da faixa "Tabela Price"). Para rodar bem em notebooks:
 
-- **Cenas montadas sob demanda:** iceberg, montanha e calculadora só são criados (e o vídeo do carro do "Antes ×
-  depois" só é baixado) quando a pessoa chega perto deles (`inicio/principal.js`). Na página de envio, a pasta da
-  tabela Price e o próprio Three.js só são baixados quando a pessoa chega perto da última faixa (`enviar-pdf.js`).
+- **Cenas montadas sob demanda:** iceberg, montanha, calculadora e PDF só são criados (e o vídeo do carro do "Antes
+  × depois" só é baixado) quando a pessoa chega perto deles (`inicio/principal.js`). Na página de envio, o PDF 3D é
+  montado logo ao abrir, porque fica ao lado da janela de envio (o Three.js é o mesmo arquivo da página inicial e
+  pode já estar no cache do navegador); a pasta da tabela Price só é baixada quando a pessoa chega perto da última
+  faixa (`enviar-pdf.js`).
 - **Nada é desenhado fora da tela:** cada cena para quando sai da tela, e as animações de CSS das faixas que não
   aparecem ficam pausadas (classe `.fora-da-tela`).
 - **30 quadros por segundo com a página parada:** sem rolagem, as cenas 3D desenham metade dos quadros (o
@@ -397,7 +416,9 @@ bem em notebooks:
 - **Resolução que se adapta:** só diminui se a lentidão durar alguns segundos e volta a subir quando o aparelho folga.
   No celular e no tablet vai até 2 pixels por ponto (nítido em telas densas, como a do iPhone); no computador, até
   1,5. Nunca fica abaixo de 1 (no computador ia até 0,7, e o carro ficava pixelado). Depois de uma pausa (giro em
-  vídeo na tela, aba escondida), os primeiros 2 s não contam: os primeiros quadros costumam sair lentos.
+  vídeo na tela, aba escondida), os primeiros 2 s não contam: os primeiros quadros costumam sair lentos. O PDF 3D
+  fica fora dessa regra: pequeno, ele desenha sempre com 2 a 3 pixels por ponto (1,5 a 2 no modo leve), para as
+  linhas e os ✓ não borrarem.
 - **Modo leve automático:** em placas de vídeo integradas mais simples (Intel, AMD Radeon Graphics/Vega) ou sem placa
   de vídeo, o `comum/desempenho.js` põe `<html data-desempenho="leve">`. Aí o brilho que corre nos títulos anda em
   12 passos por segundo, os elementos entram sem desfoque, o menu rolado fica com o fundo opaco (sem o desfoque do
@@ -455,21 +476,25 @@ bem em notebooks:
   | `ice.glb` (iceberg) | 0,9 MB | sem mudança |
   | `calculadora.glb` (faixa "Calculadora") | 2,8 MB | 94 KB |
   | `documento.glb` (faixa "Tabela Price") | 51,5 MB (texturas de 4096 px) | 182 KB |
+  | `pdf.glb` (PDF 3D do envio) | 10,3 MB | 136 KB |
 
   Os modelos foram otimizados com [glTF-Transform](https://gltf-transform.dev/) (Node.js, fora do projeto). O
   navegador abre o formato comprimido com o `meshopt_decoder` que acompanha o Three.js
   (`vendor/three/addons/libs/`). O `car.glb` original continua no histórico do Git; o Polo original ficou fora do
   repositório. No Polo, a pintura amarela virou prata, as placas ficaram em branco e os vidros trocaram a
   transmissão (que obriga o Three.js a desenhar o carro duas vezes por quadro) por uma transparência simples.
-- **Calculadora e pasta (Sketchfab, licença CC BY 4.0; o crédito fica aqui no README, e não no site):**
+- **Calculadora, pasta e PDF (Sketchfab, licença CC BY 4.0; o crédito fica aqui no README, e não no site):**
   [“Calculadora”, de ACFT][modelo-calculadora] ganhou o dourado do site, teclas novas e um visor desenhado pelo
   `inicio/calculadora-3d.js`; [“Document File Folder”, de Kami Rapacz][modelo-pasta] virou uma pasta dourada lisa,
   com a tabela Price desenhada na folha de cima e só a abertura da animação original (15 quadros, misturados pelo
   `documento-3d.js` conforme a rolagem). As duas ficam iguais no alto contraste (só o fundo muda) e, com as animações
-  pausadas, paradas: a calculadora com a conta pronta e a pasta aberta.
+  pausadas, paradas: a calculadora com a conta pronta e a pasta aberta. [“3D document object and document board”,
+  de MZA3DDesign][modelo-pdf] virou o PDF 3D: ganhou as cores de um PDF (folha branca, placa vermelha e prendedor
+  prateado; os ✓ continuam verdes) e teve a malha simplificada sem mudar o desenho.
 
   [modelo-calculadora]: https://sketchfab.com/3d-models/calculadora-8b37ec7df0844654ab35673c3ebfec04
   [modelo-pasta]: https://sketchfab.com/3d-models/document-file-folder-11390179bba7462484d344e2fe22c703
+  [modelo-pdf]: https://sketchfab.com/3d-models/3d-document-object-and-document-board-c7704ab405794c778374c57c36fddd77
 
 ## 13. Padrões de organização do código
 

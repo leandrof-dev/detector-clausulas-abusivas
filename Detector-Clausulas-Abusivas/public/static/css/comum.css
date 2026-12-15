@@ -10,7 +10,7 @@
       3. Ícones
       4. Faixas (seções) e grade de duas colunas
       5. Títulos e textos das faixas
-      6. Cartões de vidro com efeito 3D
+      6. Cartões de vidro com efeito 3D e o quadro do PDF 3D
       7. Rodapé
       8. Telas menores, modo leve e animações pausadas
       9. Acessibilidade: foco do teclado, atalho, texto para leitores de tela e o painel do menu
@@ -753,7 +753,7 @@ body {
 .faixa .grade > div:last-child {
   translate: 0 calc(var(--posicao, 0) * 34px);
 }
-/* ---------- 6. Cartões de vidro com efeito 3D ---------- */
+/* ---------- 6. Cartões de vidro com efeito 3D e o quadro do PDF 3D ---------- */
 /* a inclinação segue o mouse: --giro-lateral/--giro-vertical (ângulos), --zoom e --mouse-em-cima (0 a 1)
    vêm do comum/cartoes-3d.js */
 .cartao {
@@ -847,6 +847,62 @@ body {
   font-style: normal;
   font-size: calc(clamp(10px, 0.78vw, 13px) * var(--texto));
   text-align: right;
+}
+/* PDF 3D (comum/pdf-3d.js), na página inicial e na página de envio: mais alto que largo, com uma luz vermelha suave
+   atrás (::before). No brilho (classe .brilhando), acendem a luz dourada de trás (::after) e um contorno dourado que
+   segue o formato do PDF (drop-shadow do desenho, que tem o fundo transparente): o PDF continua nítido, só ganha a
+   luz em volta. O desenho aparece com a entrada do PDF (.apareceu); se o modelo não carregar, o quadro some
+   (.sem-3d). O tamanho e o lugar ficam no CSS da página */
+.pdf-3d {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 5 / 6;
+}
+.pdf-3d::before,
+.pdf-3d::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 12% 6% 8%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.pdf-3d::before {
+  background: radial-gradient(closest-side, rgba(255, 92, 84, 0.2), rgba(255, 92, 84, 0.06) 62%, transparent);
+}
+.pdf-3d::after {
+  background: radial-gradient(closest-side, rgba(255, 200, 92, 0.5), rgba(255, 184, 72, 0.16) 60%, transparent);
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.9s ease-out;
+}
+.pdf-3d.brilhando::after {
+  opacity: 1;
+  transform: scale(1.04);
+  transition-duration: 0.25s, 0.4s;
+}
+.pdf-3d canvas {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  opacity: 0;
+  transition:
+    opacity 0.7s ease-out,
+    filter 0.8s ease-out;
+}
+.pdf-3d.apareceu canvas {
+  opacity: 1;
+}
+.pdf-3d.brilhando canvas {
+  filter: drop-shadow(0 0 1.5px rgba(255, 214, 130, 0.95)) drop-shadow(0 0 16px rgba(255, 188, 72, 0.6));
+  transition-duration: 0.7s, 0.25s;
+}
+.pdf-3d.sem-3d {
+  display: none;
 }
 /* ---------- 7. Rodapé ---------- */
 .rodape {
@@ -1125,6 +1181,10 @@ body {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+/* ...e o brilho do PDF 3D fica só com a luz dourada de trás, sem o contorno (o filtro seria refeito a cada quadro) */
+:root[data-desempenho="leve"] .pdf-3d.brilhando canvas {
+  filter: none;
+}
 /* animações pausadas (<html data-movimento="pausado">: botão "Pausar animações" do painel de acessibilidade ou
    "reduzir movimento" ligado no sistema): nada se mexe sozinho. Tudo aparece direto, sem parallax, sem brilhos
    correndo e sem cartões flutuando ou inclinando (o JavaScript também para o carro do topo, os vídeos e as cenas 3D) */
@@ -1157,6 +1217,13 @@ body {
   --giro-vertical: 0deg !important;
   --zoom: 1 !important;
   --mouse-em-cima: 0 !important;
+}
+/* o PDF 3D aparece direto e a luz dourada do brilho só acende e apaga, sem crescer */
+:root[data-movimento="pausado"] .pdf-3d canvas {
+  transition: none;
+}
+:root[data-movimento="pausado"] .pdf-3d::after {
+  transform: none;
 }
 /* ---------- 9. Acessibilidade: foco do teclado, atalho, texto para leitores de tela e o painel do menu ---------- */
 /* contorno de quem recebe o foco pelo teclado (Tab), igual em todo o site */
@@ -1432,7 +1499,9 @@ body {
 :root[data-contraste="alto"] .cartao::before,
 :root[data-contraste="alto"] .cartao::after,
 :root[data-contraste="alto"] #painel::before,
-:root[data-contraste="alto"] #painel::after {
+:root[data-contraste="alto"] #painel::after,
+:root[data-contraste="alto"] .pdf-3d::before,
+:root[data-contraste="alto"] .pdf-3d::after {
   display: none;
 }
 :root[data-contraste="alto"] .cartao {

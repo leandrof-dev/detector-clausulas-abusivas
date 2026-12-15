@@ -806,14 +806,17 @@
         </div>
       </section>
 
-      <!-- 11 · Chamada final: botão para enviar o PDF -->
+      <!-- 11 · Chamada final: botão para enviar o PDF e, embaixo dele, o PDF 3D (comum/pdf-3d.js). Quando o botão
+           aparece na tela, listras de cor passam devagar por ele; com o mouse em cima do botão (ou do PDF), o PDF dá
+           uma brilhada dourada e uma mexidinha. Clicar no PDF também leva à página de envio -->
       <section class="faixa faixa-final" style="--cor: #3ff0a6">
         <div class="grade">
           <div>
             <h2 class="revelar" style="margin: 0 auto">
               Antes de assinar<br /><span class="destaque">entenda o que está escrito.</span>
             </h2>
-            <a class="botao-verde revelar" href="/enviar_pdf">Enviar meu PDF</a>
+            <a class="botao-verde botao-listrado revelar" id="botao-enviar-pdf" href="/enviar_pdf">Enviar meu PDF</a>
+            <div class="pdf-3d" id="pdf-3d-inicio"><canvas aria-hidden="true"></canvas></div>
           </div>
         </div>
       </section>
