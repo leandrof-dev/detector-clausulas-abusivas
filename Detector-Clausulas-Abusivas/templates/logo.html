@@ -3,7 +3,9 @@
     Uso: {% from "logo.html" import logo %} e depois {{ logo("menu") }} ou {{ logo("rodape") }}.
     O "lugar" muda o tamanho (comum.css, seção 2) e deixa o id do degradê diferente em cada cópia da mesma página.
     No alto contraste o dourado vira amarelo e brilha; ao ligar o modo, as partes acendem uma a uma e o ponteiro dá
-    a volta no O (comum/acessibilidade.js, acenderLogo). Quem usa a logo num link dá o nome dele no aria-label. -#}
+    a volta no O (comum/acessibilidade.js, acenderLogo). No menu, o ponteiro também sobe a escala quando a página
+    abre e mede de novo com o mouse em cima (o .logo-medidor, comum.css). Quem usa a logo num link dá o nome dele no
+    aria-label. -#}
 {% macro logo(lugar) -%}
 <span class="logo logo-{{ lugar }}">
   <span class="logo-palavra">DETECT<svg class="logo-o" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
@@ -23,7 +25,9 @@
       <path class="logo-parte" d="M8.52 13.16A18.9 18.9 0 0 1 39.48 13.16" stroke="url(#logo-ouro-{{ lugar }})" />
       <path class="logo-parte" d="M41.13 16.01A18.9 18.9 0 0 1 25.65 42.83" stroke="url(#logo-ouro-{{ lugar }})" />
       <g class="logo-ponteiro">
-        <polygon points="21,24 24,21.6 36.6,24 24,26.4" transform="rotate(48 24 24)" />
+        <g class="logo-medidor">
+          <polygon points="21,24 24,21.6 36.6,24 24,26.4" transform="rotate(48 24 24)" />
+        </g>
       </g>
       <circle class="logo-pino" cx="24" cy="24" r="3.3" />
       <circle class="logo-pino-dentro" cx="24" cy="24" r="1.19" />

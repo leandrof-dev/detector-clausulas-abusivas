@@ -9,7 +9,8 @@
     <title>{% block titulo %}{% endblock %} · Detector de Cláusulas</title>
     {% include "acessibilidade-preferencias.html" %}
     {% include "icones.html" %}
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
+    <!-- a fonte Inter vem do próprio site (static/fontes, @font-face no comum.css): o preload adianta o download -->
+    <link rel="preload" href="/static/fontes/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
     <link rel="stylesheet" href="/static/css/paginas.css" />

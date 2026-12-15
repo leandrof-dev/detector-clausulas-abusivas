@@ -95,9 +95,9 @@ def perguntas_do_faq():
         ),
         (
             "O que acontece com o meu arquivo?",
-            "Antes da análise, CPF, CNPJ, e-mail e telefone são escondidos no texto. O PDF e o texto extraído são "
-            "guardados em um armazenamento privado, usado para a análise e para a comparação entre contratos. "
-            "Evite enviar documentos com dados pessoais que você não queira guardar.",
+            "O site lê o texto do PDF e esconde CPF, CNPJ, e-mail e telefone. Depois, guarda só esse texto, as "
+            "cláusulas, o nome do arquivo e o resultado da análise, num banco de dados privado, para comparar com "
+            "outros contratos. O PDF é descartado. Nomes e endereços ainda não são escondidos.",
             ("Ler a política de privacidade", "/politicas#privacidade"),
         ),
         (
@@ -178,7 +178,7 @@ def erro_inesperado(erro):
 def criar_app():
     """Monta o site: limite de tamanho, endereços das páginas, a rota que recebe o PDF e o menu de todas as páginas."""
     app = Flask(__name__, static_folder="public/static", static_url_path="/static")
-    # limite do PDF + 1 MB de folga para o resto do formulário (50 MB é também o limite do armazenamento no Supabase)
+    # limite do PDF + 1 MB de folga para o resto do formulário
     app.config["MAX_CONTENT_LENGTH"] = (limite_de_envio_em_mb() + 1) * 1024 * 1024
 
     app.add_url_rule("/", "index", pagina_inicio)

@@ -17,7 +17,7 @@ body.pagina-envio {
   color: #e9eef8;
   background: #060a13;
 }
-/* o menu do comum.css é "absolute": este quadro dá a altura que ele precisa */
+/* o menu do comum.css fica preso no alto da tela (fixed): este quadro guarda o lugar dele no começo da página */
 .env-topo {
   position: relative;
   height: 84px;

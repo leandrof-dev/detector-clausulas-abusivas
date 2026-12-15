@@ -47,7 +47,7 @@ página "Envie seu PDF"
                                               • assunto de cada cláusula (plano B: palavras-chave)
                                               • embeddings (vetores) de cada cláusula
                                          4. comparar_com_a_base()   busca vetorial ────────────▶  Supabase (pgvector)
-                                         5. guardar_no_banco()      PDF + análise + cláusulas ─▶  Supabase
+                                         5. guardar_no_banco()      texto + análise + cláusulas ▶ Supabase
   ◀── JSON com o resultado  ─────  jsonify(resultado)
 enviar-pdf.js monta 3 faixas:
   leitura da IA · pontos a conferir · nota de confiabilidade
@@ -105,7 +105,7 @@ detector-clausulas-abusivas/
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
         │   │   ├── financiamento.js  contas do financiamento (tabela Price) e a média do Banco Central
         │   │   ├── acessibilidade.js  painel de acessibilidade: tamanho do texto, alto contraste, pausar animações
-        │   │   ├── menu.js         botão "Menu" do celular (os links das páginas ficam dentro dele)
+        │   │   ├── menu.js         menu preso no alto: pílula dos links, vidro ao rolar, botão "Menu" e login
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
         │   │   └── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
@@ -128,6 +128,7 @@ detector-clausulas-abusivas/
         │   ├── calculadora.js      calculadora do financiamento (o enviar-pdf.js liga)
         │   ├── documento-3d.js     pasta 3D da faixa "Tabela Price" (o enviar-pdf.js baixa quando a pessoa chega perto)
         │   └── paginas.js          FAQ, Sobre, Contato e Políticas: liga o menu, a acessibilidade e os cartões 3D
+        ├── fontes/                 a fonte Inter (latin e latin-ext) e a licença dela: vem do próprio site
         ├── logo/                   ícone da aba: icone.svg, favicon.ico (16, 32 e 48 px) e icone-180.png (iPhone)
         ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg),
         │                           calculadora.glb (faixa "Calculadora") e documento.glb (faixa "Tabela Price")
@@ -145,7 +146,7 @@ detector-clausulas-abusivas/
 | `pdf_leitor.py` | Lê o PDF direto da memória (sem salvar arquivo). | `ler_pdf()` |
 | `ia.py` | Instruções da IA (versão, normas, assuntos), anonimização, chamadas à OpenAI, embeddings e separação em cláusulas. | `instrucoes_da_ia()`, `anonimizar_texto()`, `ler_contrato()`, `classificar_clausulas()`, `gerar_embeddings()`, `separar_clausulas()` |
 | `comparacao.py` | Compara as cláusulas com a base e calcula a nota. | `comparar_com_a_base()`, `comparar_assunto()` |
-| `banco.py` | Guarda e busca no Supabase (tabelas, bucket e funções de busca vetorial). | `guardar_contrato()`, `guardar_analise()`, `guardar_clausulas()`, `buscar_clausulas_de_outros_contratos()` |
+| `banco.py` | Guarda e busca no Supabase (tabelas e funções de busca vetorial). O PDF não é guardado. | `guardar_contrato()`, `guardar_analise()`, `guardar_clausulas()`, `buscar_clausulas_de_outros_contratos()` |
 
 **Rotas do site**
 
@@ -162,10 +163,11 @@ com link, como o "Abrir a calculadora".
 
 O menu e o rodapé são os mesmos em todas as páginas (`templates/menu.html` e `templates/rodape.html`). A lista das
 páginas fica em `paginas_do_menu()` (`app.py`) e chega a todas elas pelo `context_processor`; cada rota manda o
-`pagina_atual`, que marca no menu a página aberta. O rodapé acrescenta o link "Políticas e termos".
+`pagina_atual`, que marca no menu a página aberta. O rodapé repete as páginas do menu e, ao lado, os links das três
+partes de "Políticas e termos"; a logo e o projeto ficam à direita.
 
 **Bibliotecas** (`requirements.txt`): `flask` (site), `pymupdf` (PDF), `python-dotenv` (lê o `.env`),
-`supabase` (banco e armazenamento) e `openai` (IA). Python 3.10 ou mais novo.
+`supabase` (banco de dados) e `openai` (IA). Python 3.10 ou mais novo.
 
 ## 4. As páginas (HTML, CSS e JavaScript)
 
@@ -192,13 +194,23 @@ páginas fica em `paginas_do_menu()` (`app.py`) e chega a todas elas pelo `conte
   o link "Pular para o conteúdo" (primeiro Tab), foco visível no teclado, um título principal (`h1`) por página, o
   balão do glossário lido pelo leitor de tela e fechado com Esc, e contraste dos textos no mínimo da WCAG (4,5:1 no
   texto comum), conferido nas seis páginas (computador e celular, nos três modos).
-- **Menu e logo:** no computador, a logo fica na ponta esquerda do menu, os links no meio e o botão "Acessibilidade"
-  na direita. No celular e no tablet (até 900px), os links ficam dentro do botão "Menu", que abre uma lista no mesmo
+- **Menu e logo:** o menu fica preso no alto da tela e desce junto com a rolagem. No computador, a logo fica na ponta
+  esquerda, os links no meio e, na direita, o botão "Acessibilidade" e o login. Uma pílula desliza até o link apontado
+  pelo mouse ou pelo Tab e descansa na página aberta; com a página rolada, o menu fica mais baixo e ganha um fundo de
+  vidro (na página inicial, só depois do topo animado, que foi desenhado para ficar atrás do menu transparente). As
+  âncoras (`/politicas#privacidade`) e as rolagens feitas pelo JavaScript param abaixo dele (`scroll-padding-top` no
+  `comum.css` e `alturaDoMenu()` em `comum/utilidades.js`). O login é só o visual, por enquanto: o clique recolhe o
+  "Login" azul e deixa o bonequinho, com uma bolinha verde; outro clique volta (não existe página de login e nada é
+  salvo). No celular e no tablet (até 900px), os links ficam dentro do botão "Menu", que abre uma lista no mesmo
   formato do painel de acessibilidade e fecha com Esc, com um clique fora ou quando o foco sai dela (`comum/menu.js`).
+  Ao abrir a página, o ponteiro da logo do menu sobe a escala inteira; com o mouse em cima, ele mede de novo.
   A logo (`templates/logo.html`) é a palavra DETECTOR com o O desenhado: três partes douradas e um ponteiro que aponta
   para o fim da escala. No alto contraste, o dourado vira amarelo e brilha; ao ligar o modo, as partes acendem uma a
   uma e o ponteiro dá a volta no O (`acenderLogo()` em `comum/acessibilidade.js`; o efeito fica no `comum.css`). Com
-  as animações pausadas, a logo já aparece acesa.
+  as animações pausadas, a logo já aparece acesa, e o menu não anima.
+- **Fonte:** a Inter fica em `public/static/fontes/` (os mesmos arquivos que o Google Fonts entrega, latin e
+  latin-ext, com a licença OFL) e é declarada no `comum.css` (`@font-face`); as páginas fazem o `preload` do arquivo
+  principal. Assim, o navegador de quem visita o site não pede nada a outro servidor para mostrar as letras.
 - **Calculadora do financiamento** (`calculadora.js` e `calculadora.css`): é a penúltima faixa da página de envio
   (`/enviar_pdf#calculadora`), para quem ainda não quer enviar o PDF. A pessoa digita o valor do veículo, a entrada, o
   número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que
@@ -252,7 +264,7 @@ páginas fica em `paginas_do_menu()` (`app.py`) e chega a todas elas pelo `conte
 
 ## 5. Banco de dados (Supabase)
 
-PostgreSQL com a extensão **pgvector** e um armazenamento de arquivos privado.
+PostgreSQL com a extensão **pgvector**.
 
 | Tabela | Guarda | Colunas principais |
 | --- | --- | --- |
@@ -260,7 +272,9 @@ PostgreSQL com a extensão **pgvector** e um armazenamento de arquivos privado.
 | `analises` | O resultado de cada análise | `contrato_id`, `modelo`, `versao_prompt`, `resultado` (JSON), `nota_confiabilidade` |
 | `clausulas` | Cada cláusula do contrato | `contrato_id`, `ordem`, `tipo` (`juros`, `tarifa`, `seguro`, `multa`, `cancelamento`, `cet`, `outro`), `texto`, `embedding` (vetor de 1.536 números) |
 
-- **Bucket `contratos`** (privado): o PDF original.
+- **O PDF não é guardado:** ele é lido na memória e descartado depois da leitura; a coluna `caminho_storage` fica
+  vazia. O bucket `contratos` (privado) ainda tem os PDFs dos envios antigos, de antes dessa mudança: os envios novos
+  não vão para lá, e ele pode ser esvaziado no painel do Supabase.
 - **Funções de busca** (chamadas por `banco.py` com `rpc`): `buscar_clausulas_parecidas` e
   `buscar_clausulas_de_outros_contratos` (similaridade de cosseno, com índice HNSW).
 - **RLS ativada sem políticas públicas:** só o servidor, com a chave secreta, lê e grava.
@@ -295,9 +309,9 @@ Com poucos contratos na base, a nota indica pouco. Por isso o site explica como 
 - **Anonimização parcial:** antes de ir para a IA e para o banco, o texto tem **CPF, CNPJ, e-mail e telefone**
   trocados por marcas como `[CPF]` (`anonimizar_texto()` em `ia.py`). Números com formato de telefone (10 ou 11
   dígitos seguidos) também viram `[TELEFONE]`.
-- **Ainda não:** nomes e endereços não são detectados, e o **PDF original é guardado sem alterações** no bucket
-  privado (por isso a coluna `anonimizado` continua `false`). A página inicial, o FAQ e a página "Políticas e termos"
-  (`/politicas#privacidade`) avisam isso.
+- **Ainda não:** nomes e endereços não são detectados (por isso a coluna `anonimizado` continua `false`). O PDF em
+  si é descartado depois da leitura: fica guardado só o texto, já com os dados escondidos. A página inicial, o FAQ e a
+  página "Políticas e termos" (`/politicas#privacidade`) avisam isso.
 - **Página "Políticas e termos"** (`templates/politicas.html`): termos de uso, privacidade (o que é guardado, quem
   participa, por quanto tempo e como pedir para apagar) e cookies (o site não usa cookies; só a escolha de
   acessibilidade fica no navegador). Se o código mudar o que é guardado ou enviado, este texto precisa mudar junto.
@@ -376,9 +390,9 @@ bem em notebooks:
   vídeo na tela, aba escondida), os primeiros 2 s não contam: os primeiros quadros costumam sair lentos.
 - **Modo leve automático:** em placas de vídeo integradas mais simples (Intel, AMD Radeon Graphics/Vega) ou sem placa
   de vídeo, o `comum/desempenho.js` põe `<html data-desempenho="leve">`. Aí o brilho que corre nos títulos anda em
-  12 passos por segundo, os elementos entram sem desfoque, o reflexo do piso do topo é desenhado a cada 3 quadros
-  (no celular, também menor) e o 3D começa em resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o
-  ritmo nem na menor resolução.
+  12 passos por segundo, os elementos entram sem desfoque, o menu rolado fica com o fundo opaco (sem o desfoque do
+  vidro), o reflexo do piso do topo é desenhado a cada 3 quadros (no celular, também menor) e o 3D começa em
+  resolução 1,25. O modo leve também liga sozinho se o 3D não aguentar o ritmo nem na menor resolução.
 - **Giro parado em vídeo (computador):** com a página parada no começo ou depois da etapa verde, o carro do topo
   gira num vídeo gravado da própria cena 3D (uma volta em 36 s, 30 quadros por segundo) e a cena 3D para de desenhar:
   tocar vídeo é trabalho do decodificador da placa de vídeo, bem mais leve. O vídeo entra aos poucos (0,5 s) por cima
@@ -464,9 +478,10 @@ bem em notebooks:
 ## 14. Limitações e próximos passos
 
 - PDFs digitalizados (fotos de papel) não são lidos: falta OCR.
-- A anonimização é parcial (nomes, endereços e o PDF original).
+- A anonimização é parcial: nomes e endereços ainda não são escondidos.
 - Na versão publicada, o limite é de 4 MB por PDF. Para aceitar arquivos maiores, o plano é enviar o PDF direto ao
-  armazenamento do Supabase.
+  armazenamento do Supabase e apagá-lo logo depois da leitura.
+- O login do menu é só o visual: ainda não existem contas nem página de login.
 - As normas e as instruções da IA ainda não passaram por revisão jurídica, e a IA pode errar.
 - A base de comparação ainda é pequena, então a nota indica pouco.
 - A calculadora é uma estimativa (tabela Price, sem datas exatas nem carência), e a média do Banco Central é

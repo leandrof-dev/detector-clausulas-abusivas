@@ -1,36 +1,42 @@
 {% extends "base_info.html" %}
 {% block titulo %}Políticas e termos{% endblock %}
 {% block conteudo %}
-<!-- Página "Políticas e termos" (link no rodapé de todas as páginas): termos de uso, privacidade e cookies, cada um na
-     sua faixa. O que está escrito aqui segue o que o código faz: anonimizar_texto (ia.py) esconde CPF, CNPJ, e-mail e
-     telefone do texto; guardar_contrato (banco.py) guarda o PDF original no armazenamento privado do Supabase; a
-     calculadora roda no navegador; e o único dado salvo no navegador é a escolha de acessibilidade (localStorage). -->
+<!-- Página "Políticas e termos" (link no rodapé de todas as páginas): uma página de leitura, numa coluna só no centro
+     da tela. Começa pela data da atualização, depois o título e os atalhos, e cada parte (termos de uso, privacidade e
+     cookies) vem numa caixa, uma embaixo da outra (paginas.css, "Políticas e termos"). O que está escrito aqui segue o
+     que o código faz: anonimizar_texto (ia.py) esconde CPF, CNPJ, e-mail e telefone; guardar_contrato (banco.py)
+     guarda só o texto, as cláusulas e a análise, e o PDF é descartado; a calculadora roda no navegador; a fonte vem
+     do próprio site; e o único dado salvo no navegador é a escolha de acessibilidade (localStorage). -->
 
-<!-- 1 · Termos de uso -->
+<!-- 1 · Abertura e termos de uso -->
 <section
-  class="faixa info-faixa"
-  id="termos"
+  class="faixa info-faixa doc-faixa"
   aria-labelledby="politicas-titulo"
   style="--cor: #9cc2ff; --cor-tela: #9cc2ff"
 >
   <i class="fundo-faixa"></i>
-  <div class="grade">
-    <div>
-      <span class="etiqueta">Políticas e termos</span>
-      <h1 id="politicas-titulo">Regras claras, <span class="destaque">sem letra miúda.</span></h1>
-      <p class="subtitulo">
-        Os termos de uso, a privacidade e os cookies do Detector, num texto curto e direto, como gostaríamos que todo
-        contrato fosse.
-      </p>
-      <div class="traco"></div>
-      <p class="observacao">Atualizado em 14 de dezembro de 2026.</p>
-      <nav class="info-indice" aria-label="Nesta página">
-        <a href="#termos">Termos de uso</a>
-        <a href="#privacidade">Privacidade</a>
-        <a href="#cookies">Cookies</a>
-      </nav>
-    </div>
-    <div class="cartao flutua env-card">
+  <div class="doc-coluna">
+    <p class="doc-data">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+        <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
+      </svg>
+      Atualizado em <time datetime="2026-12-15">15 de dezembro de 2026</time>
+    </p>
+    <span class="etiqueta">Políticas e termos</span>
+    <h1 id="politicas-titulo">Regras claras<br /><span class="destaque">sem letra miúda.</span></h1>
+    <p class="subtitulo">
+      Os termos de uso, a privacidade e os cookies do Detector, num texto curto e direto,
+      <span class="doc-brincadeira">como gostaríamos que todo contrato fosse.</span>
+    </p>
+    <div class="traco"></div>
+    <nav class="info-indice" aria-label="Nesta página">
+      <a href="#termos">Termos de uso</a>
+      <a href="#privacidade">Privacidade</a>
+      <a href="#cookies">Cookies</a>
+    </nav>
+
+    <div class="cartao doc-caixa" id="termos" data-inclinacao="nenhuma">
       <div class="cartao-titulo">
         <span class="icone" style="color: var(--cor)">
           <svg viewBox="0 0 24 24">
@@ -47,9 +53,9 @@
           financiamento de veículos em PDF e aponta os pontos que merecem atenção.
         </li>
         <li>
-          <b>Não é aconselhamento jurídico.</b>
-          O resultado é uma leitura assistida, não um parecer. Antes de decidir, fale com um advogado, com a
-          Defensoria Pública ou com o Procon.
+          <b>Um apoio para entender o contrato.</b>
+          A análise é uma leitura mais ampla do seu contrato. Ela não substitui um advogado, mas procura dar a você uma
+          visão clara e uma base para decidir.
         </li>
         <li>
           <b>A IA pode errar.</b>
@@ -79,23 +85,22 @@
 
 <!-- 2 · Privacidade -->
 <section
-  class="faixa info-faixa"
+  class="faixa info-faixa doc-faixa"
   id="privacidade"
   aria-labelledby="politicas-privacidade"
   style="--cor: #5fe0a8; --cor-tela: #5fe0a8"
 >
   <i class="fundo-faixa"></i>
-  <div class="grade">
-    <div>
-      <span class="etiqueta">Privacidade</span>
-      <h2 id="politicas-privacidade">O seu contrato, <span class="destaque">tratado com cuidado.</span></h2>
-      <p class="subtitulo">
-        O que acontece com o PDF que você envia, quem participa da análise e como pedir para apagar os seus dados.
-      </p>
-      <div class="traco"></div>
-      <p class="observacao">Os seus direitos seguem a Lei Geral de Proteção de Dados (Lei&nbsp;13.709/2018).</p>
-    </div>
-    <div class="cartao flutua env-card">
+  <div class="doc-coluna">
+    <span class="etiqueta">Privacidade</span>
+    <h2 id="politicas-privacidade">O seu contrato<br /><span class="destaque">tratado com cuidado.</span></h2>
+    <p class="subtitulo">
+      O que acontece com o PDF que você envia, quem participa da análise e como pedir para apagar os seus dados.
+    </p>
+    <div class="traco"></div>
+    <p class="observacao">Os seus direitos seguem a Lei Geral de Proteção de Dados (Lei&nbsp;13.709/2018).</p>
+
+    <div class="cartao doc-caixa" data-inclinacao="nenhuma">
       <div class="cartao-titulo">
         <span class="icone" style="color: var(--cor)">
           <svg viewBox="0 0 24 24">
@@ -108,9 +113,9 @@
       <ul class="info-lista">
         <li>
           <b>O que guardamos.</b>
-          O PDF do jeito que foi enviado, o texto extraído dele (com CPF, CNPJ, e-mail e telefone escondidos), o nome do
-          arquivo e o resultado da análise. O PDF original não é alterado e nomes e endereços continuam no texto: evite
-          enviar documentos com dados que você não queira guardar.
+          No texto do contrato, escondemos o CPF, o CNPJ, o e-mail e o telefone. Depois, guardamos só o que serve
+          para a análise (esse texto, as cláusulas e o nome do arquivo) e o resultado dela, para comparar com outros
+          contratos. O resto, inclusive o PDF, é descartado. Nomes e endereços ainda não são escondidos.
         </li>
         <li>
           <b>Para que usamos.</b>
@@ -119,9 +124,8 @@
         </li>
         <li>
           <b>Quem participa.</b>
-          A Vercel hospeda o site e recebe os dados técnicos de cada acesso, como o endereço IP. A OpenAI recebe o
-          texto, já com os dados escondidos, para ler as cláusulas. O Supabase guarda o PDF e a análise num
-          armazenamento privado.
+          A Vercel hospeda o site e, como em qualquer site, registra os acessos. A OpenAI lê o texto do contrato, já
+          com os dados escondidos. O Supabase guarda esse texto e a análise num banco de dados privado.
         </li>
         <li>
           <b>A calculadora não envia nada.</b>
@@ -134,8 +138,8 @@
         </li>
         <li>
           <b>Por quanto tempo.</b>
-          Os arquivos ficam guardados enquanto o projeto estiver em fase de testes, e você pode pedir para apagá-los a
-          qualquer momento.
+          Os dados ficam guardados enquanto o Detector existir, porque formam a base de comparação de contratos. Eles
+          são apagados antes disso se você pedir, ou se algum problema exigir, como uma falha de segurança.
         </li>
         <li>
           <b>Seus direitos.</b>
@@ -149,25 +153,22 @@
 
 <!-- 3 · Cookies -->
 <section
-  class="faixa info-faixa"
+  class="faixa info-faixa doc-faixa"
   id="cookies"
   aria-labelledby="politicas-cookies"
   style="--cor: #ffb454; --cor-tela: #ffb454"
 >
   <i class="fundo-faixa"></i>
-  <div class="grade">
-    <div>
-      <span class="etiqueta">Cookies</span>
-      <h2 id="politicas-cookies">Nada de <span class="destaque">rastreamento.</span></h2>
-      <p class="subtitulo">
-        O site não usa cookies de propaganda nem de estatística. O que fica guardado no seu navegador é só a sua
-        escolha de acessibilidade.
-      </p>
-      <div class="traco"></div>
-      <p class="observacao">Ficou alguma dúvida sobre estes termos?</p>
-      <a class="info-botao" href="/contato">Falar com a gente</a>
-    </div>
-    <div class="cartao flutua env-card">
+  <div class="doc-coluna">
+    <span class="etiqueta">Cookies</span>
+    <h2 id="politicas-cookies">Nada de <span class="destaque">rastreamento.</span></h2>
+    <p class="subtitulo">
+      O site não usa cookies de propaganda nem de estatística. O que fica guardado no seu navegador é só a sua
+      escolha de acessibilidade.
+    </p>
+    <div class="traco"></div>
+
+    <div class="cartao doc-caixa" data-inclinacao="nenhuma">
       <div class="cartao-titulo">
         <span class="icone" style="color: var(--cor)">
           <svg viewBox="0 0 24 24">
@@ -189,12 +190,11 @@
           (localStorage), para valer em todas as páginas. Eles não saem do seu aparelho, e o botão “Restaurar o padrão”
           do painel de Acessibilidade apaga tudo.
         </li>
-        <li>
-          <b>A fonte do site.</b>
-          As letras do site vêm do Google Fonts, que recebe o endereço IP do seu acesso para entregar a fonte.
-        </li>
       </ul>
     </div>
+
+    <p class="observacao doc-duvida">Ficou alguma dúvida sobre estes termos?</p>
+    <a class="info-botao" href="/contato">Falar com a gente</a>
   </div>
 </section>
 {% endblock %}

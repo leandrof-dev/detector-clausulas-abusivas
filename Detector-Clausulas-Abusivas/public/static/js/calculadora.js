@@ -18,7 +18,7 @@ import {
   taxaAoAno,
   taxaDaParcela,
 } from './comum/financiamento.js';
-import { formatarDecimal, formatarReais, movimentoReduzido, parcelaPrice } from './comum/utilidades.js';
+import { alturaDoMenu, formatarDecimal, formatarReais, movimentoReduzido, parcelaPrice } from './comum/utilidades.js';
 
 /* ---------- formatos, níveis e elementos da tela ---------- */
 
@@ -912,9 +912,9 @@ function apresentarSecoes(tela) {
 }
 
 /** Rola a página até as seções do resultado ficarem à vista (do topo da primeira ao fim da última), sem passar do topo
-    da primeira. Ex.: rolarAteAsSecoes(tela) */
+    da primeira, que fica logo abaixo do menu preso no alto. Ex.: rolarAteAsSecoes(tela) */
 function rolarAteAsSecoes(tela) {
-  const topo = tela.secoes.resultado.getBoundingClientRect().top - 16;
+  const topo = tela.secoes.resultado.getBoundingClientRect().top - alturaDoMenu() - 16;
   const fim = tela.secoes.pontos.getBoundingClientRect().bottom + 16 - innerHeight;
   const deslocamento = topo < 0 ? topo : fim > 0 ? Math.min(fim, topo) : 0;
   if (deslocamento !== 0) {

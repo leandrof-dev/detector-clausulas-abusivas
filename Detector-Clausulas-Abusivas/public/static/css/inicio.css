@@ -1965,7 +1965,8 @@
 /* ---------- 15. Telas menores, modo leve, animações pausadas e alto contraste ---------- */
 /* celular e tablet em pé (até 900px de largura), no estilo da Apple: o carro em cima, o texto embaixo dele e os
    valores do painel em cartõezinhos que deslizam para o lado. Nada fica por cima do carro.
-   O #topo vira uma coluna: menu · espaço do carro (.lugar-do-carro, fica com o que sobrar) · texto · cartões;
+   O #topo vira uma coluna: lugar do menu (o padding de cima; o menu fica preso no alto da tela, por cima) · espaço
+   do carro (.lugar-do-carro, fica com o que sobrar) · texto · cartões;
    a cena 3D (inicio/topo-cena.js) centraliza o carro nesse espaço */
 @media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 521px) {
   #topo {

@@ -110,7 +110,8 @@ def ler_com_ia(texto):
 
 
 def guardar_no_banco(nome_arquivo, conteudo_pdf, leitura_pdf, resultado_ia, comparacao):
-    """Guarda o PDF, a análise e as cláusulas no Supabase e devolve o que foi guardado.
+    """Guarda o texto (com os dados escondidos), a análise e as cláusulas no Supabase e devolve o que foi guardado.
+    O PDF não é guardado: só serve para a leitura e é descartado.
 
     Nunca interrompe o site: se algo falhar, o problema vem explicado no campo "aviso".
     """
@@ -136,7 +137,7 @@ def guardar_no_banco(nome_arquivo, conteudo_pdf, leitura_pdf, resultado_ia, comp
         try:
             registro["clausulas"] = guardar_clausulas(registro["contrato_id"], resultado_ia["clausulas"])
         except BancoErro as erro:
-            registro["aviso"] = f"PDF e análise guardados, mas as cláusulas não: {erro}"
+            registro["aviso"] = f"Texto e análise guardados, mas as cláusulas não: {erro}"
 
     return registro
 

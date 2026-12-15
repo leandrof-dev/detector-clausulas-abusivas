@@ -39,7 +39,7 @@ function iniciarPaginaInicial() {
   const montarCarro = criarMontadorDeCena('./carro-comparacao.js', 'iniciarCarroComparacao');
   const montarCalculadora = criarMontadorDeCena('./calculadora-3d.js', 'iniciarCalculadora3D');
 
-  iniciarMenu(); // botão "Menu" do celular (os links das páginas ficam dentro dele)
+  iniciarMenu(); // menu preso no alto: pílula dos links, vidro ao rolar, botão "Menu" do celular e login
   iniciarAcessibilidade(); // botão "Acessibilidade" do menu (as escolhas já valem desde o <head>)
   iniciarModoDeDesempenho(); // decide se a página usa os efeitos leves (aparelhos modestos)
   iniciarEfeitos();

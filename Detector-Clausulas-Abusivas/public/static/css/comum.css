@@ -26,11 +26,38 @@
      --posicao          posição da faixa na tela, de -1 a 1, para o parallax (inicio/efeitos.js)
      data-logo          "acendendo" no <html> logo depois de ligar o alto contraste: o efeito da logo
                         (comum/acessibilidade.js)
+     data-rolou         no menu, com a página rolada: fundo de vidro e altura menor (comum/menu.js)
+     --ordem            posição de cada link no menu, para eles chegarem um depois do outro (templates/menu.html)
+     --pilula-x, --pilula-largura, data-pilula, data-deslizar
+                        posição, largura e estado da pílula que desliza entre os links do menu (comum/menu.js)
      --giro-lateral, --giro-vertical, --zoom, --mouse-em-cima,
      --mouse-x, --mouse-y, --sombra-x, --sombra-y, --angulo-reflexo
                         inclinação, brilho e sombra dos cartões 3D (comum/cartoes-3d.js)
    ========================================================================== */
 /* ---------- 1. Base ---------- */
+/* a fonte Inter (pesos 300 a 800 num arquivo só) vem do próprio site, em static/fontes (licença em
+   LICENCA-INTER.txt): sem pedir nada a outro servidor. Os dois arquivos são os que o Google Fonts entrega; o navegador
+   só baixa o segundo se a página tiver letras fora do latim básico (o unicode-range diz quais) */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("/static/fontes/inter-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("/static/fontes/inter-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root {
   --cor-etapa: #ff5566;
   --azul: #2f9bff;
@@ -44,6 +71,7 @@
 html {
   background: #04070d;
   font-size: calc(100% * var(--texto));
+  scroll-padding-top: 100px; /* âncoras (#privacidade…) e o foco do Tab param abaixo do menu preso no alto */
 }
 html,
 body {
@@ -58,81 +86,129 @@ body {
   font-optical-sizing: auto;
 }
 /* ---------- 2. Menu (navegação) e logo ---------- */
-/* menu de todas as páginas (templates/menu.html): a logo na ponta esquerda, os links das páginas no meio e o botão
-   "Acessibilidade" na ponta direita. Tem tamanho fixo: não muda com o tamanho do texto escolhido no painel */
+/* menu de todas as páginas (templates/menu.html), preso no alto da tela: desce junto com a rolagem. A logo na ponta
+   esquerda, os links das páginas no meio da tela e, na ponta direita, o botão "Acessibilidade" e o login. Com a
+   página rolada (data-rolou, comum/menu.js; na página inicial, só depois do topo animado), ele fica mais baixo e
+   ganha um fundo de vidro escuro. Ao abrir a página, as partes chegam uma a uma (menu-chegar, seção 11). Tem tamanho
+   fixo: não muda com o tamanho do texto escolhido no painel */
 .menu {
-  position: absolute;
+  position: fixed;
   inset: 0 0 auto 0;
-  height: 84px;
-  display: flex;
-  justify-content: center;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  column-gap: 20px;
+  height: 84px;
+  padding: 0 5.2vw;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  z-index: 6;
-  font-size: clamp(13px, 1.15vw, 19px);
+  font-size: clamp(15px, 1.2vw, 18px);
+  transition:
+    height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.4s,
+    border-color 0.4s,
+    box-shadow 0.4s;
+}
+.menu[data-rolou] {
+  height: 68px;
+  border-color: rgba(140, 180, 255, 0.18);
+  background-color: rgba(6, 10, 19, 0.86);
+  box-shadow: 0 14px 34px -22px rgba(0, 0, 0, 0.9);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+/* os links, no meio; a pílula (.menu-indicador) desliza por trás deles */
+.menu-paginas {
+  justify-self: center;
 }
 .menu-links {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: clamp(22px, 4vw, 64px);
+  gap: clamp(2px, 0.5vw, 8px);
 }
 .menu-links a {
   position: relative;
-  color: #c3cddd;
+  z-index: 1;
+  padding: 0.5em 0.95em;
+  border-radius: 999px;
+  color: #c9d3e3;
+  font-weight: 560;
+  letter-spacing: -0.01em;
   text-decoration: none;
-  padding: 30px 0;
-  transition: color 0.2s;
-}
-/* sublinhado que cresce ao passar o mouse */
-.menu-links a::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 22px;
-  width: 0;
-  height: 1px;
-  background: #fff;
-  opacity: 0.6;
+  white-space: nowrap;
   transition:
-    width 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
-    left 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    color 0.25s,
+    background-color 0.25s;
+  animation: menu-chegar 0.6s calc(0.1s + var(--ordem, 0) * 0.06s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-.menu-links a:hover {
-  color: #fff;
-}
-.menu-links a:hover::before {
-  width: 100%;
-  left: 0;
-}
+.menu-links a:hover,
+.menu-links a:focus-visible,
 .menu-links a.ativo {
   color: #fff;
-  font-weight: 500;
 }
-/* traço azul embaixo da página atual */
+.menu-links a.ativo {
+  font-weight: 650;
+}
+/* sem o JavaScript (antes de ele ligar a pílula), o link apontado ganha um fundo claro */
+.menu-links:not([data-pilula]) a:hover {
+  background-color: rgba(255, 255, 255, 0.07);
+}
+/* a pílula: descansa na página aberta e desliza até o link apontado pelo mouse ou pelo Tab, passando um pouquinho
+   do ponto e voltando. comum/menu.js põe a posição e a largura (--pilula-x, --pilula-largura), mostra ou esconde
+   (data-pilula) e liga o deslizar (data-deslizar) depois de pôr a pílula no primeiro lugar */
+.menu-indicador {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--pilula-largura, 0px);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(120, 175, 255, 0.22), rgba(47, 155, 255, 0.07));
+  box-shadow:
+    inset 0 0 0 1px rgba(150, 195, 255, 0.36),
+    0 0 24px -4px rgba(47, 155, 255, 0.4);
+  opacity: 0;
+  translate: var(--pilula-x, 0px) 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.menu-links[data-pilula="visivel"] .menu-indicador {
+  opacity: 1;
+}
+.menu-links[data-deslizar] .menu-indicador {
+  transition:
+    translate 0.5s cubic-bezier(0.3, 1.3, 0.45, 1),
+    width 0.5s cubic-bezier(0.3, 1.3, 0.45, 1),
+    opacity 0.25s;
+}
+/* a página aberta: além da pílula, um traço azul aceso embaixo do nome */
 .menu-links a.ativo::after {
   content: "";
   position: absolute;
   left: 50%;
   bottom: -1px;
-  width: 70px;
+  width: 22px;
   height: 3px;
   border-radius: 3px;
-  transform: translateX(-50%);
+  translate: -50% 0;
   background: var(--azul);
-  box-shadow: 0 0 14px var(--azul);
+  box-shadow: 0 0 12px var(--azul);
 }
 /* botão "Menu": só aparece no celular e no tablet (seção 8), onde os links ficam dentro dele (comum/menu.js) */
 .menu-botao {
   display: none;
   align-items: center;
   gap: 0.4em;
-  padding: 0.25em 0.8em 0.25em 0.55em;
+  height: 36px;
+  padding: 0 0.85em 0 0.6em;
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 999px;
   background: rgba(10, 16, 30, 0.45);
   color: #dfe6f1;
   font: inherit;
   font-size: 14px;
+  font-weight: 560;
   cursor: pointer;
   transition:
     color 0.2s,
@@ -154,16 +230,135 @@ body {
   stroke-width: 1.8;
   stroke-linecap: round;
 }
-/* logo do menu: na ponta esquerda, no meio da altura do menu */
-.menu-logo {
+/* a ponta direita: o botão "Acessibilidade" (seção 9) e o login */
+.menu-acoes {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  animation: menu-chegar 0.6s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+/* login simulado (templates/menu.html, comum/menu.js): uma cápsula azul com "Login" e o bonequinho na ponta direita.
+   Clicado (aria-pressed="true"), o "Login" se recolhe para dentro do bonequinho, que fica sozinho no canto, com uma
+   bolinha verde de "conectado"; outro clique volta. O azul é escuro o bastante para o texto branco (contraste 4,6
+   ou mais) */
+.login {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 4px 0 16px;
+  border: 1px solid rgba(150, 195, 255, 0.55);
+  border-radius: 999px;
+  background-color: rgba(10, 16, 30, 0.45);
+  box-shadow: 0 8px 22px -10px rgba(47, 125, 255, 0.9);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    padding 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+/* o azul da cápsula fica numa camada própria, que some quando a pessoa "entra" */
+.login::before {
+  content: "";
   position: absolute;
-  top: 50%;
-  left: 5.2vw;
-  translate: 0 -50%;
-  display: block;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #2b6fe6, #1e5bd0);
+  transition: opacity 0.3s;
+}
+.login:hover::before {
+  background: linear-gradient(135deg, #3373ea, #2262d8);
+}
+.login-texto {
+  max-width: 4em;
+  margin-right: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    margin 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.25s;
+}
+.login-icone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  transition: background 0.3s;
+}
+.login-icone svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+/* a bolinha verde de "conectado" pula para o canto do bonequinho */
+.login-icone::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3ff0a6;
+  box-shadow: 0 0 0 2px #0b1222;
+  scale: 0;
+  transition: scale 0.3s 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.login[aria-pressed="true"] {
+  padding: 0 4px;
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: none;
+}
+.login[aria-pressed="true"]::before {
+  opacity: 0;
+}
+.login[aria-pressed="true"] .login-texto {
+  max-width: 0;
+  margin-right: 0;
+  opacity: 0;
+}
+.login[aria-pressed="true"] .login-icone {
+  background: rgba(47, 155, 255, 0.22);
+}
+.login[aria-pressed="true"] .login-icone::after {
+  scale: 1;
+}
+.login[aria-pressed="true"]:hover {
+  border-color: rgba(156, 200, 255, 0.7);
+}
+/* logo do menu: na ponta esquerda. Ao abrir a página, o ponteiro do O sobe a escala inteira, como quem mede; com o
+   mouse em cima (ou o foco do Tab), ele mede de novo. A volta fica no .logo-medidor, por dentro do .logo-ponteiro:
+   o efeito do alto contraste (seção 10) gira o de fora e os dois não se atrapalham */
+.menu-logo {
+  justify-self: start;
+  display: flex;
   border-radius: 6px;
   color: inherit;
   text-decoration: none;
+  animation: menu-chegar 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.menu-logo .logo-medidor {
+  transform-origin: 24px 24px;
+  animation: logo-subir-escala 1.3s 0.2s cubic-bezier(0.45, 0, 0.25, 1) backwards;
+}
+.menu-logo:is(:hover, :focus-visible) .logo-medidor {
+  animation:
+    logo-subir-escala 1.3s 0.2s cubic-bezier(0.45, 0, 0.25, 1) backwards,
+    logo-medir 0.8s ease-in-out;
 }
 /* a logo (templates/logo.html): DETECTOR com o O desenhado e, embaixo, "de cláusulas abusivas". Tudo é medido em
    "em": o tamanho de cada lugar (menu ou rodapé) muda a logo inteira. O letter-spacing deixa um espaço depois da
@@ -180,7 +375,7 @@ body {
   font-size: clamp(11px, 0.9vw, 14px);
 }
 .logo-rodape {
-  font-size: 12px;
+  font-size: 14px;
 }
 .logo-palavra {
   margin-right: -0.2em;
@@ -534,43 +729,32 @@ body {
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(160, 190, 255, 0.35), transparent);
 }
-/* a logo em cima e, embaixo dela, as colunas (Navegação e Projeto), tudo alinhado à esquerda */
+/* à esquerda, os grupos de links; à direita, a marca (a logo e o projeto). As duas partes começam na mesma altura:
+   o topo da logo fica alinhado com o topo dos títulos da esquerda. Se não couberem lado a lado (texto grande no
+   tablet), a marca desce e continua encostada à direita */
 .rodape-conteudo {
-  display: grid;
-  gap: clamp(28px, 4.5vh, 44px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 36px clamp(40px, 6vw, 96px);
   max-width: 1440px;
   margin: 0 auto;
-}
-.rodape-logo {
-  justify-self: start;
-  border-radius: 6px;
-  color: inherit;
-  text-decoration: none;
 }
 .rodape-colunas {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 28px clamp(48px, 9vw, 160px);
+  gap: 28px clamp(48px, 7vw, 120px);
 }
-/* a Navegação fica sempre da largura dos links (nenhum quebra a linha); o Projeto ocupa o resto e, se não couber do
-   lado (celular estreito com o texto grande), desce para baixo da Navegação */
-.rodape-coluna:first-child {
-  flex: none;
-}
-.rodape-coluna:last-child {
-  flex: 1 1 9em;
-}
+/* títulos dos grupos como os da BYD: brancos, em negrito e maiores que os links */
 .rodape-coluna h2 {
-  margin-bottom: 1em;
+  margin-bottom: 0.75em;
   color: #fff;
-  font-size: calc(12.5px * var(--texto));
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: calc(16px * var(--texto));
+  font-weight: 700;
+  line-height: 1.2;
 }
-.rodape-coluna a,
-.rodape-coluna span {
+.rodape-coluna a {
   display: block;
   width: fit-content;
   padding: 0.38em 0;
@@ -582,6 +766,24 @@ body {
 .rodape-coluna a:focus-visible,
 .rodape-coluna a[aria-current="page"] {
   color: #fff;
+}
+/* a marca: a logo em cima e as linhas do projeto embaixo, tudo encostado à direita */
+.rodape-marca {
+  display: grid;
+  justify-items: end;
+  gap: 14px;
+  margin-left: auto;
+  text-align: right;
+}
+.rodape-logo {
+  display: flex; /* sem a sobra de linha que um link comum deixa em volta da logo */
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+.rodape-projeto span {
+  display: block;
+  padding: 0.38em 0;
 }
 .rodape-base {
   display: flex;
@@ -598,15 +800,21 @@ body {
 /* ---------- 8. Telas menores, modo leve e animações pausadas ---------- */
 /* celular e tablet (até 900px): uma coluna e cartões sem efeito 3D */
 @media (max-width: 900px) {
-  /* menu: a logo à esquerda; à direita, o botão "Menu" (com os links dentro) e o botão "Acessibilidade" */
+  html {
+    scroll-padding-top: 80px;
+  }
+  /* menu: a logo à esquerda; à direita, o botão "Menu" (com os links dentro), o botão "Acessibilidade" e o login */
   .menu {
-    justify-content: flex-end;
-    gap: 10px;
+    display: flex;
+    gap: 8px;
     height: 64px;
     padding: 0 16px;
   }
+  .menu[data-rolou] {
+    height: 60px;
+  }
   .menu-logo {
-    left: 16px;
+    margin-right: auto;
   }
   .logo-menu {
     font-size: 11px;
@@ -614,7 +822,8 @@ body {
   .menu-botao {
     display: inline-flex;
   }
-  /* a lista das páginas abre embaixo do botão, alinhada à direita, no mesmo formato do painel de acessibilidade */
+  /* a lista das páginas abre embaixo do botão, alinhada à direita, no mesmo formato do painel de acessibilidade, e os
+     links chegam um a um. Numa tela baixa (celular deitado), a lista rola */
   .menu-links {
     position: absolute;
     top: calc(100% + 10px);
@@ -624,6 +833,9 @@ body {
     gap: 2px;
     width: 288px;
     max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 84px);
+    max-height: calc(100dvh - 84px);
+    overflow-y: auto;
     padding: 8px;
     border: 1px solid rgba(110, 165, 255, 0.45);
     border-radius: 18px;
@@ -632,15 +844,18 @@ body {
       0 24px 60px -18px rgba(0, 0, 0, 0.75),
       0 0 30px rgba(60, 130, 255, 0.16);
     font-size: 15px;
+    animation: menu-abrir 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   .menu-botao[aria-expanded="false"] + .menu-links {
+    display: none;
+  }
+  .menu-indicador {
     display: none;
   }
   .menu-links a {
     padding: 12px 14px;
     border-radius: 12px;
   }
-  .menu-links a::before,
   .menu-links a.ativo::after {
     content: none;
   }
@@ -651,6 +866,18 @@ body {
   .menu-links a.ativo {
     background: rgba(47, 155, 255, 0.16);
     box-shadow: inset 3px 0 0 var(--azul);
+  }
+  .login {
+    height: 36px;
+    padding-left: 12px;
+    font-size: 14px;
+  }
+  .login-texto {
+    margin-right: 8px;
+  }
+  .login-icone {
+    width: 28px;
+    height: 28px;
   }
   .grade {
     grid-template-columns: 1fr;
@@ -673,6 +900,58 @@ body {
     transform: none !important;
   }
 }
+/* celular estreito: o botão "Menu" fica só com o ícone (o nome continua para o leitor de tela) e, abaixo de 360px,
+   a logo e o login diminuem um pouco e os botões da direita ficam mais juntos, para o menu caber inteiro */
+@media (max-width: 480px) {
+  .menu-botao {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+  }
+  .menu-botao-nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 359px) {
+  .menu {
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .logo-menu {
+    font-size: 9.5px;
+  }
+  .menu-acoes {
+    gap: 8px;
+  }
+  .login {
+    padding-left: 10px;
+    font-size: 13px;
+  }
+  .login-texto {
+    margin-right: 6px;
+  }
+}
+/* celular (até 700px): no rodapé, os dois grupos de links ficam lado a lado e a marca desce para baixo deles,
+   encostada à esquerda (a mesma ordem da leitura) */
+@media (max-width: 700px) {
+  .rodape-conteudo {
+    flex-direction: column;
+  }
+  .rodape-colunas {
+    column-gap: 40px;
+  }
+  .rodape-marca {
+    justify-items: start;
+    margin-left: 0;
+    text-align: left;
+  }
+}
 /* telas de toque: o cartão fica levemente inclinado e parado (tem de vir depois do bloco acima) */
 @media (hover: none) {
   .cartao {
@@ -691,6 +970,13 @@ body {
 :root[data-desempenho="leve"] .faixa :is(h1, h2) .destaque {
   animation-timing-function: steps(84);
 }
+/* ...e o menu rolado fica com o fundo escuro, sem o desfoque do vidro (pesado para redesenhar a cada rolagem). Sem o
+   desfoque, o fundo é opaco: com um pouco de transparência, o texto de trás apareceria, fraquinho, sob os links */
+:root[data-desempenho="leve"] .menu[data-rolou] {
+  background-color: rgb(6, 10, 19);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 /* animações pausadas (<html data-movimento="pausado">: botão "Pausar animações" do painel de acessibilidade ou
    "reduzir movimento" ligado no sistema): nada se mexe sozinho. Tudo aparece direto, sem parallax, sem brilhos
    correndo e sem cartões flutuando ou inclinando (o JavaScript também para o carro do topo, os vídeos e as cenas 3D) */
@@ -706,6 +992,16 @@ body {
 }
 :root[data-movimento="pausado"] .etiqueta::before {
   transition: none;
+}
+/* o menu muda de altura, a pílula muda de link e o login abre e fecha sem deslizar */
+:root[data-movimento="pausado"] .menu,
+:root[data-movimento="pausado"] .menu-indicador,
+:root[data-movimento="pausado"] .login,
+:root[data-movimento="pausado"] .login::before,
+:root[data-movimento="pausado"] .login-texto,
+:root[data-movimento="pausado"] .login-icone,
+:root[data-movimento="pausado"] .login-icone::after {
+  transition: none !important;
 }
 :root[data-movimento="pausado"] .cartao,
 :root[data-movimento="pausado"] #painel {
@@ -755,19 +1051,18 @@ body {
   translate: none;
 }
 /* botão "Acessibilidade" do menu (templates/acessibilidade-painel.html, comum/acessibilidade.js): no computador, fica
-   na ponta direita do menu. O botão e o painel têm tamanho fixo (não mudam com o tamanho do texto, como o menu) */
+   na ponta direita do menu, antes do login. O botão e o painel têm tamanho fixo (não mudam com o tamanho do texto,
+   como o menu) */
 .acessibilidade {
-  position: absolute;
-  top: 50%;
-  right: 5.2vw;
-  translate: 0 -50%;
+  position: relative;
   font-size: 15px;
 }
 .acess-botao {
   display: inline-flex;
   align-items: center;
   gap: 0.5em;
-  padding: 0.5em 0.95em;
+  height: 40px;
+  padding: 0 1em 0 0.85em;
   border: 1px solid rgba(255, 255, 255, 0.24);
   border-radius: 999px;
   background: rgba(10, 16, 30, 0.45);
@@ -799,7 +1094,7 @@ body {
   fill: currentColor;
   stroke: none;
 }
-/* o painel abre embaixo do botão, alinhado à direita dele */
+/* o painel abre embaixo do botão, alinhado à direita dele (numa tela baixa, ele rola) */
 .acess-painel {
   position: absolute;
   top: calc(100% + 10px);
@@ -809,6 +1104,9 @@ body {
   gap: 12px;
   width: 288px;
   max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  overflow-y: auto;
   padding: 18px;
   border: 1px solid rgba(110, 165, 255, 0.45);
   border-radius: 18px;
@@ -820,6 +1118,7 @@ body {
   font-size: 14px;
   line-height: 1.4;
   text-align: left;
+  animation: menu-abrir 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .acess-painel[hidden] {
   display: none;
@@ -927,18 +1226,35 @@ body {
 .acess-restaurar:hover {
   color: #fff;
 }
-/* celular e tablet (até 900px): o botão fica na ponta direita do menu, depois do botão "Menu", só com o ícone (o nome
-   continua para o leitor de tela) */
+/* computador com a tela mais estreita (até 1240px): o botão fica só com o ícone, para os links caberem */
+@media (min-width: 901px) and (max-width: 1240px) {
+  .acess-botao {
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+  }
+  .acess-nome {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* celular e tablet (até 900px): o botão fica entre o botão "Menu" e o login, só com o ícone (o nome continua para o
+   leitor de tela). O painel se alinha à direita do menu (e não do botão), para caber inteiro na tela */
 @media (max-width: 900px) {
   .acessibilidade {
-    position: relative;
-    top: auto;
-    right: auto;
-    translate: none;
+    position: static;
     font-size: 14px;
   }
   .acess-botao {
-    padding: 0.25em;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
   }
   .acess-botao svg {
     width: 1.4em;
@@ -954,7 +1270,8 @@ body {
     white-space: nowrap;
   }
   .acess-painel {
-    top: calc(100% + 16px);
+    top: calc(100% + 10px);
+    right: 16px;
   }
 }
 /* ---------- 10. Alto contraste (<html data-contraste="alto">: botão do painel de acessibilidade) ----------
@@ -989,7 +1306,7 @@ body {
     .cartao-titulo,
     .rodape,
     .rodape-coluna a,
-    .rodape-coluna span,
+    .rodape-projeto,
     .rodape-base
   ) {
   color: #fff;
@@ -1004,6 +1321,34 @@ body {
 :root[data-contraste="alto"] .acess-painel {
   border-color: #fff;
   background: #000;
+}
+/* menu rolado: preto com borda branca, sem vidro; a pílula vira um contorno branco; o login fica preto com borda
+   branca (a bolinha verde de "conectado" continua) */
+:root[data-contraste="alto"] .menu[data-rolou] {
+  border-color: #fff;
+  background-color: #000;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-contraste="alto"] .menu-indicador {
+  background: none;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+:root[data-contraste="alto"] .login {
+  border: 2px solid #fff;
+  background-color: #000;
+  box-shadow: none;
+}
+:root[data-contraste="alto"] .login::before {
+  display: none;
+}
+:root[data-contraste="alto"] .login-icone {
+  background: none;
+  box-shadow: inset 0 0 0 1px #fff;
+}
+:root[data-contraste="alto"] .login[aria-pressed="true"] .login-icone {
+  box-shadow: none; /* sozinho, o bonequinho já tem a borda branca do botão */
 }
 @media (max-width: 900px) {
   :root[data-contraste="alto"] .menu-links {
@@ -1058,6 +1403,43 @@ body {
   outline-offset: 3px;
 }
 /* ---------- 11. Animações (@keyframes) ---------- */
+/* menu (seção 2): a logo, os links e os botões chegam descendo um pouco e acendendo */
+@keyframes menu-chegar {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+}
+/* a lista das páginas (celular) e o painel de acessibilidade abrindo */
+@keyframes menu-abrir {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: 0.98;
+  }
+}
+/* logo do menu (seção 2): o ponteiro sai do começo da escala (313° antes do ponto de descanso: embaixo, onde o O
+   começa), sobe a escala inteira, passa um pouco do fim e volta... */
+@keyframes logo-subir-escala {
+  from {
+    rotate: -313deg;
+  }
+  80% {
+    rotate: 6deg;
+  }
+  to {
+    rotate: 0deg;
+  }
+}
+/* ...e, com o mouse em cima, mede de novo: desce um pedaço da escala e volta */
+@keyframes logo-medir {
+  35% {
+    rotate: -70deg;
+  }
+  75% {
+    rotate: 5deg;
+  }
+}
 /* cartões e painel sobem e descem devagar */
 @keyframes flutuar {
   50% {

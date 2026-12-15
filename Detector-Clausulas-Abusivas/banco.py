@@ -1,14 +1,15 @@
-# Guarda os envios no Supabase: o PDF no armazenamento privado e os dados nas tabelas.
+# Guarda os envios no Supabase, nas tabelas: o texto do contrato (com os dados pessoais escondidos), a análise e as
+# cláusulas. O PDF não é guardado: ele é lido na memória e descartado depois da leitura.
 # Teste de conexão (só lê, não grava nada):  python banco.py
 
 import hashlib                       # "impressão digital" (hash) do PDF. Ex.: hashlib.sha256(b"abc").hexdigest()
 import os                            # lê as variáveis do arquivo .env. Ex.: os.getenv("SUPABASE_URL")
 import uuid                          # cria um código único. Ex.: str(uuid.uuid4()) → "9b2c…-…"
-from contextlib import suppress      # ignora um erro de propósito. Ex.: with suppress(Exception): apagar_arquivo()
+from contextlib import suppress      # ignora um erro de propósito. Ex.: with suppress(Exception): int("x")
 from functools import lru_cache      # guarda o resultado de uma função. Ex.: @lru_cache em cima da função de conexão
 
 from dotenv import load_dotenv       # carrega o arquivo .env para dentro do programa. Ex.: load_dotenv()
-from supabase import create_client   # biblioteca do Supabase (banco + armazenamento). Ex.: create_client(url, chave)
+from supabase import create_client   # biblioteca do Supabase (banco de dados). Ex.: create_client(url, chave)
 
 load_dotenv()
 
@@ -34,12 +35,6 @@ def conectar_supabase():
     return cliente
 
 
-def bucket_de_contratos():
-    """Devolve o armazenamento privado onde ficam os PDFs (bucket "contratos")."""
-    bucket = conectar_supabase().storage.from_("contratos")
-    return bucket
-
-
 def calcular_hash(conteudo_pdf):
     """Impressão digital do PDF: o mesmo arquivo sempre dá o mesmo código de 64 caracteres."""
     codigo = hashlib.sha256(conteudo_pdf).hexdigest()
@@ -53,38 +48,30 @@ def formatar_vetor(vetor):
 
 
 def guardar_contrato(nome_arquivo, conteudo_pdf, texto, paginas, origem="teste"):
-    """Guarda o PDF no armazenamento e cria o registro do contrato. Devolve o id do contrato.
+    """Cria o registro do contrato e devolve o id dele. O PDF não é guardado: ficam só o texto, já com CPF, CNPJ,
+    e-mail e telefone escondidos, e os dados do arquivo (nome, impressão digital, tamanho e páginas).
 
     O mesmo PDF pode ser enviado várias vezes: cada envio vira um contrato novo.
     origem: "teste" enquanto o projeto está em testes; troque para "producao" quando for para valer.
     """
     contrato_id = str(uuid.uuid4())
-    caminho = f"{contrato_id}.pdf"
     linha = {
         "id": contrato_id,
         "nome_arquivo": nome_arquivo,
         "hash_sha256": calcular_hash(conteudo_pdf),
-        "caminho_storage": caminho,
+        "caminho_storage": None,    # vazio: o PDF é descartado depois da leitura
         "tamanho_bytes": len(conteudo_pdf),
         "paginas": paginas,
         "texto_extraido": texto.replace("\x00", ""),    # o banco não aceita o caractere nulo
-        "anonimizado": False,
+        "anonimizado": False,    # nomes e endereços ainda não são escondidos
         "origem": origem,
         "status": "lido",
     }
     cliente = conectar_supabase()
-    bucket = bucket_de_contratos()
-
-    try:
-        bucket.upload(path=caminho, file=conteudo_pdf, file_options={"content-type": "application/pdf"})
-    except Exception as erro:
-        raise BancoErro(f"Não consegui guardar o PDF no armazenamento: {erro}") from erro
 
     try:
         cliente.table("contratos").insert(linha).execute()
     except Exception as erro:
-        with suppress(Exception):    # desfaz o upload para não sobrar um PDF sem registro
-            bucket.remove([caminho])
         raise BancoErro(f"Não consegui registrar o contrato no banco: {erro}") from erro
 
     return contrato_id
@@ -209,13 +196,12 @@ def buscar_clausulas_de_outros_contratos(vetor, hash_excluido, limite=3, tipo=No
 
 
 def testar_conexao():
-    """Lê a tabela de contratos e o armazenamento, sem gravar nada. Devolve a mensagem de sucesso."""
+    """Lê a tabela de contratos, sem gravar nada. Devolve a mensagem de sucesso."""
     cliente = conectar_supabase()
 
     cliente.table("contratos").select("id", count="exact").limit(1).execute()
-    bucket_de_contratos().list()
 
-    mensagem = "Conexão com o Supabase OK (banco e armazenamento)."
+    mensagem = "Conexão com o Supabase OK."
     return mensagem
 
 

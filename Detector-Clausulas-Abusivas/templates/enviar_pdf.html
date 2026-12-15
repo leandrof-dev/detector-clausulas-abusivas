@@ -6,7 +6,8 @@
     <title>Envie seu PDF</title>
     {% include "acessibilidade-preferencias.html" %}
     {% include "icones.html" %}
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
+    <!-- a fonte Inter vem do próprio site (static/fontes, @font-face no comum.css): o preload adianta o download -->
+    <link rel="preload" href="/static/fontes/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <!-- comum.css = visual geral do site (menu, rodapé, faixas e cartões); enviar-pdf.css = só o que é desta página -->
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
@@ -82,7 +83,9 @@
           <div class="grade">
             <div>
               <span class="etiqueta">Leitura da IA</span>
-              <h2 id="env-leitura-titulo">O que o seu contrato diz, <span class="destaque">em linguagem simples.</span></h2>
+              <h2 id="env-leitura-titulo">
+                O que o seu contrato diz<br /><span class="destaque">em linguagem simples.</span>
+              </h2>
               <p class="subtitulo" id="env-leitura-tipo"></p>
               <div class="traco"></div>
             </div>
