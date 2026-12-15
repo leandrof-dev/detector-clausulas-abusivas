@@ -228,16 +228,19 @@ medidor da logo, com o fundo transparente.
   vermelha) representa o envio do PDF no site (`comum/pdf-3d.js` e `models/pdf.glb`). Na página inicial, ela fica
   embaixo do botão "Enviar meu PDF" da última faixa ("Antes de assinar"); na página de envio, à direita da janela de
   envio (no celular, embaixo dela), do tamanho da calculadora. Ela sobe girando quando aparece, flutua e inclina com o
-  mouse. Com o mouse no botão, na janela de envio ou nela mesma, ela dá um brilho dourado e uma mexidinha para os
-  lados, o que também acontece ao arrastar um arquivo para a janela e ao escolher o PDF. Um clique nela leva à página
-  de envio (na inicial) ou abre a escolha do arquivo (na de envio). O botão "Enviar meu PDF" da página inicial, quando
-  aparece, ganha listras finas que passam devagar trocando de cor, nas cores do site (o texto escuro fica com contraste
-  de 7,9 : 1 ou mais em qualquer uma). A janela de envio mostra o ícone de um PDF, o título "Selecione o contrato em
-  PDF", a borda tracejada colorida que anda devagar e duas etiquetas com o que o arquivo precisa ter (texto
-  selecionável e o limite de tamanho). Ao arrastar um arquivo, o título vira "Solte o arquivo para anexar"; com o
-  arquivo escolhido, a borda fica verde e o ícone ganha um ✓. No celular, os textos falam em tocar, não em arrastar.
-  No alto contraste, o botão e a janela ficam lisos e o PDF perde as auras; com as animações pausadas, tudo fica
-  parado (o brilho dourado continua, sem a mexidinha).
+  mouse. Com o mouse no botão, na janela de envio ou nela mesma, um traço dourado passa na diagonal, do canto de cima
+  à esquerda até o de baixo à direita (o brilho de desenho animado, desenhado no próprio 3D), e ela dá uma mexidinha
+  para os lados; o mesmo acontece ao arrastar um arquivo para a janela e ao escolher o PDF. No celular, sem mouse, o
+  traço passa uma vez quando ela termina de entrar. Um clique nela leva à página de envio (na inicial) ou abre a
+  escolha do arquivo (na de envio). O botão "Enviar meu PDF" da página inicial, quando aparece, ganha listras
+  diagonais que passam devagar trocando de cor, nas cores do site; cada listra é uma linha clara com uma sombra
+  escura do lado, para aparecer em todas as cores (o texto escuro fica com contraste de 7,4 : 1 ou mais em qualquer
+  uma). A janela de envio mostra o ícone de um PDF, o título "Selecione o contrato em PDF", a borda tracejada colorida
+  que anda devagar e duas etiquetas com o que o arquivo precisa ter (texto selecionável e o limite de tamanho). Ao
+  arrastar um arquivo, o título vira "Solte o arquivo para anexar"; com o arquivo escolhido, a borda fica verde e o
+  ícone ganha um ✓. No celular, os textos falam em tocar, não em arrastar. No alto contraste, o botão e a janela
+  ficam lisos e o PDF perde a aura; com as animações pausadas, tudo fica parado (o traço dourado só acende e apaga no
+  meio do PDF, sem andar e sem a mexidinha).
 - **Calculadora do financiamento** (`calculadora.js` e `calculadora.css`): é a penúltima faixa da página de envio
   (`/enviar_pdf#calculadora`), para quem ainda não quer enviar o PDF. A pessoa digita o valor do veículo, a entrada, o
   número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que
