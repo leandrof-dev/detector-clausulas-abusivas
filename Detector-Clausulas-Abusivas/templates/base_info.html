@@ -9,8 +9,10 @@
     <title>{% block titulo %}{% endblock %} · Detector de Cláusulas</title>
     {% include "acessibilidade-preferencias.html" %}
     {% include "icones.html" %}
-    <!-- a fonte Inter vem do próprio site (static/fontes, @font-face no comum.css): o preload adianta o download -->
+    <!-- as fontes vêm do próprio site (static/fontes, @font-face no comum.css): o preload adianta o download da Inter
+         (texto) e da Mona Sans (menu) -->
     <link rel="preload" href="/static/fontes/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/static/fontes/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
     <link rel="stylesheet" href="/static/css/paginas.css" />

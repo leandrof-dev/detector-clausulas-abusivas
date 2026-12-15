@@ -6,8 +6,10 @@
     <title>Você sabe o que está pagando?</title>
     {% include "acessibilidade-preferencias.html" %}
     {% include "icones.html" %}
-    <!-- a fonte Inter vem do próprio site (static/fontes, @font-face no comum.css): o preload adianta o download -->
+    <!-- as fontes vêm do próprio site (static/fontes, @font-face no comum.css): o preload adianta o download da Inter
+         (texto) e da Mona Sans (menu) -->
     <link rel="preload" href="/static/fontes/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/static/fontes/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <!-- comum.css = visual geral do site (menu, faixas, cartões, rodapé); inicio.css = só o que é desta página -->
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/inicio.css" />

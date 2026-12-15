@@ -90,7 +90,7 @@ detector-clausulas-abusivas/
     │   ├── faq.html · sobre.html · contato.html · politicas.html (termos de uso, privacidade e cookies)
     │   ├── menu.html · rodape.html menu e rodapé de todas as páginas (a lista das páginas vem do app.py)
     │   ├── logo.html               a logo (DETECTOR com o O desenhado), usada no menu e no rodapé
-    │   ├── icones.html             ícone da aba e do atalho no celular
+    │   ├── icones.html             ícone da aba (só o medidor, fundo transparente) e do atalho no iPhone
     │   ├── acessibilidade-painel.html        botão "Acessibilidade" do menu e o painel dele
     │   └── acessibilidade-preferencias.html  aplica as escolhas salvas antes de a página aparecer
     └── public/static/              arquivos do navegador (na Vercel, entregues pela CDN)
@@ -105,7 +105,7 @@ detector-clausulas-abusivas/
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
         │   │   ├── financiamento.js  contas do financiamento (tabela Price) e a média do Banco Central
         │   │   ├── acessibilidade.js  painel de acessibilidade: tamanho do texto, alto contraste, pausar animações
-        │   │   ├── menu.js         menu preso no alto: pílula dos links, vidro ao rolar, botão "Menu" e login
+        │   │   ├── menu.js         menu preso no alto: pílula de vidro dos links, vidro ao rolar, botão "Menu", login
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
         │   │   └── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
@@ -128,8 +128,10 @@ detector-clausulas-abusivas/
         │   ├── calculadora.js      calculadora do financiamento (o enviar-pdf.js liga)
         │   ├── documento-3d.js     pasta 3D da faixa "Tabela Price" (o enviar-pdf.js baixa quando a pessoa chega perto)
         │   └── paginas.js          FAQ, Sobre, Contato e Políticas: liga o menu, a acessibilidade e os cartões 3D
-        ├── fontes/                 a fonte Inter (latin e latin-ext) e a licença dela: vem do próprio site
-        ├── logo/                   ícone da aba: icone.svg, favicon.ico (16, 32 e 48 px) e icone-180.png (iPhone)
+        ├── fontes/                 Inter (texto, latin e latin-ext) e Mona Sans (menu), com as licenças: vêm do site
+        ├── imagens/                vidro-ciano.webp: o papel de parede ciano visto pela pílula de vidro do menu
+        ├── logo/                   ícone da aba: icone.svg e favicon.ico (16, 32 e 48 px), transparentes; icone-180.png
+        │                           (iPhone, com o quadrado escuro: o iPhone pinta de preto o que for transparente)
         ├── models/                 modelos 3D: car.glb (topo), polo.glb (antes × depois), ice.glb (iceberg),
         │                           calculadora.glb (faixa "Calculadora") e documento.glb (faixa "Tabela Price")
         ├── videos/topo/            giro parado do carro do topo em vídeo (computador): vitrine e fim
@@ -164,7 +166,8 @@ com link, como o "Abrir a calculadora".
 O menu e o rodapé são os mesmos em todas as páginas (`templates/menu.html` e `templates/rodape.html`). A lista das
 páginas fica em `paginas_do_menu()` (`app.py`) e chega a todas elas pelo `context_processor`; cada rota manda o
 `pagina_atual`, que marca no menu a página aberta. O rodapé repete as páginas do menu e, ao lado, os links das três
-partes de "Políticas e termos"; a logo e o projeto ficam à direita.
+partes de "Políticas e termos"; a logo e o projeto ficam à direita. O ícone da aba (`templates/icones.html`) é só o
+medidor da logo, com o fundo transparente.
 
 **Bibliotecas** (`requirements.txt`): `flask` (site), `pymupdf` (PDF), `python-dotenv` (lê o `.env`),
 `supabase` (banco de dados) e `openai` (IA). Python 3.10 ou mais novo.
@@ -195,8 +198,13 @@ partes de "Políticas e termos"; a logo e o projeto ficam à direita.
   balão do glossário lido pelo leitor de tela e fechado com Esc, e contraste dos textos no mínimo da WCAG (4,5:1 no
   texto comum), conferido nas seis páginas (computador e celular, nos três modos).
 - **Menu e logo:** o menu fica preso no alto da tela e desce junto com a rolagem. No computador, a logo fica na ponta
-  esquerda, os links no meio e, na direita, o botão "Acessibilidade" e o login. Uma pílula desliza até o link apontado
-  pelo mouse ou pelo Tab e descansa na página aberta; com a página rolada, o menu fica mais baixo e ganha um fundo de
+  esquerda, os links no meio e, na direita, o botão "Acessibilidade" e o login. Uma pílula de vidro líquido (no
+  estilo do iPhone) desliza até o link apontado pelo mouse ou pelo Tab e descansa na página aberta. Pelo vidro aparece
+  um papel de parede ciano (`static/imagens/vidro-ciano.webp`) parado atrás dos links, como uma janela que anda sobre
+  ele, com o reflexo espelhado da mesma imagem, o brilho do alto e a borda que pega a luz; ao mudar de link, a pílula
+  estica e balança como uma gota, e o nome fica azul-marinho bem onde o vidro passa (ela leva uma cópia dos nomes,
+  escondida do leitor de tela). No celular, a página aberta aparece no mesmo vidro, na lista do botão "Menu"; no alto
+  contraste, a pílula vira um contorno branco. Com a página rolada, o menu fica mais baixo e ganha um fundo de
   vidro (na página inicial, só depois do topo animado, que foi desenhado para ficar atrás do menu transparente). As
   âncoras (`/politicas#privacidade`) e as rolagens feitas pelo JavaScript param abaixo dele (`scroll-padding-top` no
   `comum.css` e `alturaDoMenu()` em `comum/utilidades.js`). O login é só o visual, por enquanto: o clique recolhe o
@@ -208,9 +216,11 @@ partes de "Políticas e termos"; a logo e o projeto ficam à direita.
   para o fim da escala. No alto contraste, o dourado vira amarelo e brilha; ao ligar o modo, as partes acendem uma a
   uma e o ponteiro dá a volta no O (`acenderLogo()` em `comum/acessibilidade.js`; o efeito fica no `comum.css`). Com
   as animações pausadas, a logo já aparece acesa, e o menu não anima.
-- **Fonte:** a Inter fica em `public/static/fontes/` (os mesmos arquivos que o Google Fonts entrega, latin e
-  latin-ext, com a licença OFL) e é declarada no `comum.css` (`@font-face`); as páginas fazem o `preload` do arquivo
-  principal. Assim, o navegador de quem visita o site não pede nada a outro servidor para mostrar as letras.
+- **Fontes:** o texto usa a Inter; o menu, a Mona Sans (do GitHub) na largura semiexpandida, mais larga e com mais
+  presença (a logo continua na Inter). As duas ficam em `public/static/fontes/` (os mesmos arquivos que o Google Fonts
+  entrega, com a licença OFL de cada uma) e são declaradas no `comum.css` (`@font-face`); as páginas fazem o `preload`
+  dos arquivos principais. Assim, o navegador de quem visita o site não pede nada a outro servidor para mostrar as
+  letras.
 - **Calculadora do financiamento** (`calculadora.js` e `calculadora.css`): é a penúltima faixa da página de envio
   (`/enviar_pdf#calculadora`), para quem ainda não quer enviar o PDF. A pessoa digita o valor do veículo, a entrada, o
   número de parcelas e a parcela, a taxa ou as duas (e, se quiser, tarifas, seguros, IOF e CET em "Mais detalhes", que

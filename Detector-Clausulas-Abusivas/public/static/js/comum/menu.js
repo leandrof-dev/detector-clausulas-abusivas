@@ -1,5 +1,6 @@
 /* O menu de todas as páginas (templates/menu.html), preso no alto da tela:
-     - a pílula que desliza até o link apontado pelo mouse ou pelo Tab e descansa na página aberta;
+     - a pílula de vidro que desliza até o link apontado pelo mouse ou pelo Tab e descansa na página aberta,
+       esticando e balançando como uma gota a cada mudança;
      - o fundo de vidro e a altura menor com a página rolada (data-rolou; na página inicial, só depois do topo
        animado, que foi desenhado para ficar atrás do menu transparente);
      - o botão "Menu" do celular e do tablet (até 900px): os links ficam dentro dele e abrem numa lista embaixo do
@@ -42,10 +43,14 @@ function ligarBotaoMenu(caixa) {
   });
 }
 
-/* ---------- pílula que desliza entre os links (computador) ---------- */
+/* ---------- pílula de vidro que desliza entre os links (computador) ---------- */
 
 /** Leva a pílula até o link `alvo`, ou a esconde (alvo null). Quando ela aparece (estava escondida) ou quando
     `semDeslizar` é true, vai direto para o lugar, sem atravessar o menu; nos outros casos, desliza de um link a outro.
+    A cada link novo (menos nos ajustes de tamanho, `semDeslizar`), a gota recomeça: o data-gota troca entre "a" e "b",
+    duas animações iguais (comum.css), e o navegador toca a nova do começo. A --pilula-luz é a posição do meio da
+    pílula na fila, de 0 (começo) a 1 (fim): gira a luz da borda do vidro. O data-pilula-na-ativa diz se ela está na
+    página aberta (o traço azul embaixo do nome se apaga).
     Ex.: moverPilula(estado, estado.ativo) · moverPilula(estado, null) esconde */
 function moverPilula(estado, alvo, semDeslizar = false) {
   const { links } = estado;
@@ -54,7 +59,10 @@ function moverPilula(estado, alvo, semDeslizar = false) {
   if (alvo) {
     links.style.setProperty('--pilula-x', alvo.offsetLeft + 'px');
     links.style.setProperty('--pilula-largura', alvo.offsetWidth + 'px');
+    links.style.setProperty('--pilula-luz', ((alvo.offsetLeft + alvo.offsetWidth / 2) / links.offsetWidth).toFixed(3));
   }
+  if (alvo && alvo !== estado.alvo && !semDeslizar) links.dataset.gota = links.dataset.gota === 'a' ? 'b' : 'a';
+  links.toggleAttribute('data-pilula-na-ativa', Boolean(alvo) && alvo === estado.ativo);
   links.dataset.pilula = alvo ? 'visivel' : 'escondida';
   if (direto) {
     links.getBoundingClientRect(); // o navegador põe a pílula no lugar antes de o deslizar voltar

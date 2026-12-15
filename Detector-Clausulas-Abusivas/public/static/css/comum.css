@@ -28,16 +28,19 @@
                         (comum/acessibilidade.js)
      data-rolou         no menu, com a página rolada: fundo de vidro e altura menor (comum/menu.js)
      --ordem            posição de cada link no menu, para eles chegarem um depois do outro (templates/menu.html)
-     --pilula-x, --pilula-largura, data-pilula, data-deslizar
-                        posição, largura e estado da pílula que desliza entre os links do menu (comum/menu.js)
+     --pilula-x, --pilula-largura, --pilula-luz, data-pilula, data-deslizar, data-gota, data-pilula-na-ativa
+                        posição, largura, luz e estado da pílula de vidro que desliza entre os links do menu
+                        (comum/menu.js); dentro da pílula, as três medidas viram --vidro-x, --vidro-largura e
+                        --vidro-luz (registradas com @property, para animar)
      --giro-lateral, --giro-vertical, --zoom, --mouse-em-cima,
      --mouse-x, --mouse-y, --sombra-x, --sombra-y, --angulo-reflexo
                         inclinação, brilho e sombra dos cartões 3D (comum/cartoes-3d.js)
    ========================================================================== */
 /* ---------- 1. Base ---------- */
-/* a fonte Inter (pesos 300 a 800 num arquivo só) vem do próprio site, em static/fontes (licença em
-   LICENCA-INTER.txt): sem pedir nada a outro servidor. Os dois arquivos são os que o Google Fonts entrega; o navegador
-   só baixa o segundo se a página tiver letras fora do latim básico (o unicode-range diz quais) */
+/* as fontes vêm do próprio site, em static/fontes (licenças em LICENCA-INTER.txt e LICENCA-MONA-SANS.txt): sem pedir
+   nada a outro servidor. Os arquivos são os que o Google Fonts entrega.
+   A Inter (pesos 300 a 800 num arquivo só) é a do site inteiro; o navegador só baixa o segundo arquivo dela se a
+   página tiver letras fora do latim básico (o unicode-range diz quais) */
 @font-face {
   font-family: Inter;
   font-style: normal;
@@ -54,6 +57,18 @@
   font-weight: 300 800;
   font-display: swap;
   src: url("/static/fontes/inter-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* a Mona Sans (do GitHub) é a do menu (seção 2): na largura "semiexpandida" (112,5%, já fixa no arquivo), pesos 200
+   a 900 num arquivo só. Só o latim básico, que tem todas as letras do português */
+@font-face {
+  font-family: "Mona Sans";
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+  src: url("/static/fontes/mona-sans-latin.woff2") format("woff2");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -90,7 +105,8 @@ body {
    esquerda, os links das páginas no meio da tela e, na ponta direita, o botão "Acessibilidade" e o login. Com a
    página rolada (data-rolou, comum/menu.js; na página inicial, só depois do topo animado), ele fica mais baixo e
    ganha um fundo de vidro escuro. Ao abrir a página, as partes chegam uma a uma (menu-chegar, seção 11). Tem tamanho
-   fixo: não muda com o tamanho do texto escolhido no painel */
+   fixo: não muda com o tamanho do texto escolhido no painel. A fonte é a Mona Sans semiexpandida (seção 1), mais
+   larga e com mais presença que a do texto; a logo continua na Inter */
 .menu {
   position: fixed;
   inset: 0 0 auto 0;
@@ -102,6 +118,7 @@ body {
   height: 84px;
   padding: 0 5.2vw;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: "Mona Sans", Inter, "Segoe UI", system-ui, sans-serif;
   font-size: clamp(15px, 1.2vw, 18px);
   transition:
     height 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -117,26 +134,38 @@ body {
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   backdrop-filter: blur(18px) saturate(140%);
 }
-/* os links, no meio; a pílula (.menu-indicador) desliza por trás deles */
+/* os links, no meio; a pílula de vidro (.menu-indicador) desliza por cima deles. A fila dos links e a cópia dela
+   dentro da pílula (.vidro-cena) usam as mesmas medidas: cada nome da cópia fica bem em cima do seu link */
 .menu-paginas {
   justify-self: center;
 }
-.menu-links {
-  position: relative;
+.menu-links,
+.vidro-cena {
   display: flex;
   align-items: center;
   gap: clamp(2px, 0.5vw, 8px);
 }
+.menu-links {
+  position: relative;
+}
+.menu-links a,
+.vidro-cena span {
+  padding: 0.5em 0.95em;
+  font-weight: 560;
+  line-height: 1.25; /* a Mona Sans tem a linha "normal" alta (1,41): assim a pílula fica na altura de antes */
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+.menu-links a.ativo,
+.vidro-cena .ativo {
+  font-weight: 650;
+}
 .menu-links a {
   position: relative;
   z-index: 1;
-  padding: 0.5em 0.95em;
   border-radius: 999px;
   color: #c9d3e3;
-  font-weight: 560;
-  letter-spacing: -0.01em;
   text-decoration: none;
-  white-space: nowrap;
   transition:
     color 0.25s,
     background-color 0.25s;
@@ -147,29 +176,53 @@ body {
 .menu-links a.ativo {
   color: #fff;
 }
-.menu-links a.ativo {
-  font-weight: 650;
-}
 /* sem o JavaScript (antes de ele ligar a pílula), o link apontado ganha um fundo claro */
 .menu-links:not([data-pilula]) a:hover {
   background-color: rgba(255, 255, 255, 0.07);
 }
-/* a pílula: descansa na página aberta e desliza até o link apontado pelo mouse ou pelo Tab, passando um pouquinho
-   do ponto e voltando. comum/menu.js põe a posição e a largura (--pilula-x, --pilula-largura), mostra ou esconde
-   (data-pilula) e liga o deslizar (data-deslizar) depois de pôr a pílula no primeiro lugar */
+/* a pílula de vidro líquido: descansa na página aberta e desliza até o link apontado pelo mouse ou pelo Tab,
+   passando um pouquinho do ponto e voltando, e estica e balança como uma gota (vidro-gota, seção 11). Pelo vidro
+   aparece um papel de parede ciano (static/imagens/vidro-ciano.webp) que fica parado atrás dos links: a pílula anda
+   e mostra outro pedaço dele, como uma janela. Por cima vêm o reflexo espelhado da mesma imagem, que anda mais devagar
+   que a pílula, o brilho do alto e a borda que pega a luz (a luz da borda gira conforme a pílula anda). Como a pílula
+   passa por cima dos links, ela leva uma cópia dos nomes em azul-marinho, legível no ciano: o nome muda de cor bem
+   onde o vidro passa. comum/menu.js põe a posição, a largura e a luz (--pilula-x, --pilula-largura, --pilula-luz),
+   mostra ou esconde (data-pilula), liga o deslizar (data-deslizar) e recomeça a gota (data-gota). As três medidas
+   são registradas (@property) para o navegador animar os números: assim o papel de parede, a cópia dos nomes e o
+   reflexo acompanham a pílula a cada quadro */
+@property --vidro-x {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --vidro-largura {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --vidro-luz {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0.5;
+}
 .menu-indicador {
+  --vidro-x: var(--pilula-x, 0px);
+  --vidro-largura: var(--pilula-largura, 0px);
+  --vidro-luz: var(--pilula-luz, 0.5);
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
-  width: var(--pilula-largura, 0px);
+  left: var(--vidro-x);
+  z-index: 2;
+  width: var(--vidro-largura);
+  overflow: hidden;
+  isolation: isolate;
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(120, 175, 255, 0.22), rgba(47, 155, 255, 0.07));
   box-shadow:
-    inset 0 0 0 1px rgba(150, 195, 255, 0.36),
-    0 0 24px -4px rgba(47, 155, 255, 0.4);
+    0 0 0 0.5px rgba(0, 40, 80, 0.55),
+    0 0 22px -3px rgba(0, 205, 255, 0.62),
+    0 10px 22px -10px rgba(0, 12, 32, 0.9);
   opacity: 0;
-  translate: var(--pilula-x, 0px) 0;
   pointer-events: none;
   transition: opacity 0.25s;
 }
@@ -178,11 +231,89 @@ body {
 }
 .menu-links[data-deslizar] .menu-indicador {
   transition:
-    translate 0.5s cubic-bezier(0.3, 1.3, 0.45, 1),
-    width 0.5s cubic-bezier(0.3, 1.3, 0.45, 1),
+    --vidro-x 0.55s cubic-bezier(0.3, 1.25, 0.45, 1),
+    --vidro-largura 0.55s cubic-bezier(0.3, 1.25, 0.45, 1),
+    --vidro-luz 0.55s cubic-bezier(0.3, 1.25, 0.45, 1),
     opacity 0.25s;
 }
-/* a página aberta: além da pílula, um traço azul aceso embaixo do nome */
+.menu-links[data-gota="a"] .menu-indicador {
+  animation: vidro-gota-a 0.65s cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+.menu-links[data-gota="b"] .menu-indicador {
+  animation: vidro-gota-b 0.65s cubic-bezier(0.25, 0.8, 0.35, 1);
+}
+/* o papel de parede e a cópia dos nomes: a fila inteira, empurrada para trás o mesmo tanto que a pílula anda (fica
+   parada em relação aos links). O papel de parede sobra 240px para cada lado (padding com margem negativa, os nomes
+   não saem do lugar): quando a pílula passa um pouco do primeiro ou do último link, ainda há imagem atrás do vidro */
+.vidro-cena {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 0;
+  width: max-content;
+  margin-left: -240px;
+  padding: 0 240px;
+  translate: calc(var(--vidro-x) * -1) 0;
+  background: #2ccfff url("/static/imagens/vidro-ciano.webp") 0 0 / auto 100% repeat-x;
+  color: #02162e;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+/* o reflexo: a mesma imagem de cabeça para baixo, só na metade de cima e andando mais devagar que a pílula.
+   O "overlay" clareia o ciano e deixa o texto escuro como está */
+.vidro-reflexo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: url("/static/imagens/vidro-ciano.webp") calc(var(--vidro-x) * -0.45) 0 / auto 100% repeat-x;
+  opacity: 0.85;
+  scale: 1 -1;
+  mix-blend-mode: overlay;
+  -webkit-mask-image: linear-gradient(to top, #000 15%, transparent 65%);
+  mask-image: linear-gradient(to top, #000 15%, transparent 65%);
+}
+/* o brilho do alto (acima das letras) e a luz que entra pelas beiradas do vidro */
+.menu-indicador::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.2) 22%, rgba(255, 255, 255, 0) 36%),
+    linear-gradient(0deg, rgba(200, 255, 255, 0.4), rgba(200, 255, 255, 0) 26%);
+  box-shadow:
+    inset 0 0 12px rgba(255, 255, 255, 0.4),
+    inset 0 -6px 10px -6px rgba(0, 45, 100, 0.5);
+}
+/* a borda: um aro fino que pega a luz em dois pontos opostos; a luz gira um pouco conforme a pílula anda */
+.menu-indicador::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from calc(200deg + var(--vidro-luz) * 120deg),
+    #fff,
+    rgba(255, 255, 255, 0.12) 16%,
+    rgba(150, 240, 255, 0.3) 32%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(255, 255, 255, 0.12) 66%,
+    rgba(150, 240, 255, 0.3) 82%,
+    #fff
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+/* a página aberta: um traço azul aceso embaixo do nome, que aparece quando a pílula sai dela para outro link. Com a
+   pílula de volta (data-pilula-na-ativa, comum/menu.js), ele se apaga depois que o vidro chega */
 .menu-links a.ativo::after {
   content: "";
   position: absolute;
@@ -194,6 +325,11 @@ body {
   translate: -50% 0;
   background: var(--azul);
   box-shadow: 0 0 12px var(--azul);
+  transition: opacity 0.2s;
+}
+.menu-links[data-pilula-na-ativa] a.ativo::after {
+  opacity: 0;
+  transition-delay: 0.25s;
 }
 /* botão "Menu": só aparece no celular e no tablet (seção 8), onde os links ficam dentro dele (comum/menu.js) */
 .menu-botao {
@@ -368,6 +504,7 @@ body {
   justify-items: start;
   gap: 0.42em;
   color: #f2f5fb;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
   line-height: 1;
   white-space: nowrap;
 }
@@ -767,11 +904,12 @@ body {
 .rodape-coluna a[aria-current="page"] {
   color: #fff;
 }
-/* a marca: a logo em cima e as linhas do projeto embaixo, tudo encostado à direita */
+/* a marca: a logo em cima e as linhas do projeto embaixo, tudo encostado à direita. Entre a logo e o projeto fica um
+   respiro maior que o espaço entre as linhas, para o "de cláusulas abusivas" não grudar no "Projeto integrador" */
 .rodape-marca {
   display: grid;
   justify-items: end;
-  gap: 14px;
+  gap: 26px;
   margin-left: auto;
   text-align: right;
 }
@@ -862,10 +1000,20 @@ body {
   .menu-links a:hover {
     background: rgba(255, 255, 255, 0.06);
   }
-  /* página atual: fundo azul claro e um traço azul na esquerda */
+  /* página atual: o mesmo vidro ciano da pílula do computador (seção 2), parado, com o brilho no alto, a borda clara
+     e o nome em azul-marinho */
   .menu-links a.ativo {
-    background: rgba(47, 155, 255, 0.16);
-    box-shadow: inset 3px 0 0 var(--azul);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 40%),
+      #2ccfff url("/static/imagens/vidro-ciano.webp") 0 0 / auto 100% repeat-x;
+    color: #02162e;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.9),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.35),
+      inset 0 0 12px rgba(255, 255, 255, 0.4),
+      inset 0 -6px 10px -6px rgba(0, 45, 100, 0.5),
+      0 0 18px -4px rgba(0, 205, 255, 0.6);
   }
   .login {
     height: 36px;
@@ -1322,8 +1470,9 @@ body {
   border-color: #fff;
   background: #000;
 }
-/* menu rolado: preto com borda branca, sem vidro; a pílula vira um contorno branco; o login fica preto com borda
-   branca (a bolinha verde de "conectado" continua) */
+/* menu rolado: preto com borda branca, sem vidro; a pílula vira um contorno branco (sem o papel de parede, a cópia
+   dos nomes e os brilhos: aparecem os próprios links, em branco); o login fica preto com borda branca (a bolinha
+   verde de "conectado" continua) */
 :root[data-contraste="alto"] .menu[data-rolou] {
   border-color: #fff;
   background-color: #000;
@@ -1332,8 +1481,13 @@ body {
   backdrop-filter: none;
 }
 :root[data-contraste="alto"] .menu-indicador {
-  background: none;
   box-shadow: inset 0 0 0 2px #fff;
+}
+:root[data-contraste="alto"] .vidro-cena,
+:root[data-contraste="alto"] .vidro-reflexo,
+:root[data-contraste="alto"] .menu-indicador::before,
+:root[data-contraste="alto"] .menu-indicador::after {
+  display: none;
 }
 :root[data-contraste="alto"] .login {
   border: 2px solid #fff;
@@ -1356,8 +1510,12 @@ body {
     background: #000;
   }
   :root[data-contraste="alto"] .menu-links a.ativo {
+    background: none;
+    color: #fff;
     text-decoration: underline;
     text-underline-offset: 3px;
+    text-shadow: none;
+    box-shadow: inset 0 0 0 2px #fff;
   }
 }
 /* logo no alto contraste: o dourado vira o amarelo do modo e brilha (o brilho atrás das partes acende) */
@@ -1416,6 +1574,31 @@ body {
     opacity: 0;
     translate: 0 -6px;
     scale: 0.98;
+  }
+}
+/* a pílula de vidro (seção 2) mudando de link: estica na ida, achata na chegada e balança até parar, como uma gota.
+   São duas cópias iguais: comum/menu.js troca uma pela outra a cada mudança (data-gota), e o navegador recomeça a
+   animação do zero */
+@keyframes vidro-gota-a {
+  22% {
+    scale: 1.12 0.84;
+  }
+  52% {
+    scale: 0.95 1.07;
+  }
+  76% {
+    scale: 1.02 0.98;
+  }
+}
+@keyframes vidro-gota-b {
+  22% {
+    scale: 1.12 0.84;
+  }
+  52% {
+    scale: 0.95 1.07;
+  }
+  76% {
+    scale: 1.02 0.98;
   }
 }
 /* logo do menu (seção 2): o ponteiro sai do começo da escala (313° antes do ponto de descanso: embaixo, onde o O

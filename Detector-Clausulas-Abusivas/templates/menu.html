@@ -12,8 +12,17 @@
       <span class="menu-botao-nome">Menu</span>
     </button>
     <div class="menu-links" id="menu-links">
-      <!-- a pílula que desliza até o link apontado pelo mouse ou pelo Tab e descansa na página aberta -->
-      <i class="menu-indicador" aria-hidden="true"></i>
+      <!-- a pílula de vidro que desliza até o link apontado pelo mouse ou pelo Tab e descansa na página aberta. Ela
+           passa por cima dos links e leva uma cópia dos nomes (em azul-marinho, sobre o papel de parede ciano), cada
+           um no lugar exato do seu link. É só enfeite: o leitor de tela pula a pílula (aria-hidden) e lê os links -->
+      <span class="menu-indicador" aria-hidden="true">
+        <span class="vidro-cena">
+          {% for endereco, nome, chave in paginas_do_menu %}
+          <span {%- if chave == pagina_atual %} class="ativo"{% endif %}>{{ nome }}</span>
+          {% endfor %}
+        </span>
+        <span class="vidro-reflexo"></span>
+      </span>
       {% for endereco, nome, chave in paginas_do_menu %}
       <a
         href="{{ endereco }}"
