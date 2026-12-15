@@ -1,0 +1,49 @@
+<!-- MENU de todas as páginas, preso no alto da tela (desce junto com a rolagem): a logo (volta ao início), os
+     links das páginas (lista no app.py, paginas_do_menu; a página aberta fica marcada), o botão "Acessibilidade" e
+     o login. No celular e no tablet, os links ficam dentro do botão "Menu". static/js/comum/menu.js liga a pílula
+     que desliza entre os links, o fundo de vidro com a página rolada, o botão "Menu" e o login; o visual fica no
+     comum.css (seção 2). -->
+{% from "logo.html" import logo %}
+<nav class="menu" aria-label="Principal">
+  <a class="menu-logo" href="/" aria-label="Detector de Cláusulas Abusivas: página inicial">{{ logo("menu") }}</a>
+  <div class="menu-paginas">
+    <button class="menu-botao" type="button" aria-expanded="false" aria-controls="menu-links">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+      <span class="menu-botao-nome">Menu</span>
+    </button>
+    <div class="menu-links" id="menu-links">
+      <!-- a pílula de vidro que desliza até o link apontado pelo mouse ou pelo Tab e descansa na página aberta. Ela
+           passa por cima dos links e leva uma cópia dos nomes (em azul-marinho, sobre o papel de parede ciano), cada
+           um no lugar exato do seu link. É só enfeite: o leitor de tela pula a pílula (aria-hidden) e lê os links -->
+      <span class="menu-indicador" aria-hidden="true">
+        <span class="vidro-cena">
+          {% for endereco, nome, chave in paginas_do_menu %}
+          <span {%- if chave == pagina_atual %} class="ativo"{% endif %}>{{ nome }}</span>
+          {% endfor %}
+        </span>
+        <span class="vidro-reflexo"></span>
+      </span>
+      {% for endereco, nome, chave in paginas_do_menu %}
+      <a
+        href="{{ endereco }}"
+        style="--ordem: {{ loop.index0 }}"
+        {%- if chave == pagina_atual %} class="ativo" aria-current="page"{% endif %}
+      >{{ nome }}</a>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="menu-acoes">
+    {% include "acessibilidade-painel.html" %}
+    <!-- login simulado, só o visual por enquanto (não existe página de login): o clique recolhe o "Login" azul e
+         deixa só o bonequinho, como se a pessoa tivesse entrado; outro clique volta. Nada é salvo -->
+    <button class="login" type="button" aria-pressed="false">
+      <span class="login-texto">Login</span>
+      <span class="login-icone" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="8.3" r="3.7" />
+          <path d="M4.8 20.2c.9-3.9 3.7-6.1 7.2-6.1s6.3 2.2 7.2 6.1" />
+        </svg>
+      </span>
+    </button>
+  </div>
+</nav>

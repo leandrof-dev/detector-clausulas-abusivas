@@ -6,6 +6,7 @@
      --texto: 1.15               tamanho do texto (0.9, 1, 1.15 ou 1.3): o CSS multiplica as fontes por ele
      data-contraste="alto"       alto contraste
      data-movimento="pausado"    animações pausadas (sem escolha no painel, segue o "reduzir movimento" do sistema)
+   Ao ligar o alto contraste, o <html> ganha também data-logo="acendendo" por um instante: o efeito da logo.
    O que se mexe pelo JavaScript (carro do topo, vídeos e cenas 3D) pergunta ao movimentoReduzido()
    (comum/utilidades.js); quem precisa parar ou voltar na hora ouve o evento "mudou-acessibilidade" da janela. */
 import { limitar } from './utilidades.js';
@@ -117,12 +118,24 @@ function mostrarEscolhas(estado, textoAntes) {
   dispatchEvent(new CustomEvent('mudou-acessibilidade'));
 }
 
-/** Um botão do painel foi apertado: muda a escolha, guarda, aplica e conta ao leitor de tela o que mudou no texto. */
+/** Efeito da logo ao ligar o alto contraste: as três partes do O acendem uma a uma e o ponteiro dá a volta (o CSS
+    fica no comum.css, seções 10 e 11). Com as animações pausadas o CSS não anima nada e a logo já aparece acesa.
+    Ex.: acenderLogo(estado) → <html data-logo="acendendo"> por 1,9 segundo */
+function acenderLogo(estado) {
+  const raiz = document.documentElement;
+  clearTimeout(estado.esperaDaLogo);
+  raiz.dataset.logo = 'acendendo';
+  estado.esperaDaLogo = setTimeout(() => delete raiz.dataset.logo, 1900);
+}
+
+/** Um botão do painel foi apertado: muda a escolha, guarda, aplica e conta ao leitor de tela o que mudou no texto.
+    Ligando o alto contraste, a logo faz o efeito dela. */
 function responderAoBotao(estado, botao) {
   const textoAntes = tamanhoDoTexto(estado.escolhas);
   mudarEscolhas(estado, botao);
   salvarEscolhas(estado.escolhas);
   mostrarEscolhas(estado, textoAntes);
+  if (botao.dataset.opcao === 'contraste' && estado.escolhas.contraste === true) acenderLogo(estado);
   if (botao.dataset.texto) {
     estado.aviso.textContent = 'Texto em ' + estado.valorDoTexto.textContent;
   } else if (botao.dataset.opcao === 'restaurar') {
@@ -156,6 +169,7 @@ function criarEstado(caixa) {
     },
     escolhas: lerEscolhas(),
     sistema: matchMedia('(prefers-reduced-motion: reduce)'),
+    esperaDaLogo: 0, // relógio que tira o data-logo="acendendo" do <html> quando o efeito da logo termina
   };
   return estado;
 }

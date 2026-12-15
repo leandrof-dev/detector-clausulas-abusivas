@@ -1,0 +1,45 @@
+<!-- RODAPÉ de todas as páginas, organizado como o da BYD: à esquerda, os grupos de links, cada um com o seu título
+     (as páginas do menu e as três partes de "Políticas e termos"); à direita, a logo, no alto e alinhada com os
+     títulos da esquerda, e o projeto embaixo dela. Na última linha, depois de um traço, o © e o aviso de protótipo
+     acadêmico. Na página inicial, a logo e o "Início" voltam ao topo da página em vez de recarregá-la (data-topo,
+     static/js/inicio/secoes.js). O visual fica no comum.css (seção 7). -->
+{% from "logo.html" import logo %}
+<footer class="rodape">
+  <div class="rodape-conteudo">
+    <nav class="rodape-colunas" aria-label="Rodapé">
+      <div class="rodape-coluna">
+        <h2>Navegação</h2>
+        {% for endereco, nome, chave in paginas_do_menu %}
+        <a
+          href="{{ endereco }}"
+          {%- if chave == pagina_atual %} aria-current="page"{% endif %}
+          {%- if chave == "index" and pagina_atual == "index" %} data-topo=""{% endif %}
+        >{{ nome }}</a>
+        {% endfor %}
+      </div>
+      <div class="rodape-coluna">
+        <h2>Políticas e termos</h2>
+        <a href="/politicas#termos">Termos de uso</a>
+        <a href="/politicas#privacidade">Privacidade</a>
+        <a href="/politicas#cookies">Cookies</a>
+      </div>
+    </nav>
+    <div class="rodape-marca">
+      <a
+        class="rodape-logo"
+        href="/"
+        aria-label="Detector de Cláusulas Abusivas: página inicial"
+        {%- if pagina_atual == "index" %} data-topo=""{% endif %}
+      >{{ logo("rodape") }}</a>
+      <p class="rodape-projeto">
+        <span>Projeto integrador</span>
+        <span>Fatec Taquaritinga</span>
+        <span>Protótipo em desenvolvimento</span>
+      </p>
+    </div>
+  </div>
+  <div class="rodape-base">
+    <span>© 2026 Detector de Cláusulas Abusivas em Contrato</span>
+    <span>Protótipo acadêmico</span>
+  </div>
+</footer>

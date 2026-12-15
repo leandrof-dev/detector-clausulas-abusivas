@@ -52,6 +52,14 @@ export function movimentoReduzido() {
   return reduzido;
 }
 
+/** Altura do menu preso no alto da tela (templates/menu.html): quem rola a página até um elemento desconta essa
+    altura, para o elemento não parar embaixo do menu. Ex.: alturaDoMenu() → 68 (computador, página rolada) */
+export function alturaDoMenu() {
+  const menu = document.querySelector('.menu');
+  const altura = menu ? menu.getBoundingClientRect().height : 0;
+  return altura;
+}
+
 /** true quando há mouse (computador); false em telas de toque. */
 export function telaComMouse() {
   const comMouse = matchMedia('(hover: hover) and (pointer: fine)').matches;

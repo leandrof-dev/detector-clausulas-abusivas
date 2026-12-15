@@ -539,16 +539,15 @@ function iniciarQuiz() {
   estado.refazer.addEventListener('click', () => recomecarQuiz(estado));
 }
 
-/* ---------- rodapé: "Início" volta ao começo; links "#" ainda não têm destino ---------- */
+/* ---------- rodapé: a logo e o "Início" voltam ao começo da página ---------- */
+
+/** Na página inicial, a logo e o "Início" do rodapé (data-topo, templates/rodape.html) sobem até o topo da página em
+    vez de recarregá-la. Ex.: clique em "Início" no rodapé → rola até o topo */
 function iniciarRodape() {
-  document.querySelectorAll('.rodape a').forEach((link) =>
+  document.querySelectorAll('.rodape [data-topo]').forEach((link) =>
     link.addEventListener('click', (evento) => {
-      if (link.hasAttribute('data-topo')) {
-        evento.preventDefault();
-        scrollTo({ top: 0, behavior: 'smooth' });
-      } else if (link.getAttribute('href') === '#') {
-        evento.preventDefault();
-      }
+      evento.preventDefault();
+      scrollTo({ top: 0, behavior: 'smooth' });
     }),
   );
 }

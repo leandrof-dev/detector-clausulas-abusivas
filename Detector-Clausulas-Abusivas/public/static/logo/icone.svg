@@ -1,0 +1,23 @@
+<!-- Ícone do site (aba do navegador): só o medidor da logo, sem fundo (transparente em volta). O anel de três partes
+     douradas e, dentro dele, o mostrador escuro com o ponteiro e o pino brancos: numa aba clara, o mostrador deixa o
+     ponteiro à vista; numa aba escura, ele some no fundo e fica o anel com o ponteiro. É o desenho do O de
+     templates/logo.html ocupando o ícone inteiro, com o ponteiro e o pino um pouco maiores (para aparecerem em 16 px).
+     O favicon.ico tem as mesmas imagens em 16, 32 e 48 px. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="ouro" gradientUnits="userSpaceOnUse" x1="4" y1="4" x2="44" y2="44">
+      <stop offset="0" stop-color="#ffe2a0" />
+      <stop offset="0.55" stop-color="#f6c35f" />
+      <stop offset="1" stop-color="#e2a240" />
+    </linearGradient>
+  </defs>
+  <circle cx="24" cy="24" r="14.6" fill="#0b1220" />
+  <g fill="none" stroke="url(#ouro)" stroke-width="9.6">
+    <path d="M22.35 42.83A18.9 18.9 0 0 1 6.87 16.01" />
+    <path d="M8.52 13.16A18.9 18.9 0 0 1 39.48 13.16" />
+    <path d="M41.13 16.01A18.9 18.9 0 0 1 25.65 42.83" />
+  </g>
+  <polygon points="20.4,24 24,21.1 37.2,24 24,26.9" transform="rotate(48 24 24)" fill="#f2f5fb" />
+  <circle cx="24" cy="24" r="3.9" fill="#f2f5fb" />
+  <circle cx="24" cy="24" r="1.4" fill="#0b1220" />
+</svg>

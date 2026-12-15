@@ -4,6 +4,7 @@
 import { iniciarAcessibilidade } from '../comum/acessibilidade.js';
 import { iniciarCartoes3D } from '../comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from '../comum/desempenho.js';
+import { iniciarMenu } from '../comum/menu.js';
 import { quandoChegarPerto } from '../comum/utilidades.js';
 import { iniciarEfeitos } from './efeitos.js';
 import { iniciarSecoes } from './secoes.js';
@@ -30,14 +31,15 @@ function quandoOcioso(acao, limite) {
   }
 }
 
-/** Liga a página inicial: primeiro o botão "Acessibilidade" e o modo de desempenho, depois os efeitos, os cartões e as
-    seções; as cenas 3D e o vídeo do carro esperam a pessoa chegar perto. */
+/** Liga a página inicial: primeiro o menu, o botão "Acessibilidade" e o modo de desempenho, depois os efeitos, os
+    cartões e as seções; as cenas 3D e o vídeo do carro esperam a pessoa chegar perto. */
 function iniciarPaginaInicial() {
   const montarIceberg = criarMontadorDeCena('./iceberg.js', 'iniciarIceberg');
   const montarMontanha = criarMontadorDeCena('./montanha.js', 'iniciarMontanha');
   const montarCarro = criarMontadorDeCena('./carro-comparacao.js', 'iniciarCarroComparacao');
   const montarCalculadora = criarMontadorDeCena('./calculadora-3d.js', 'iniciarCalculadora3D');
 
+  iniciarMenu(); // menu preso no alto: pílula dos links, vidro ao rolar, botão "Menu" do celular e login
   iniciarAcessibilidade(); // botão "Acessibilidade" do menu (as escolhas já valem desde o <head>)
   iniciarModoDeDesempenho(); // decide se a página usa os efeitos leves (aparelhos modestos)
   iniciarEfeitos();

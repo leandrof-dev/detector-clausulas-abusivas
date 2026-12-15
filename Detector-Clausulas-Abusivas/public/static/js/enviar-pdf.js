@@ -6,7 +6,8 @@ import { iniciarCalculadora } from './calculadora.js';
 import { iniciarAcessibilidade } from './comum/acessibilidade.js';
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from './comum/desempenho.js';
-import { movimentoReduzido, quandoChegarPerto } from './comum/utilidades.js';
+import { iniciarMenu } from './comum/menu.js';
+import { alturaDoMenu, movimentoReduzido, quandoChegarPerto } from './comum/utilidades.js';
 
 /* ---------- textos, cores e elementos da tela ---------- */
 
@@ -120,9 +121,9 @@ function limparErro(estado) {
   estado.tela.erro.hidden = true;
 }
 
-/** Rola a página (e não um quadro interno) até o topo de um elemento. */
+/** Rola a página (e não um quadro interno) até o topo de um elemento, logo abaixo do menu preso no alto. */
 function rolarAte(elemento) {
-  const topo = elemento.getBoundingClientRect().top + window.scrollY - 16;
+  const topo = elemento.getBoundingClientRect().top + window.scrollY - alturaDoMenu() - 16;
   window.scrollTo({ top: Math.max(0, topo), behavior: movimentoReduzido() ? 'auto' : 'smooth' });
 }
 
@@ -417,6 +418,7 @@ function iniciarPaginaDeEnvio() {
   });
   atualizarJanelaDeEnvio(estado);
   iniciarCalculadora(); // a calculadora do financiamento, para quem ainda não quer enviar o PDF
+  iniciarMenu(); // menu preso no alto: pílula dos links, vidro ao rolar, botão "Menu" do celular e login
   iniciarAcessibilidade(); // botão "Acessibilidade" do menu
   iniciarModoDeDesempenho(); // aparelhos modestos: brilhos dos títulos mais leves (CSS)
   iniciarCartoes3D(); // os cartões da direita inclinam com o mouse e brilham, como na página inicial

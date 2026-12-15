@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Páginas informativas: FAQ, Sobre nós e Contato (templates/base_info.html)
+   Páginas informativas: FAQ, Sobre nós, Contato e Políticas e termos (templates/base_info.html)
    Reaproveita as faixas, o menu, os cartões e o rodapé do comum.css e o fundo do enviar-pdf.css.
-   Classes novas começam com "info-".
+   Classes novas começam com "info-" (e "doc-", na página de leitura "Políticas e termos").
    ========================================================================== */
 .info-faixa {
   min-height: 0;
@@ -207,6 +207,161 @@
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
+/* Políticas e termos: atalhos para as três partes da página (Termos de uso, Privacidade e Cookies) */
+.info-indice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  margin-top: 1.8em;
+}
+.info-indice a {
+  padding: 0.5em 1.05em;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #dfe6f1;
+  font-size: 0.92em;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.info-indice a:hover,
+.info-indice a:focus-visible {
+  border-color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 14%, transparent);
+  color: #fff;
+}
+/* link no meio do texto de um item (ex.: "página Contato", na privacidade) */
+.info-lista a {
+  color: var(--cor);
+  text-underline-offset: 3px;
+}
+/* Políticas e termos: página de leitura, numa coluna só no centro da tela. Primeiro a data, o título e os atalhos,
+   centralizados; depois as caixas (termos, privacidade e cookies), uma embaixo da outra, com o texto alinhado à
+   esquerda para ler bem. As caixas são os cartões de vidro do site, retos (data-inclinacao="nenhuma"): a borda acende
+   e o brilho segue o mouse. Elas sobem de leve quando chegam na tela (paginas.js põe data-revelar e .revelada) */
+.doc-faixa {
+  justify-content: center;
+}
+.doc-coluna {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: calc(860px + 10.4vw);
+  padding: clamp(36px, 6vh, 72px) 5.2vw;
+  text-align: center;
+}
+.pagina-info .doc-faixa:first-child .doc-coluna {
+  padding-top: clamp(40px, 8vh, 100px);
+}
+.pagina-info .doc-faixa:last-child .doc-coluna {
+  padding-bottom: clamp(110px, 18vh, 220px);
+}
+/* a luz de fundo fica no meio, atrás da coluna (nas outras páginas ela fica à direita, atrás do cartão) */
+.doc-faixa > .fundo-faixa {
+  background: radial-gradient(
+    50% 60% at 50% 50%,
+    color-mix(in srgb, var(--cor-tela, #9cc2ff) 16%, rgba(195, 210, 236, 0.2)),
+    rgba(140, 160, 196, 0.06) 55%,
+    transparent 80%
+  );
+}
+/* data da atualização, a primeira coisa da página */
+.doc-data {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  margin-bottom: 1.6em;
+  color: #aab5c8;
+  font-size: calc(14px * var(--texto));
+}
+.doc-data svg {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.doc-data time {
+  color: #fff;
+  font-weight: 600;
+}
+/* etiqueta centralizada: um tracinho de cada lado */
+.doc-coluna .etiqueta {
+  padding-right: 2.6em;
+}
+.doc-coluna .etiqueta::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 1.9em;
+  height: 1px;
+  background: linear-gradient(270deg, transparent, var(--cor-tela, #9cc2ff));
+}
+.doc-coluna .traco {
+  width: clamp(56px, 7vw, 100px);
+}
+.doc-coluna .info-indice {
+  justify-content: center;
+}
+/* a brincadeira do subtítulo: "como gostaríamos que todo contrato fosse." em vermelho, numa linha só sempre que
+   couber (inline-block: a frase desce inteira para a linha de baixo, em vez de quebrar no meio) */
+.doc-brincadeira {
+  display: inline-block;
+  color: #ff6b7a;
+  font-weight: 600;
+}
+.doc-caixa {
+  align-self: stretch;
+  margin-top: clamp(32px, 5vh, 52px);
+  padding: clamp(22px, 3vw, 40px);
+  text-align: left;
+}
+.doc-caixa .cartao-titulo {
+  gap: 14px;
+  font-size: calc(clamp(18px, 1.5vw, 23px) * var(--texto));
+}
+.doc-caixa .cartao-titulo :is(h2, h3) {
+  font-size: inherit;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.doc-caixa .info-lista {
+  font-size: calc(clamp(15px, 1.05vw, 17px) * var(--texto));
+}
+.doc-caixa .info-lista li {
+  padding: 1.1em 0;
+}
+.doc-caixa .info-lista li:last-child {
+  padding-bottom: 0;
+}
+.doc-caixa[data-revelar] {
+  opacity: 0;
+  translate: 0 32px;
+  transition:
+    opacity 0.7s ease,
+    translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.doc-caixa[data-revelar].revelada {
+  opacity: 1;
+  translate: none;
+}
+:root[data-movimento="pausado"] .doc-caixa[data-revelar] {
+  opacity: 1;
+  translate: none;
+  transition: none;
+}
+.doc-duvida {
+  margin-top: clamp(40px, 7vh, 72px);
+}
 /* Sobre nós, fim da página ("Vamos tentar?"): o título centralizado e, embaixo, as duas opções lado a lado (enviar
    o PDF ou abrir a calculadora), cada uma com a cor e o botão dela */
 .info-final .grade {
@@ -256,6 +411,13 @@
   .pagina-info .info-faixa:first-child > .grade {
     padding-top: 24px;
   }
+  .pagina-info .doc-faixa:first-child .doc-coluna {
+    padding-top: 32px;
+  }
+  /* no celular, o arco de luz de cima cortaria o texto centralizado: fica só o arco de baixo */
+  .doc-faixa::before {
+    display: none;
+  }
 }
 /* celular: uma opção embaixo da outra */
 @media (max-width: 720px) {
@@ -281,6 +443,18 @@
 }
 :root[data-contraste="alto"] .info-pessoa a {
   text-decoration: underline;
+}
+:root[data-contraste="alto"] .doc-data {
+  color: #fff;
+}
+:root[data-contraste="alto"] .doc-brincadeira {
+  color: #ff8a96;
+}
+:root[data-contraste="alto"] .info-indice a {
+  border-color: #fff;
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 :root[data-contraste="alto"] .info-form :is(input, textarea) {
   border-color: rgba(255, 255, 255, 0.75);

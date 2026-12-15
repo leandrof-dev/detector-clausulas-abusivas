@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Você sabe o que está pagando?</title>
     {% include "acessibilidade-preferencias.html" %}
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300..800&amp;display=swap" />
+    {% include "icones.html" %}
+    <!-- as fontes vêm do próprio site (static/fontes, @font-face no comum.css): o preload adianta o download da Inter
+         (texto) e da Mona Sans (menu) -->
+    <link rel="preload" href="/static/fontes/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/static/fontes/mona-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <!-- comum.css = visual geral do site (menu, faixas, cartões, rodapé); inicio.css = só o que é desta página -->
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/inicio.css" />
@@ -21,8 +25,10 @@
     <a class="pular-para-conteudo" href="#pagina">Pular para o conteúdo</a>
     <!-- barra de progresso da rolagem (topo da janela) -->
     <div id="progresso"></div>
-    <!-- TOPO: #trilho-topo é alto (430vh) para dar rolagem à animação; #topo fica preso na tela enquanto isso (inicio/topo.js) -->
+    <!-- TOPO: #trilho-topo é alto (430vh) para dar rolagem à animação; #topo fica preso na tela enquanto isso
+         (inicio/topo.js). O menu fica fora do #topo: ele é preso no alto da tela e continua à vista depois do topo -->
     <header id="trilho-topo">
+      {% include "menu.html" %}
       <section id="topo">
         <canvas id="tela-topo" aria-hidden="true"></canvas>
         <!-- giro parado do carro em vídeo, só no computador (inicio/topo-giro.js): com a página parada, o vídeo gravado
@@ -31,14 +37,6 @@
           <video data-giro="vitrine" muted playsinline loop preload="none"></video>
           <video data-giro="fim" muted playsinline loop preload="none"></video>
         </div>
-        <nav>
-          <a href="/" class="ativo" aria-current="page">Início</a>
-          <a href="/enviar_pdf">Envie seu PDF</a>
-          <a href="/faq">FAQ</a>
-          <a href="/sobre">Sobre nós</a>
-          <a href="/contato">Contato</a>
-          {% include "acessibilidade-painel.html" %}
-        </nav>
         <!-- espaço do carro no celular em pé (o carro fica em cima e o texto embaixo, sem nada por cima dele) -->
         <div class="lugar-do-carro" aria-hidden="true"></div>
         <div class="texto-topo">
@@ -132,7 +130,7 @@
         <div class="grade">
           <div>
             <span class="etiqueta revelar">Leitura guiada · caso real</span>
-            <h2 class="revelar">Um contrato de verdade, <span class="destaque">lido ponto a ponto.</span></h2>
+            <h2 class="revelar">Um contrato de verdade<br /><span class="destaque">lido ponto a ponto.</span></h2>
             <p class="subtitulo revelar">
               Trechos de um contrato público de financiamento de veículo que passou por perícia judicial. Passe o mouse
               ou toque em cada ponto.
@@ -198,7 +196,7 @@
         <div class="grade">
           <div>
             <span class="etiqueta revelar">O que vamos conferir</span>
-            <h2 class="revelar">Cada apontamento, <span class="destaque">amarrado na norma.</span></h2>
+            <h2 class="revelar">Cada apontamento<br /><span class="destaque">amarrado na norma.</span></h2>
             <p class="subtitulo revelar">
               Juros, tarifas, seguro, multa, cancelamento e Custo Efetivo Total, cada um com a norma que o sustenta.
             </p>
@@ -631,8 +629,8 @@
             </p>
             <div class="traco revelar"></div>
             <p class="observacao revelar">
-              Nomes e endereços ainda não são escondidos e o PDF original fica guardado em uma área privada:
-              prefira enviar contratos sem dados pessoais.
+              O PDF é descartado depois da leitura. Nomes e endereços ainda não são escondidos: prefira enviar
+              contratos sem dados pessoais.
             </p>
           </div>
           <div class="revelar">
@@ -813,36 +811,13 @@
         <div class="grade">
           <div>
             <h2 class="revelar" style="margin: 0 auto">
-              Antes de assinar, <span class="destaque">entenda o que está escrito.</span>
+              Antes de assinar<br /><span class="destaque">entenda o que está escrito.</span>
             </h2>
             <a class="botao-verde revelar" href="/enviar_pdf">Enviar meu PDF</a>
           </div>
         </div>
       </section>
-      <!-- rodapé -->
-      <footer class="rodape">
-        <div class="rodape-colunas">
-          <div class="rodape-coluna" role="navigation" aria-label="Rodapé">
-            <h2>Navegação</h2>
-            <a href="/" data-topo="">Início</a>
-            <a href="/enviar_pdf">Envie seu PDF</a>
-            <a href="/faq">FAQ</a>
-            <a href="/sobre">Sobre nós</a>
-            <a href="/contato">Contato</a>
-            <a href="#">Políticas e termos</a>
-          </div>
-          <div class="rodape-coluna">
-            <h2>Projeto</h2>
-            <span>Projeto integrador</span>
-            <span>Fatec Taquaritinga</span>
-            <span>Protótipo em desenvolvimento</span>
-          </div>
-        </div>
-        <div class="rodape-base">
-          <span>© 2026 Detector de Cláusulas Abusivas em Contrato</span>
-          <span>Protótipo acadêmico · não é aconselhamento jurídico</span>
-        </div>
-      </footer>
+      {% include "rodape.html" %}
     </main>
     <!-- script da página (static/js/inicio/principal.js liga as outras partes; o Three.js fica em static/vendor/three,
          apontado pelo importmap no <head>) -->
