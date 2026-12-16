@@ -391,10 +391,14 @@ PostgreSQL com a extensão **pgvector**.
 4. *Authentication → Emails → Templates*: os três e-mails do login ficam em português. Os de *Magic link* e
    *Confirm sign up* levam o código (`{{ .Token }}`; sem ele, o código não aparece no e-mail) e o link
    `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`. O de *Reset password* leva só o link, com
-   `type=recovery` no lugar de `type=email`. Os links abrem a página `/entrar/confirmar` do site.
+   `type=recovery` no lugar de `type=email`. Os links abrem a página `/entrar/confirmar` do site. No plano grátis do
+   Supabase, os e-mails só podem ser trocados depois do passo 5. Em *Authentication → Sign In / Providers → Email*,
+   o código tem 6 números (*Email OTP Length*) e vale 1 hora (*Email OTP Expiration* `3600`), como dizem os e-mails.
 5. *Authentication → Emails → SMTP Settings*: ligue um serviço de e-mail próprio (SMTP). O serviço que vem com o
    Supabase só manda e-mail para os membros da equipe do projeto, e poucos por hora: serve para testar, não para o
-   público. Ao escolher o serviço, cite o nome dele na página "Políticas e termos" (em "Quem participa").
+   público. No projeto, o serviço é o Gmail da conta `detector.clausulas@gmail.com`, com uma senha de app do Google
+   (*Host* `smtp.gmail.com`, *Port* `587`). Se trocar de serviço, mude o nome dele na página "Políticas e termos"
+   (em "E-mails do login" e em "Quem participa").
 6. *Authentication → Sign In / Providers → Google*: ligue e cole o *Client ID* e o *Client Secret* de um "ID do
    cliente OAuth" do tipo "Aplicativo da Web", criado no Google Cloud Console. Lá no Google, o endereço de
    redirecionamento autorizado é o *Callback URL* que o Supabase mostra nessa mesma tela
@@ -633,8 +637,8 @@ envio e a pasta da faixa "Tabela Price"). Para rodar bem em notebooks:
 - A conta guarda só o histórico das análises. Ainda não dá para apagar a conta pelo site: por enquanto, a pessoa
   pede pela página Contato, e a equipe apaga em *Authentication → Users* (o histórico vai junto). "Minha conta" mostra
   as 100 análises mais recentes.
-- Os e-mails do login dependem de um serviço de e-mail próprio (SMTP, seção 5): o do Supabase só manda para a
-  equipe do projeto.
+- Os e-mails do login saem por um Gmail do projeto (seção 5): às vezes caem no spam, e o Gmail manda no máximo uns
+  500 por dia.
 - As normas e as instruções da IA ainda não passaram por revisão jurídica, e a IA pode errar.
 - A base de comparação ainda é pequena, então a nota indica pouco.
 - A calculadora é uma estimativa (tabela Price, sem datas exatas nem carência), e a média do Banco Central é
