@@ -1,0 +1,141 @@
+{# PEDAÇOS DAS PÁGINAS DA CONTA (templates/entrar.html e templates/conta.html): os campos dos formulários, a caixa de
+   erro, os avisos que aparecem uma vez (flash), o botão do Google e o envelope animado.
+   Cada campo tem o rótulo ligado (for/id) e o autocomplete certo (o navegador e o gerenciador de senhas preenchem
+   sozinhos). Quando o servidor acusa um erro num campo, ele fica marcado como inválido (aria-invalid), ligado à
+   mensagem (aria-describedby="conta-erro") e recebe o cursor (autofocus). #}
+
+{# E-mail. autocomplete "username" nas telas de entrar (o gerenciador de senhas junta com a senha) e "email" nas
+   outras. Ex.: {{ campo_email(email, "username", campo_com_erro) }} #}
+{% macro campo_email(valor, autocomplete, campo_com_erro, focar=False) %}
+<div class="conta-campo">
+  <label for="conta-email">E-mail</label>
+  <input
+    id="conta-email"
+    name="email"
+    type="email"
+    value="{{ valor or '' }}"
+    autocomplete="{{ autocomplete }}"
+    autocapitalize="none"
+    spellcheck="false"
+    maxlength="254"
+    required
+    {%- if campo_com_erro == "email" %} aria-invalid="true" aria-describedby="conta-erro" autofocus
+    {%- elif focar %} autofocus{% endif %}
+  />
+</div>
+{% endmacro %}
+
+{# Senha, com o botão do olho para mostrar o que foi digitado (o entrar.js liga o botão; sem JavaScript, ele fica
+   escondido). ajuda: o texto embaixo do campo, como "Pelo menos 8 caracteres.".
+   Ex.: {{ campo_senha("conta-senha", "senha", "Senha", "current-password", campo_com_erro == "senha") }} #}
+{% macro campo_senha(id, nome, rotulo, autocomplete, com_erro=False, ajuda="", focar=False) %}
+{%- set descricao = ((id ~ "-ajuda ") if ajuda else "") ~ ("conta-erro" if com_erro else "") %}
+<div class="conta-campo">
+  <label for="{{ id }}">{{ rotulo }}</label>
+  <div class="conta-senha">
+    <input
+      id="{{ id }}"
+      name="{{ nome }}"
+      type="password"
+      autocomplete="{{ autocomplete }}"
+      autocapitalize="none"
+      spellcheck="false"
+      maxlength="72"
+      required
+      {%- if descricao.strip() %} aria-describedby="{{ descricao.strip() }}"{% endif %}
+      {%- if com_erro %} aria-invalid="true" autofocus{% elif focar %} autofocus{% endif %}
+    />
+    <button class="conta-mostrar" type="button" aria-controls="{{ id }}" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2.6 12s3.4-6.4 9.4-6.4 9.4 6.4 9.4 6.4-3.4 6.4-9.4 6.4S2.6 12 2.6 12z" />
+        <circle cx="12" cy="12" r="2.9" />
+        <path class="conta-mostrar-risco" d="M4.5 19.5l15-15" />
+      </svg>
+      <span class="so-leitor">Mostrar a senha</span>
+    </button>
+  </div>
+  {% if ajuda %}<p class="conta-ajuda" id="{{ id }}-ajuda">{{ ajuda }}</p>{% endif %}
+</div>
+{% endmacro %}
+
+{# Código que chega por e-mail: só números (o teclado do celular abre com números) e o celular oferece o código
+   recebido (autocomplete "one-time-code"). A explicação acima do cartão (conta-explicacao) é lida junto. #}
+{% macro campo_codigo(com_erro=False) %}
+<div class="conta-campo">
+  <label for="conta-codigo">Código de 6 números</label>
+  <input
+    id="conta-codigo"
+    class="conta-codigo"
+    name="codigo"
+    type="text"
+    inputmode="numeric"
+    autocomplete="one-time-code"
+    maxlength="12"
+    required
+    autofocus
+    aria-describedby="conta-explicacao{% if com_erro %} conta-erro{% endif %}"
+    {%- if com_erro %} aria-invalid="true"{% endif %}
+  />
+</div>
+{% endmacro %}
+
+{# A caixa de erro: o servidor escreve a mensagem; o entrar.js também usa a mesma caixa quando confere o formulário
+   antes de mandar. Sem erro, ela fica escondida. #}
+{% macro caixa_de_erro(erro) %}
+<p class="conta-erro" id="conta-erro" role="alert" {%- if not erro %} hidden{% endif %}>{{ erro or "" }}</p>
+{% endmacro %}
+
+{# Os avisos que aparecem uma vez, depois de uma ação ("Você saiu da sua conta.", "Senha trocada."...). Os de erro
+   são anunciados na hora pelo leitor de tela (role="alert"). #}
+{% macro avisos_do_servidor() %}
+{% for categoria, aviso in get_flashed_messages(with_categories=True) %}
+<p class="conta-aviso" {%- if categoria == "erro" %} data-erro role="alert"{% else %} role="status"{% endif %}>
+  {{ aviso }}
+</p>
+{% endfor %}
+{% endmacro %}
+
+{# Botão "Continuar com o Google": fundo branco e o "G" colorido do Google, como pedem as regras da marca. #}
+{% macro botao_google() %}
+<a class="conta-google" href="/entrar/google">
+  <svg viewBox="0 0 48 48" aria-hidden="true">
+    <path
+      fill="#ea4335"
+      d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22
+        l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+    />
+    <path
+      fill="#4285f4"
+      d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6
+        c4.51-4.18 7.09-10.36 7.09-17.65z"
+    />
+    <path
+      fill="#fbbc05"
+      d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24
+        c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+    />
+    <path
+      fill="#34a853"
+      d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91
+        l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+    />
+  </svg>
+  Continuar com o Google
+</a>
+{% endmacro %}
+
+{# Envelope animado das telas "Confira o seu e-mail": a carta sobe e desce dentro do envelope aberto (conta.css). #}
+{% macro envelope() %}
+<div class="conta-envelope" aria-hidden="true">
+  <svg viewBox="0 0 120 100">
+    <rect class="conta-envelope-fundo" x="14" y="36" width="92" height="56" rx="8" />
+    <path class="conta-envelope-aba" d="M14 42L60 10l46 32" />
+    <g class="conta-envelope-carta">
+      <rect x="26" y="16" width="68" height="54" rx="5" />
+      <path d="M36 29h48M36 37h48M36 45h30" />
+      <rect class="conta-envelope-codigo" x="36" y="52" width="34" height="9" rx="4.5" />
+    </g>
+    <path class="conta-envelope-frente" d="M14 46l46 26 46-26v38a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z" />
+  </svg>
+</div>
+{% endmacro %}

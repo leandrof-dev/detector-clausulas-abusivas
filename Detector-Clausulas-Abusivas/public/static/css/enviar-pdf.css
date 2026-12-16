@@ -7,8 +7,11 @@
    A calculadora e a faixa "Tabela Price", as duas últimas da página, têm o próprio arquivo: calculadora.css.
 
    Índice: 1. Fundo e estrutura · 2. Janela de envio · 3. Carregando e erro · 4. Faixa "Leitura da IA"
-           5. Faixa "Pontos a conferir" · 6. Faixa "Nota de confiabilidade" · 7. Diálogo
+           5. Faixa "Pontos a conferir" · 6. Faixa "Nota de confiabilidade"
+           7. Janelas "Como é calculada?" e "Este PDF já foi analisado"
            8. Telas menores, animações pausadas e alto contraste
+   As 3 faixas do resultado e a janela "Como é calculada?" também aparecem em cada análise guardada da conta
+   (templates/resultado.html, usado pela página de envio e pela templates/analise.html).
    ========================================================================== */
 /* ---------- 1. Fundo e estrutura ---------- */
 body.pagina-envio {
@@ -440,6 +443,23 @@ body.pagina-envio .faixa {
 .env-alternativa a:hover {
   color: #fff;
 }
+/* a conta, embaixo: o convite "Entre na sua conta" ou, com a conta aberta, "A análise fica guardada em Minha conta"
+   (o link fica no azul da faixa) */
+.env-conta {
+  margin: 0.4em 0 0;
+  color: #c3cddd;
+  font-size: calc(clamp(12.5px, 0.95vw, 14.5px) * var(--texto));
+  line-height: 1.5;
+  text-align: center;
+}
+.env-conta a {
+  border-radius: 4px;
+  color: var(--cor);
+  text-underline-offset: 0.2em;
+}
+.env-conta a:hover {
+  color: #fff;
+}
 /* ---------- 4. Faixa "Leitura da IA" ---------- */
 #env-resultado {
   outline: none;
@@ -510,6 +530,43 @@ body.pagina-envio .faixa {
   line-height: 1.45;
 }
 .env-aviso[hidden] {
+  display: none;
+}
+/* "Análise guardada no seu histórico" (com a conta aberta): verde, com um visto antes do texto */
+.env-guardada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.5em;
+  margin-top: 1em;
+  padding: 0.6em 0.8em;
+  border-radius: 10px;
+  background: rgba(63, 240, 166, 0.08);
+  border: 1px solid rgba(63, 240, 166, 0.45);
+  color: #d2fbe8;
+  font-size: calc(clamp(12px, 0.9vw, 14px) * var(--texto));
+  line-height: 1.45;
+}
+.env-guardada::before {
+  content: "";
+  flex: none;
+  width: 0.42em;
+  height: 0.78em;
+  margin: 0 0.2em 0.18em 0.15em;
+  border: solid #3ff0a6;
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+.env-guardada a {
+  border-radius: 4px;
+  color: #3ff0a6;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+.env-guardada a:hover {
+  color: #fff;
+}
+.env-guardada[hidden] {
   display: none;
 }
 /* ---------- 5. Faixa "Pontos a conferir" ---------- */
@@ -722,7 +779,7 @@ body.pagina-envio .faixa {
   font-size: calc(clamp(11.5px, 0.85vw, 13.5px) * var(--texto));
   line-height: 1.5;
 }
-/* ---------- 7. Diálogo "Como é calculada?" ---------- */
+/* ---------- 7. Janelas "Como é calculada?" e "Este PDF já foi analisado" ---------- */
 .env-dialogo {
   width: min(640px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
@@ -790,6 +847,145 @@ body.pagina-envio .faixa {
 .env-ficha[hidden] {
   display: none;
 }
+/* "Este PDF já foi analisado" (só com a conta aberta, enviar-pdf.js): sobe um pouco ao abrir. O texto, o link para a
+   análise anterior e, embaixo de uma linha, a caixinha "Entendi..." e os botões. "Analisar de novo" fica apagado
+   (aria-disabled) até a caixinha ser marcada; quem clica antes vê a caixinha tremer e a dica embaixo dela */
+.env-repetido {
+  width: min(540px, calc(100vw - 32px));
+}
+.env-repetido[open] {
+  animation: env-janela-abrir 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.env-repetido-texto {
+  margin-top: 0.9em;
+  color: #d3dbe9;
+  font-size: calc(clamp(14px, 1vw, 16px) * var(--texto));
+  line-height: 1.55;
+}
+.env-repetido-texto b {
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.env-repetido-anterior {
+  display: inline-block;
+  margin-top: 0.7em;
+  border-radius: 6px;
+  color: var(--cor);
+  font-size: calc(clamp(14px, 1vw, 16px) * var(--texto));
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+.env-repetido-anterior:hover {
+  color: #fff;
+}
+.env-repetido-formulario {
+  margin-top: 1.3em;
+  padding-top: 1.2em;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.env-repetido-caixa {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75em;
+  padding: 0.85em 1em;
+  border: 1px solid rgba(156, 194, 255, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-size: calc(clamp(14px, 1vw, 16px) * var(--texto));
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.env-repetido-caixa:hover {
+  border-color: rgba(156, 194, 255, 0.7);
+}
+.env-repetido-caixa:has(input:checked) {
+  border-color: #3ff0a6;
+  background: rgba(63, 240, 166, 0.08);
+}
+.env-repetido-caixa input {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  margin-top: 0.1em;
+  accent-color: #3ff0a6;
+  cursor: pointer;
+}
+.env-repetido-caixa[data-tremer] {
+  animation: env-tremer 0.45s;
+}
+.env-repetido-dica {
+  margin-top: 0.55em;
+  color: #aab5c8;
+  font-size: calc(clamp(12.5px, 0.9vw, 14px) * var(--texto));
+}
+.env-repetido-dica[hidden] {
+  display: none;
+}
+.env-repetido-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.7em;
+  margin-top: 1.1em;
+}
+.env-repetido-botoes .env-botao {
+  width: auto;
+  margin-top: 0;
+}
+.env-repetido-cancelar {
+  padding: 0.9em 1.4em;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 40px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: calc(clamp(14px, 1.05vw, 16px) * var(--texto));
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.env-repetido-cancelar:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.06);
+}
+.env-repetido-confirmar[aria-disabled="true"],
+.env-repetido-confirmar[aria-disabled="true"]:hover {
+  opacity: 0.45;
+  transform: none;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+.env-repetido-cancelar:focus-visible,
+.env-repetido-anterior:focus-visible,
+.env-repetido-caixa input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+@keyframes env-janela-abrir {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.98;
+  }
+}
+/* a caixinha treme de leve quando a pessoa tenta confirmar sem marcar */
+@keyframes env-tremer {
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
 /* ---------- 8. Telas menores e movimento reduzido ---------- */
 @media (max-width: 900px) {
   .env-topo {
@@ -813,6 +1009,13 @@ body.pagina-envio .faixa {
   .env-ponto-nivel {
     display: none;
   }
+  /* celular: os botões da janela "Este PDF já foi analisado" ocupam a largura toda, com o principal em cima */
+  .env-repetido-botoes {
+    flex-direction: column-reverse;
+  }
+  .env-repetido-botoes > * {
+    width: 100%;
+  }
 }
 /* animações pausadas (<html data-movimento="pausado">, ver o comum.css): a barra de "lendo o PDF" fica cheia */
 :root[data-movimento="pausado"] .env-barra i {
@@ -827,7 +1030,9 @@ body.pagina-envio .faixa {
 :root[data-movimento="pausado"] .env-botao,
 :root[data-movimento="pausado"] .env-ponto-seta,
 :root[data-movimento="pausado"] .env-rosca-valor,
-:root[data-movimento="pausado"] .env-barra-trilho i {
+:root[data-movimento="pausado"] .env-barra-trilho i,
+:root[data-movimento="pausado"] .env-repetido-caixa,
+:root[data-movimento="pausado"] .env-repetido-cancelar {
   transition: none;
 }
 /* alto contraste (<html data-contraste="alto">, ver o comum.css): fundo escuro e textos cinza em branco */
@@ -850,9 +1055,31 @@ body.pagina-envio .faixa {
     .env-barra-linha,
     .env-base,
     .env-etapas,
-    .env-ficha
+    .env-ficha,
+    .env-conta,
+    .env-guardada,
+    .env-repetido-texto,
+    .env-repetido-dica
   ) {
   color: #fff;
+}
+/* "Análise guardada" e a caixinha da janela de PDF repetido: fundo preto e borda forte; links sublinhados */
+:root[data-contraste="alto"] .env-guardada {
+  background: #000;
+  border-color: #3ff0a6;
+}
+:root[data-contraste="alto"] .env-repetido-caixa {
+  background: #000;
+  border: 2px solid #fff;
+}
+:root[data-contraste="alto"] .env-repetido-caixa:has(input:checked) {
+  border-color: #3ff0a6;
+}
+:root[data-contraste="alto"] .env-repetido-cancelar {
+  border: 2px solid #fff;
+}
+:root[data-contraste="alto"] :is(.env-conta a, .env-guardada a, .env-repetido-anterior) {
+  text-decoration: underline;
 }
 /* a área de envio fica lisa (sem as luzes e o reflexo), com a borda e as etiquetas brancas */
 :root[data-contraste="alto"] .env-solta {

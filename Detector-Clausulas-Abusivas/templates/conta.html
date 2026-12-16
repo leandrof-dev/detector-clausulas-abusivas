@@ -1,0 +1,127 @@
+{% extends "base_info.html" %}
+{% from "campos.html" import avisos_do_servidor %}
+{# MINHA CONTA (/conta): à esquerda, o e-mail de quem entrou e os botões (Enviar um PDF, Trocar a senha e Sair); à
+   direita, o histórico das análises, da mais nova para a mais antiga (lista "analises", montada pelo conta.py). Cada
+   análise mostra o nome do arquivo, a data, o tipo do documento, a frase-resumo, quantos pontos de cada nível e a nota,
+   com os botões "Ver a análise" e "Apagar" (o conta.js pede a confirmação numa janela antes de apagar). #}
+{% block titulo %}Minha conta{% endblock %}
+{% block classe_do_corpo %}pagina-envio pagina-info pagina-conta{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="/static/css/conta.css" />
+{% endblock %}
+{% block conteudo %}
+<section
+  class="faixa info-faixa conta-painel"
+  aria-labelledby="conta-titulo"
+  style="--cor: #7fd4ff; --cor-tela: #7fd4ff"
+>
+  <i class="fundo-faixa"></i>
+  <div class="grade conta-grade">
+    <div class="conta-lado">
+      <span class="etiqueta">Minha conta</span>
+      <h1 id="conta-titulo">Suas análises <span class="destaque">num lugar só.</span></h1>
+      <p class="subtitulo">Conectado como <b class="conta-email">{{ usuario.email }}</b></p>
+      <div class="traco"></div>
+      <div class="conta-acoes">
+        <a class="env-botao conta-botao" href="/enviar_pdf">Enviar um PDF</a>
+        <a class="conta-botao-claro" href="/conta/senha">Trocar a senha</a>
+        <form method="post" action="/sair">
+          <button class="conta-botao-claro" type="submit">Sair</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="cartao conta-historico" data-inclinacao="nenhuma">
+      <div class="cartao-titulo">
+        <span class="icone" style="color: var(--cor)">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
+          </svg>
+        </span>
+        <h2>Histórico</h2>
+        <span class="conta-contagem">
+          {{ analises|length }} {{ "análise" if analises|length == 1 else "análises" }}
+        </span>
+      </div>
+      {{ avisos_do_servidor() }}
+
+      {% if problema %}
+      <p class="conta-erro" role="alert">{{ problema }}</p>
+      {% elif analises %}
+      <ol class="conta-lista">
+        {% for analise in analises %}
+        <li class="conta-item" style="--ordem: {{ loop.index0 }}">
+          <div class="conta-item-topo">
+            <h3 class="conta-item-nome">{{ analise.nome }}</h3>
+            <time datetime="{{ analise.quando_iso }}">{{ analise.quando }}</time>
+          </div>
+          {% if analise.tipo %}<p class="conta-item-tipo">{{ analise.tipo }}</p>{% endif %}
+          {% if analise.manchete %}<p class="conta-item-manchete">{{ analise.manchete }}</p>{% endif %}
+          <ul class="conta-numeros">
+            {% for nivel, nome, cor in [("atencao", "atenção", "#ff5566"), ("verificar", "verificar", "#ffb454"),
+              ("ok", "tudo certo", "#3ff0a6")] %}
+            <li style="--cor-ponto: {{ cor }}">
+              <i aria-hidden="true"></i>{{ analise.contagem.get(nivel, 0) }} {{ nome }}
+            </li>
+            {% endfor %}
+            <li class="conta-nota-item">{{ "Nota %s" % analise.nota if analise.nota is not none else "Sem nota" }}</li>
+          </ul>
+          <div class="conta-item-acoes">
+            <a class="conta-ver" href="{{ analise.endereco }}">
+              Ver a análise<span class="so-leitor"> de {{ analise.nome }}</span>
+            </a>
+            <form
+              class="conta-apagar"
+              method="post"
+              action="{{ analise.endereco }}/apagar"
+              data-nome="{{ analise.nome }}"
+              data-quando="{{ analise.quando }}"
+            >
+              <button class="conta-link-botao" type="submit">
+                Apagar<span class="so-leitor"> a análise de {{ analise.nome }}</span>
+              </button>
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <div class="conta-vazio">
+        <svg viewBox="0 0 64 72" aria-hidden="true">
+          <path d="M16 3h25l17 17v43a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6z" />
+          <path d="M41 3v12a5 5 0 0 0 5 5h12M22 40h22M22 48h22M22 56h14" />
+        </svg>
+        <p><b>Nenhuma análise ainda.</b> Quando você analisar um PDF com a conta aberta, ele aparece aqui.</p>
+        <a class="env-botao conta-botao" href="/enviar_pdf">Analisar o primeiro PDF</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- JANELA "Apagar esta análise?": abre pelo botão "Apagar" de cada análise (conta.js) -->
+<dialog
+  class="env-dialogo conta-dialogo"
+  id="conta-apagar-dialogo"
+  aria-labelledby="conta-apagar-titulo"
+  aria-describedby="conta-apagar-texto"
+>
+  <div class="env-dialogo-topo">
+    <h2 id="conta-apagar-titulo">Apagar esta análise?</h2>
+    <button class="env-fechar" type="button" data-fechar aria-label="Fechar">×</button>
+  </div>
+  <p class="conta-dialogo-texto" id="conta-apagar-texto">
+    A análise de <b id="conta-apagar-nome"></b> (<span id="conta-apagar-quando"></span>) sai do seu histórico. Não dá
+    para desfazer.
+  </p>
+  <div class="conta-dialogo-botoes">
+    <button class="conta-botao-claro" type="button" data-fechar autofocus>Cancelar</button>
+    <button class="env-botao conta-botao conta-botao-perigo" type="button" id="conta-apagar-confirmar">Apagar</button>
+  </div>
+</dialog>
+{% endblock %}
+{% block script %}
+<!-- o menu, o botão "Acessibilidade", o brilho do cartão e a janela de confirmação do "Apagar" -->
+<script type="module" src="/static/js/conta.js"></script>
+{% endblock %}

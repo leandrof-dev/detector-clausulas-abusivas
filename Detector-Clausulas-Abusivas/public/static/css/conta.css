@@ -1,0 +1,1061 @@
+/* ==========================================================================
+   Páginas da conta: Entrar (templates/entrar.html), Minha conta com o histórico (templates/conta.html) e cada
+   análise guardada (templates/analise.html)
+   --------------------------------------------------------------------------
+   Reaproveita do comum.css o menu, o rodapé, as faixas, os títulos e os cartões de vidro; do enviar-pdf.css, o fundo,
+   o botão principal (.env-botao), as janelas (.env-dialogo) e as faixas do resultado; e do paginas.css, o espaço das
+   páginas informativas. As classes novas começam com "conta-".
+
+   Índice: 1. Entrar: a coluna no meio da tela e a chegada · 2. Abas Entrar | Criar conta · 3. Campos e erros
+           4. Botões e links · 5. O envelope do "Confira o seu e-mail" · 6. Minha conta e o histórico
+           7. Uma análise guardada · 8. Janela "Apagar esta análise?" · 9. Telas menores · 10. Animações pausadas
+           11. Alto contraste · 12. Animações (@keyframes)
+
+   Variáveis e atributos usados aqui
+     --cor              azul da faixa (#7fd4ff, escrito no HTML de cada <section>)
+     --ordem            posição de cada análise na lista, para elas chegarem uma depois da outra (templates/conta.html)
+     data-sem-entrada   na coluna, quando a página volta com um erro: sem a chegada, só a caixa de erro treme
+     data-aba, data-de  nas abas: a tela aberta e a tela de onde a pessoa veio (a pílula desliza de uma para a outra)
+     data-tremer        na caixa de erro, quando o entrar.js acusa um erro sem recarregar a página
+     aria-busy          no botão do formulário enviado: o círculo girando enquanto o servidor responde (entrar.js)
+   ========================================================================== */
+
+/* ---------- 1. Entrar: a coluna no meio da tela e a chegada ---------- */
+/* a faixa ocupa a tela toda (menos o menu) e a coluna fica no meio, como na página "Políticas e termos" */
+.conta-faixa {
+  justify-content: center;
+  min-height: calc(100vh - 84px);
+  min-height: calc(100svh - 84px);
+}
+.conta-faixa > .fundo-faixa {
+  background: radial-gradient(
+    46% 58% at 50% 46%,
+    color-mix(in srgb, var(--cor-tela, #9cc2ff) 18%, rgba(195, 210, 236, 0.2)),
+    rgba(140, 160, 196, 0.06) 55%,
+    transparent 80%
+  );
+}
+.conta-coluna {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: calc(470px + 10.4vw);
+  padding: clamp(32px, 6vh, 72px) 5.2vw clamp(96px, 16vh, 180px);
+  text-align: center;
+}
+/* etiqueta centralizada: um tracinho de cada lado */
+.conta-coluna .etiqueta {
+  padding-right: 2.6em;
+}
+.conta-coluna .etiqueta::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 1.9em;
+  height: 1px;
+  background: linear-gradient(270deg, transparent, var(--cor-tela, #9cc2ff));
+}
+/* título menor que o das outras páginas: a página é direta ao ponto */
+.pagina-conta .conta-coluna h1 {
+  max-width: 12em;
+  margin-inline: auto;
+  font-size: calc(clamp(32px, 3.4vw, 54px) * var(--texto));
+}
+.conta-subtitulo {
+  max-width: 27em;
+  margin-inline: auto;
+  color: #d3dbe9;
+  font-size: calc(clamp(14.5px, 1.15vw, 18px) * var(--texto));
+}
+/* o cartão com o formulário: os itens um embaixo do outro, sempre com o mesmo espaço entre eles */
+.conta-cartao {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 440px;
+  margin-top: clamp(24px, 4vh, 36px);
+  padding: clamp(20px, 2.4vw, 30px);
+  text-align: left;
+}
+.conta-nota {
+  max-width: 30em;
+  margin-top: 1.3em;
+  color: #aab5c8;
+  font-size: calc(clamp(12px, 0.9vw, 13.5px) * var(--texto));
+  line-height: 1.5;
+}
+.conta-nota a {
+  border-radius: 4px;
+  color: #dfe6f1;
+  text-underline-offset: 0.2em;
+}
+.conta-nota a:hover {
+  color: #fff;
+}
+/* a chegada: a etiqueta, o título, o subtítulo, o cartão e a nota sobem um depois do outro */
+.conta-coluna > * {
+  animation: conta-subir 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.conta-coluna > :nth-child(2) {
+  animation-delay: 0.07s;
+}
+.conta-coluna > :nth-child(3) {
+  animation-delay: 0.14s;
+}
+.conta-coluna > :nth-child(4) {
+  animation-delay: 0.22s;
+}
+.conta-coluna > :nth-child(5) {
+  animation-delay: 0.3s;
+}
+/* a página voltou com um erro: tudo aparece no lugar e só a caixa de erro treme */
+.conta-coluna[data-sem-entrada] > * {
+  animation: none;
+}
+/* trocou de aba (Entrar ↔ Criar conta): a coluna fica onde estava; o título, o subtítulo e o formulário trocam
+   com um esmaecer rápido, enquanto a pílula desliza (seção 2) */
+.conta-coluna:has(.conta-abas[data-de]) > * {
+  animation: none;
+}
+.conta-coluna:has(.conta-abas[data-de]) > :is(h1, .conta-subtitulo),
+.conta-cartao:has(.conta-abas[data-de]) > :not(.conta-abas) {
+  animation: conta-aparecer 0.45s 0.08s ease-out backwards;
+}
+.conta-texto {
+  color: #d3dbe9;
+  font-size: calc(clamp(14px, 1vw, 16px) * var(--texto));
+  line-height: 1.55;
+}
+.conta-texto a,
+.conta-alternativa a {
+  border-radius: 4px;
+  color: var(--cor);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+.conta-texto a:hover,
+.conta-alternativa a:hover {
+  color: #fff;
+}
+.conta-texto code {
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 0.9em;
+}
+.conta-alternativa {
+  color: #c3cddd;
+  font-size: calc(clamp(13px, 0.95vw, 15px) * var(--texto));
+  line-height: 1.5;
+  text-align: center;
+}
+.conta-email {
+  color: #fff;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+/* "ou com o seu e-mail": uma linha de cada lado do texto */
+.conta-divisor {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  color: #aab5c8;
+  font-size: calc(clamp(12.5px, 0.9vw, 14px) * var(--texto));
+}
+.conta-divisor::before,
+.conta-divisor::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+/* ---------- 2. Abas Entrar | Criar conta ---------- */
+/* um trilho escuro com as duas abas; a pílula azul fica embaixo da aba aberta (data-aba) */
+.conta-abas {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(4, 8, 16, 0.55);
+}
+.conta-abas a {
+  position: relative;
+  z-index: 1;
+  padding: 0.62em 1em;
+  border-radius: 999px;
+  color: #c3cddd;
+  font-size: calc(clamp(14px, 1vw, 15.5px) * var(--texto));
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+.conta-abas a:hover {
+  color: #fff;
+}
+.conta-abas a[aria-current="page"] {
+  color: #06101c;
+}
+.conta-abas-pilula {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--cor);
+  box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--cor) 75%, transparent);
+}
+.conta-abas[data-aba="criar"] .conta-abas-pilula {
+  translate: 100% 0;
+}
+/* chegou trocando de aba: a pílula sai da aba anterior, desliza e balança de leve ao parar; os nomes trocam de cor
+   no meio do caminho */
+.conta-abas[data-de="entrar"] .conta-abas-pilula {
+  animation: conta-pilula-da-esquerda 0.55s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.conta-abas[data-de="criar"] .conta-abas-pilula {
+  animation: conta-pilula-da-direita 0.55s cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.conta-abas[data-de] a[aria-current="page"] {
+  animation: conta-aba-acender 0.5s;
+}
+.conta-abas[data-de] a:not([aria-current]) {
+  animation: conta-aba-apagar 0.5s;
+}
+
+/* ---------- 3. Campos e erros ---------- */
+.conta-form {
+  display: grid;
+  gap: 14px;
+}
+.conta-campo {
+  display: grid;
+  gap: 0.45em;
+}
+.conta-campo label {
+  color: #dfe6f1;
+  font-size: calc(clamp(13px, 0.95vw, 14.5px) * var(--texto));
+  font-weight: 600;
+}
+/* campos altos (48px, bons para o dedo) e com 16px ou mais de texto: o iPhone não dá zoom ao tocar */
+.conta-campo input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7em 0.95em;
+  border: 1px solid rgba(156, 194, 255, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+  font: inherit;
+  font-size: max(16px, 1rem);
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.conta-campo input:hover {
+  border-color: rgba(156, 194, 255, 0.6);
+}
+.conta-campo input:focus-visible {
+  outline: 2px solid var(--cor);
+  outline-offset: 1px;
+  border-color: var(--cor);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 0 22px -6px color-mix(in srgb, var(--cor) 60%, transparent);
+}
+/* o campo com erro (aria-invalid, marcado pelo servidor ou pelo entrar.js): borda e fundo vermelhos */
+.conta-campo input[aria-invalid="true"] {
+  border-color: #ff6b7a;
+  background: rgba(255, 85, 102, 0.08);
+}
+.conta-campo input[aria-invalid="true"]:focus-visible {
+  outline-color: #ff6b7a;
+  box-shadow: 0 0 22px -6px rgba(255, 85, 102, 0.6);
+}
+/* o código: números grandes e espaçados, no meio do campo */
+.conta-campo .conta-codigo {
+  font-size: max(22px, 1.45rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.32em;
+  text-align: center;
+}
+/* senha: o botão do olho fica dentro do campo, à direita */
+.conta-senha {
+  position: relative;
+}
+.conta-senha input {
+  padding-right: 3.4em;
+}
+.conta-mostrar {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #aab5c8;
+  cursor: pointer;
+  translate: 0 -50%;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.conta-mostrar[hidden] {
+  display: none;
+}
+.conta-mostrar:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.conta-mostrar svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* senha escondida: o olho riscado; mostrando (aria-pressed="true"): o risco se desfaz e o olho fica aberto */
+.conta-mostrar-risco {
+  stroke-dasharray: 22;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.conta-mostrar[aria-pressed="true"] {
+  color: var(--cor);
+}
+.conta-mostrar[aria-pressed="true"] .conta-mostrar-risco {
+  stroke-dashoffset: 22;
+}
+.conta-ajuda {
+  color: #aab5c8;
+  font-size: calc(clamp(12.5px, 0.9vw, 14px) * var(--texto));
+  line-height: 1.45;
+}
+/* a caixa de erro, com um "!" vermelho antes do texto. Ela treme ao aparecer */
+.conta-erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6em;
+  padding: 0.75em 0.9em;
+  border: 1px solid rgba(255, 85, 102, 0.55);
+  border-radius: 12px;
+  background: rgba(255, 85, 102, 0.1);
+  color: #ffd6da;
+  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
+  line-height: 1.45;
+  text-align: left;
+  animation: conta-tremer 0.45s;
+}
+.conta-erro::before {
+  content: "!";
+  content: "!" / "";
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.35em;
+  margin-top: 0.03em;
+  border-radius: 50%;
+  background: #ff5566;
+  color: #1a0508;
+  font-size: 0.9em;
+  font-weight: 800;
+}
+.conta-erro[hidden] {
+  display: none;
+}
+.conta-erro[data-tremer] {
+  animation: conta-tremer-de-novo 0.45s;
+}
+/* avisos que aparecem uma vez ("Você saiu da sua conta."): verdes; os de erro, vermelhos */
+.conta-aviso {
+  padding: 0.75em 0.9em;
+  border: 1px solid rgba(63, 240, 166, 0.45);
+  border-radius: 12px;
+  background: rgba(63, 240, 166, 0.08);
+  color: #d2fbe8;
+  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
+  line-height: 1.45;
+  text-align: left;
+  animation: conta-aparecer 0.5s 0.3s ease-out backwards;
+}
+.conta-aviso[data-erro] {
+  border-color: rgba(255, 85, 102, 0.55);
+  background: rgba(255, 85, 102, 0.1);
+  color: #ffd6da;
+}
+
+/* ---------- 4. Botões e links ---------- */
+/* o botão principal é o .env-botao (azul, da largura do cartão); aqui ele também serve para links */
+.conta-botao {
+  margin-top: 4px;
+  text-align: center;
+  text-decoration: none;
+}
+.env-botao.conta-botao:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+/* enviado: o círculo girando antes do texto, enquanto o servidor responde */
+.conta-botao[aria-busy="true"] {
+  cursor: progress;
+}
+.conta-botao[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.6em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.16em;
+  animation: conta-girar 0.7s linear infinite;
+}
+/* "Continuar com o Google": fundo branco, texto escuro e o "G" colorido */
+.conta-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75em;
+  min-height: 48px;
+  padding: 0.7em 1.2em;
+  border: 1px solid #dadce0;
+  border-radius: 40px;
+  background: #fff;
+  color: #1f1f1f;
+  font-size: calc(clamp(14px, 1.05vw, 16px) * var(--texto));
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    background 0.2s;
+}
+.conta-google svg {
+  flex: none;
+  width: 1.3em;
+  height: 1.3em;
+}
+.conta-google:hover {
+  background: #f2f5fa;
+  box-shadow: 0 10px 26px -10px rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+}
+/* botão claro (com borda e sem fundo): "Mandar de novo", "Trocar a senha", "Sair", "Cancelar"... */
+.conta-botao-claro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.7em 1.3em;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 40px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #fff;
+  font: inherit;
+  font-size: calc(clamp(14px, 1.05vw, 16px) * var(--texto));
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.conta-botao-claro:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.07);
+}
+/* "Mandar de novo" esperando a contagem (entrar.js): apagado, mas continua no Tab e diz quanto falta */
+.conta-botao-claro[aria-disabled="true"],
+.conta-botao-claro[aria-disabled="true"]:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: none;
+  color: #aab5c8;
+  cursor: not-allowed;
+}
+.conta-botao-largo {
+  width: 100%;
+}
+.conta-form-linha {
+  display: flex;
+  justify-content: center;
+}
+/* "Esqueci a senha", "Usar outro e-mail": links pequenos */
+.conta-link-pequeno {
+  border-radius: 4px;
+  color: #9cc2ff;
+  font-size: calc(clamp(13px, 0.92vw, 14.5px) * var(--texto));
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+.conta-link-pequeno:hover {
+  color: #fff;
+}
+/* "Esqueci a senha" fica logo embaixo do campo da senha, à direita */
+.conta-esqueci {
+  justify-self: end;
+  margin-top: -6px;
+}
+/* "Mandar de novo" e "Usar outro e-mail", lado a lado */
+.conta-reenviar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+/* ---------- 5. O envelope do "Confira o seu e-mail" ---------- */
+/* a carta sai do envelope e o envelope flutua devagar; o retângulo azul na carta é o código */
+.conta-envelope {
+  display: grid;
+  place-items: center;
+  padding-top: 4px;
+}
+.conta-envelope svg {
+  width: 118px;
+  height: auto;
+  overflow: visible;
+  animation: conta-flutuar 4.5s 1.3s ease-in-out infinite;
+}
+.conta-envelope-fundo,
+.conta-envelope-aba {
+  fill: #18233d;
+  stroke: rgba(156, 194, 255, 0.6);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.conta-envelope-aba {
+  fill: none;
+}
+.conta-envelope-carta rect:first-child {
+  fill: #f4f7fc;
+}
+.conta-envelope-carta path {
+  fill: none;
+  stroke: #b9c4d6;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.conta-envelope-codigo {
+  fill: var(--cor);
+  animation: conta-codigo-acender 2.4s 1.2s ease-in-out infinite;
+}
+.conta-envelope-carta {
+  animation: conta-carta-sair 0.9s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.conta-envelope-frente {
+  fill: #22325a;
+  stroke: rgba(156, 194, 255, 0.6);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* ---------- 6. Minha conta e o histórico ---------- */
+/* à esquerda, quem está conectado e os botões (ficam parados enquanto a lista rola, no computador); à direita, o
+   cartão com o histórico */
+.conta-grade {
+  align-items: start;
+}
+.conta-lado {
+  position: sticky;
+  top: 120px;
+}
+.conta-lado .subtitulo {
+  overflow-wrap: anywhere;
+}
+.conta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 1.8em;
+}
+.conta-acoes .env-botao {
+  width: auto;
+  margin-top: 0;
+}
+.conta-acoes form {
+  display: contents;
+}
+.conta-historico .cartao-titulo {
+  gap: 12px;
+}
+.conta-historico .cartao-titulo h2 {
+  font-size: inherit;
+  font-weight: 600;
+}
+.conta-contagem {
+  margin-left: auto;
+  padding: 0.22em 0.75em;
+  border: 1px solid rgba(110, 165, 255, 0.4);
+  border-radius: 20px;
+  color: #9cc2ff;
+  font-size: 0.78em;
+  white-space: nowrap;
+}
+.conta-historico > .conta-aviso,
+.conta-historico > .conta-erro {
+  margin-top: 1em;
+}
+.conta-lista {
+  display: grid;
+  gap: 12px;
+  margin-top: 1.1em;
+  list-style: none;
+}
+/* cada análise chega subindo, uma depois da outra (até a nona; as outras chegam junto) */
+.conta-item {
+  padding: 1em 1.1em;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  animation: conta-subir 0.6s calc(0.2s + min(var(--ordem, 0), 8) * 0.06s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.conta-item:hover,
+.conta-item:focus-within {
+  border-color: color-mix(in srgb, var(--cor) 50%, transparent);
+  background: color-mix(in srgb, var(--cor) 6%, transparent);
+}
+.conta-item-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2em 1em;
+}
+.conta-item-nome {
+  min-width: 0;
+  color: #fff;
+  font-size: calc(clamp(14.5px, 1.05vw, 17px) * var(--texto));
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.conta-item-topo time {
+  color: #aab5c8;
+  font-size: calc(clamp(12px, 0.85vw, 13.5px) * var(--texto));
+  white-space: nowrap;
+}
+.conta-item-tipo {
+  margin-top: 0.25em;
+  color: #9cc2ff;
+  font-size: calc(clamp(12px, 0.85vw, 13.5px) * var(--texto));
+}
+/* a frase-resumo da análise, em até duas linhas (a análise inteira abre no "Ver a análise") */
+.conta-item-manchete {
+  display: -webkit-box;
+  margin-top: 0.5em;
+  overflow: hidden;
+  color: #d3dbe9;
+  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* quantos pontos de cada nível (bolinha na cor do nível) e a nota */
+.conta-numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1em;
+  margin-top: 0.75em;
+  color: #c3cddd;
+  font-size: calc(clamp(12.5px, 0.88vw, 14px) * var(--texto));
+  list-style: none;
+}
+.conta-numeros li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.conta-numeros i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cor-ponto);
+  box-shadow: 0 0 8px var(--cor-ponto);
+}
+.conta-nota-item {
+  color: #fff;
+  font-weight: 600;
+}
+.conta-item-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em 1.2em;
+  margin-top: 0.85em;
+  padding-top: 0.75em;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+/* "Ver a análise →": a seta anda um pouco com o mouse em cima */
+.conta-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  border-radius: 6px;
+  color: var(--cor);
+  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
+  font-weight: 650;
+  text-decoration: none;
+}
+.conta-ver::after {
+  content: "→";
+  content: "→" / "";
+  transition: translate 0.2s;
+}
+.conta-ver:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.conta-ver:hover::after {
+  translate: 3px 0;
+}
+.conta-apagar {
+  margin-left: auto;
+}
+/* "Apagar": um botão com cara de link, em vermelho claro */
+.conta-link-botao {
+  padding: 0.3em 0.4em;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #ff9aa5;
+  font: inherit;
+  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
+  font-weight: 600;
+  cursor: pointer;
+}
+.conta-link-botao:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* sem nenhuma análise: o desenho de uma folha, o texto e o botão */
+.conta-vazio {
+  display: grid;
+  justify-items: center;
+  gap: 1em;
+  padding: clamp(24px, 4vh, 44px) 0.5em 0.4em;
+  color: #c3cddd;
+  line-height: 1.55;
+  text-align: center;
+}
+.conta-vazio svg {
+  width: 56px;
+  fill: none;
+  stroke: color-mix(in srgb, var(--cor) 70%, #fff);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: conta-flutuar 5s ease-in-out infinite;
+}
+.conta-vazio b {
+  color: #fff;
+}
+.conta-vazio .env-botao {
+  width: auto;
+}
+
+/* ---------- 7. Uma análise guardada ---------- */
+/* o nome do arquivo no título (nomes longos quebram em qualquer ponto) e, embaixo, as faixas do resultado */
+.conta-analise-grade {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pagina-info .conta-analise > .grade {
+  padding-bottom: clamp(16px, 3vh, 40px);
+}
+.pagina-conta .conta-analise h1 {
+  max-width: 20em;
+  font-size: calc(clamp(28px, 3.2vw, 52px) * var(--texto));
+  overflow-wrap: anywhere;
+}
+.conta-analise .conta-acoes {
+  margin-top: 1.5em;
+}
+
+/* ---------- 8. Janela "Apagar esta análise?" ---------- */
+.conta-dialogo {
+  width: min(500px, calc(100vw - 32px));
+}
+.conta-dialogo[open] {
+  animation: conta-janela-abrir 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.conta-dialogo-texto {
+  margin-top: 0.9em;
+  color: #d3dbe9;
+  font-size: calc(clamp(14px, 1vw, 16px) * var(--texto));
+  line-height: 1.55;
+}
+.conta-dialogo-texto b {
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.conta-dialogo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 1.4em;
+}
+.conta-dialogo-botoes .env-botao {
+  width: auto;
+  margin-top: 0;
+}
+/* o botão que apaga: vermelho, com o texto escuro */
+.env-botao.conta-botao-perigo {
+  background: #ff5566;
+  color: #1a0508;
+}
+.env-botao.conta-botao-perigo:hover {
+  box-shadow: 0 8px 24px rgba(255, 85, 102, 0.4);
+}
+
+/* ---------- 9. Telas menores ---------- */
+@media (max-width: 900px) {
+  .conta-faixa {
+    min-height: calc(100vh - 64px);
+    min-height: calc(100svh - 64px);
+  }
+  .conta-coluna {
+    padding-top: 28px;
+  }
+  .conta-lado {
+    position: static;
+  }
+}
+@media (max-width: 520px) {
+  .conta-cartao {
+    padding: 18px;
+  }
+  .conta-acoes > * {
+    flex: 1 1 auto;
+  }
+  .conta-acoes .env-botao {
+    width: 100%;
+  }
+  /* os botões da janela ficam um embaixo do outro, com o principal em cima */
+  .conta-dialogo-botoes {
+    flex-direction: column-reverse;
+  }
+  .conta-dialogo-botoes > * {
+    width: 100%;
+  }
+}
+
+/* ---------- 10. Animações pausadas (<html data-movimento="pausado">, ver o comum.css) ----------
+   o comum.css já desliga as animações: a coluna, as abas, o envelope e o histórico aparecem direto no lugar. Aqui
+   saem também as trocas suaves de cor e de posição */
+:root[data-movimento="pausado"]
+  :is(
+    .conta-abas a,
+    .conta-campo input,
+    .conta-mostrar,
+    .conta-mostrar-risco,
+    .conta-google,
+    .conta-botao-claro,
+    .conta-item,
+    .conta-ver::after
+  ) {
+  transition: none;
+}
+
+/* ---------- 11. Alto contraste (<html data-contraste="alto">, ver o comum.css) ----------
+   textos cinza em branco, bordas brancas e fortes, fundos pretos e links sublinhados */
+:root[data-contraste="alto"]
+  :is(
+    .conta-subtitulo,
+    .conta-nota,
+    .conta-texto,
+    .conta-alternativa,
+    .conta-divisor,
+    .conta-campo label,
+    .conta-ajuda,
+    .conta-erro,
+    .conta-aviso,
+    .conta-contagem,
+    .conta-item-topo time,
+    .conta-item-tipo,
+    .conta-item-manchete,
+    .conta-numeros,
+    .conta-vazio,
+    .conta-dialogo-texto
+  ) {
+  color: #fff;
+}
+:root[data-contraste="alto"] .conta-abas {
+  border: 2px solid #fff;
+  background: #000;
+}
+:root[data-contraste="alto"] .conta-abas a:not([aria-current]) {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+:root[data-contraste="alto"] .conta-abas-pilula {
+  box-shadow: none;
+}
+:root[data-contraste="alto"] .conta-campo input {
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: #000;
+}
+:root[data-contraste="alto"] .conta-campo input:focus-visible {
+  outline: 3px solid #ffe14d;
+  box-shadow: none;
+}
+:root[data-contraste="alto"] .conta-campo input[aria-invalid="true"] {
+  border-color: #ff6b7a;
+}
+:root[data-contraste="alto"] .conta-mostrar {
+  color: #fff;
+}
+:root[data-contraste="alto"] :is(.conta-erro, .conta-aviso[data-erro]) {
+  border: 2px solid #ff6b7a;
+  background: #000;
+}
+:root[data-contraste="alto"] .conta-aviso:not([data-erro]) {
+  border: 2px solid #3ff0a6;
+  background: #000;
+}
+:root[data-contraste="alto"] .conta-botao-claro {
+  border: 2px solid #fff;
+  background: #000;
+}
+:root[data-contraste="alto"] .conta-botao-claro[aria-disabled="true"] {
+  border-style: dashed;
+  color: #fff;
+}
+:root[data-contraste="alto"] .conta-google {
+  border: 2px solid #fff;
+}
+:root[data-contraste="alto"]
+  :is(.conta-nota a, .conta-texto a, .conta-alternativa a, .conta-link-pequeno, .conta-ver, .conta-link-botao) {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+:root[data-contraste="alto"] .conta-item {
+  border-color: rgba(255, 255, 255, 0.7);
+  background: #000;
+}
+:root[data-contraste="alto"] .conta-contagem {
+  border-color: #fff;
+}
+:root[data-contraste="alto"] .conta-divisor::before,
+:root[data-contraste="alto"] .conta-divisor::after,
+:root[data-contraste="alto"] .conta-item-acoes {
+  border-color: rgba(255, 255, 255, 0.7);
+}
+:root[data-contraste="alto"] .conta-divisor::before,
+:root[data-contraste="alto"] .conta-divisor::after {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* ---------- 12. Animações (@keyframes) ---------- */
+/* a chegada de cada parte da página e de cada análise da lista */
+@keyframes conta-subir {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes conta-aparecer {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+/* a pílula das abas saindo da aba anterior (a posição final é a da aba aberta) */
+@keyframes conta-pilula-da-esquerda {
+  from {
+    translate: 0 0;
+  }
+}
+@keyframes conta-pilula-da-direita {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes conta-aba-acender {
+  from,
+  35% {
+    color: #c3cddd;
+  }
+}
+@keyframes conta-aba-apagar {
+  from,
+  35% {
+    color: #06101c;
+  }
+}
+/* a caixa de erro tremendo (duas cópias iguais: o entrar.js troca de uma para a outra e a animação recomeça) */
+@keyframes conta-tremer {
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
+@keyframes conta-tremer-de-novo {
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
+@keyframes conta-girar {
+  to {
+    rotate: 1turn;
+  }
+}
+/* o envelope: a carta sobe de dentro dele, o código pisca de leve e tudo flutua */
+@keyframes conta-carta-sair {
+  from {
+    translate: 0 30px;
+  }
+}
+@keyframes conta-codigo-acender {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes conta-flutuar {
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes conta-janela-abrir {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.98;
+  }
+}

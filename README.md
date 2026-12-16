@@ -38,16 +38,18 @@ Navegador                         Servidor (Flask)                              
 ─────────                         ────────────────                                ─────────────────
 página "Envie seu PDF"
   └─ POST /ler-pdf  ───────────▶  app.py → receber_pdf()
-                                    └─ main_detector.detectar()
-                                         1. validar_arquivo()   é PDF? tem conteúdo?
-                                         2. ler_texto()         PyMuPDF extrai o texto
-                                            └─ anonimizar_texto()  CPF, CNPJ, e-mail e telefone → [CPF]...
-                                         3. ler_com_ia()        3 tarefas AO MESMO TEMPO ──────▶  API da OpenAI
-                                              • leitura em linguagem simples (essencial)
-                                              • assunto de cada cláusula (plano B: palavras-chave)
-                                              • embeddings (vetores) de cada cláusula
-                                         4. comparar_com_a_base()   busca vetorial ────────────▶  Supabase (pgvector)
-                                         5. guardar_no_banco()      texto + análise + cláusulas ▶ Supabase
+                                    ├─ com login: analise_anterior()   já analisou este PDF? → aviso (409)
+                                    ├─ main_detector.detectar()
+                                    │    1. validar_arquivo()   é PDF? tem conteúdo?
+                                    │    2. ler_texto()         PyMuPDF extrai o texto
+                                    │       └─ anonimizar_texto()  CPF, CNPJ, e-mail e telefone → [CPF]...
+                                    │    3. ler_com_ia()        3 tarefas AO MESMO TEMPO ──────▶  API da OpenAI
+                                    │         • leitura em linguagem simples (essencial)
+                                    │         • assunto de cada cláusula (plano B: palavras-chave)
+                                    │         • embeddings (vetores) de cada cláusula
+                                    │    4. comparar_com_a_base()   busca vetorial ────────────▶  Supabase (pgvector)
+                                    │    5. guardar_no_banco()      texto + análise + cláusulas ▶ Supabase
+                                    └─ com login: guardar_na_conta()   guarda no histórico ────▶  Supabase (historico)
   ◀── JSON com o resultado  ─────  jsonify(resultado)
 enviar-pdf.js monta 3 faixas:
   leitura da IA · pontos a conferir · nota de confiabilidade
@@ -59,6 +61,13 @@ falharem, o site continua e avisa (sem embeddings não há nota).
 A mesma página tem a **calculadora do financiamento**, para quem ainda não quer enviar o PDF: a pessoa digita os
 números do contrato e as contas são feitas no próprio navegador, sem passar pelo servidor (seção 4). Logo abaixo, a
 faixa **"Tabela Price"** explica em poucas linhas a conta das parcelas.
+
+**A conta é opcional.** Quem quiser entra pelo "Login" do menu (`/entrar`): com e-mail e senha, com um código ou um
+link mandado por e-mail ou com o Google. Com a conta aberta, cada análise fica guardada em "Minha conta" (`/conta`).
+Antes de enviar, a página calcula a impressão digital do arquivo (SHA-256, no próprio navegador) e pergunta ao
+servidor se a pessoa já analisou aquele PDF (`/conta/pdf-repetido`); se já analisou, uma janela mostra a análise
+anterior e só deixa enviar de novo depois de marcar uma caixinha. O servidor confere outra vez (`analise_anterior()`,
+a resposta 409 do diagrama), caso a conferência da página não tenha rodado. Sem conta, tudo funciona como antes.
 
 ## 2. Pastas do repositório
 
@@ -80,13 +89,20 @@ detector-clausulas-abusivas/
     ├── pdf_leitor.py               extrai o texto do PDF
     ├── ia.py                       instruções da IA, anonimização, leitura, assuntos e embeddings
     ├── comparacao.py               compara com a base e calcula a nota
-    ├── banco.py                    tudo que fala com o Supabase
+    ├── banco.py                    tudo que fala com o banco do Supabase (também o histórico das contas)
+    ├── login.py                    o login: fala com o Supabase Auth e guarda quem entrou num cookie assinado
+    ├── conta.py                    páginas da conta, histórico das análises e o aviso de PDF repetido
     ├── requirements.txt            bibliotecas Python
     ├── .env.example                modelo do .env (só os NOMES das variáveis, sem chaves)
     ├── templates/                  páginas HTML (Jinja2)
     │   ├── index.html              página inicial
     │   ├── enviar_pdf.html         envio do PDF, resultado, calculadora do financiamento e tabela Price
-    │   ├── base_info.html          molde das páginas informativas
+    │   ├── resultado.html          o resultado de uma análise (na página de envio e no histórico)
+    │   ├── base_info.html          molde das páginas informativas (também das páginas da conta)
+    │   ├── entrar.html             Entrar, Criar conta, código por e-mail, Esqueci a senha e Senha nova
+    │   ├── campos.html             peças dos formulários da conta (e-mail, senha com o olho, código, Google)
+    │   ├── conta.html              Minha conta: o histórico das análises
+    │   ├── analise.html            uma análise guardada no histórico
     │   ├── faq.html · sobre.html · contato.html · politicas.html (termos de uso, privacidade e cookies)
     │   ├── menu.html · rodape.html menu e rodapé de todas as páginas (a lista das páginas vem do app.py)
     │   ├── logo.html               a logo (DETECTOR com o O desenhado), usada no menu e no rodapé
@@ -99,11 +115,13 @@ detector-clausulas-abusivas/
         │   ├── inicio.css          só a página inicial
         │   ├── enviar-pdf.css      só a página de envio (classes "env-")
         │   ├── calculadora.css     calculadora e faixa "Tabela Price", na página de envio ("calc-" e "price-")
+        │   ├── conta.css           só as páginas da conta (classes "conta-")
         │   └── paginas.css         só FAQ, Sobre, Contato e Políticas (classes "info-")
         ├── js/
         │   ├── comum/              usado por mais de uma página
         │   │   ├── utilidades.js   contas pequenas, formatação de números, preferências da tela
         │   │   ├── financiamento.js  contas do financiamento (tabela Price) e a média do Banco Central
+        │   │   ├── resultado.js    monta o resultado de uma análise (página de envio e histórico)
         │   │   ├── acessibilidade.js  painel de acessibilidade: tamanho do texto, alto contraste, pausar animações
         │   │   ├── menu.js         menu preso no alto: pílula de vidro dos links, vidro ao rolar, botão "Menu", login
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
@@ -125,10 +143,13 @@ detector-clausulas-abusivas/
         │   │   ├── carro-tela-cheia.js  o mesmo carro em 3D, em tela cheia (baixado só quando a pessoa pede)
         │   │   ├── carro-3d.js     cena 3D do carro do "Antes × depois" (pódio espelhado, luzes, sombra e câmera)
         │   │   └── calculadora-3d.js  calculadora 3D da faixa "Calculadora" (faz sozinha a conta de um exemplo)
-        │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, envia e monta o resultado
+        │   ├── enviar-pdf.js       página de envio: escolhe o arquivo, avisa do PDF repetido, envia e monta o resultado
         │   ├── calculadora.js      calculadora do financiamento (o enviar-pdf.js liga)
         │   ├── documento-3d.js     pasta 3D da faixa "Tabela Price" (o enviar-pdf.js baixa quando a pessoa chega perto)
-        │   └── paginas.js          FAQ, Sobre, Contato e Políticas: liga o menu, a acessibilidade e os cartões 3D
+        │   ├── paginas.js          FAQ, Sobre, Contato e Políticas: liga o menu, a acessibilidade e os cartões 3D
+        │   ├── entrar.js           página Entrar: confere os campos, olho da senha, espera do "Mandar de novo"
+        │   ├── conta.js            Minha conta: a janela de "Apagar do histórico"
+        │   └── analise.js          uma análise guardada: monta o resultado com o comum/resultado.js
         ├── fontes/                 Inter (texto, latin e latin-ext) e Mona Sans (menu), com as licenças: vêm do site
         ├── imagens/                vidro-ciano.webp: o papel de parede ciano visto pela pílula de vidro do menu
         ├── logo/                   ícone da aba: icone.svg e favicon.ico (16, 32 e 48 px), transparentes; icone-180.png
@@ -145,12 +166,14 @@ detector-clausulas-abusivas/
 
 | Arquivo | O que faz | Funções principais |
 | --- | --- | --- |
-| `app.py` | Cria o site Flask, as rotas e as respostas de erro em JSON. | `criar_app()`, `receber_pdf()`, `limite_de_envio_em_mb()`, `perguntas_do_faq()`, `paginas_do_menu()` |
+| `app.py` | Cria o site Flask, as rotas e as respostas de erro em JSON. Liga o login (`configurar_login()` e `registrar_conta()`). | `criar_app()`, `receber_pdf()`, `limite_de_envio_em_mb()`, `perguntas_do_faq()`, `paginas_do_menu()` |
 | `main_detector.py` | O passo a passo de uma análise. Também roda pelo terminal. | `detectar()`, `ler_texto()`, `ler_com_ia()`, `guardar_no_banco()` |
 | `pdf_leitor.py` | Lê o PDF direto da memória (sem salvar arquivo). | `ler_pdf()` |
 | `ia.py` | Instruções da IA (versão, normas, assuntos), anonimização, chamadas à OpenAI, embeddings e separação em cláusulas. | `instrucoes_da_ia()`, `anonimizar_texto()`, `ler_contrato()`, `classificar_clausulas()`, `gerar_embeddings()`, `separar_clausulas()` |
 | `comparacao.py` | Compara as cláusulas com a base e calcula a nota. | `comparar_com_a_base()`, `comparar_assunto()` |
-| `banco.py` | Guarda e busca no Supabase (tabelas e funções de busca vetorial). O PDF não é guardado. | `guardar_contrato()`, `guardar_analise()`, `guardar_clausulas()`, `buscar_clausulas_de_outros_contratos()` |
+| `banco.py` | Guarda e busca no Supabase (tabelas e funções de busca vetorial). O PDF não é guardado. Também guarda, lista e apaga o histórico das contas. | `guardar_contrato()`, `guardar_analise()`, `guardar_clausulas()`, `buscar_clausulas_de_outros_contratos()`, `guardar_no_historico()`, `listar_historico()`, `achar_pdf_repetido()`, `apagar_do_historico()` |
+| `login.py` | O login: fala com o Supabase Auth pelo servidor (o navegador nunca recebe as chaves) e guarda quem entrou num cookie assinado (a sessão do Flask). | `configurar_login()`, `entrar_com_senha()`, `criar_conta()`, `enviar_codigo()`, `entrar_com_codigo()`, `entrar_com_link()`, `enviar_link_de_senha_nova()`, `trocar_senha()`, `endereco_do_google()`, `entrar_com_google()`, `usuario_conectado()` |
+| `conta.py` | As páginas da conta, o histórico, o aviso de PDF repetido e as proteções que rodam em todo pedido (envios de outro site e cache das páginas da pessoa). | `registrar_conta()`, `rotas_da_conta()`, `analise_anterior()`, `guardar_na_conta()`, `pagina_da_conta()` |
 
 **Rotas do site**
 
@@ -161,6 +184,21 @@ detector-clausulas-abusivas/
 | `/ler-pdf` (POST) | Recebe o PDF (campo `pdf`) e devolve o resultado em JSON |
 | `/faq`, `/sobre`, `/contato` | Páginas informativas |
 | `/politicas` | Políticas e termos: termos de uso (`#termos`), privacidade (`#privacidade`) e cookies (`#cookies`) |
+| `/entrar`, `/criar-conta` | Entrar com e-mail e senha e Criar conta (duas abas na mesma página), com o botão do Google |
+| `/entrar/codigo`, `/entrar/codigo/digitar` | Entrar sem senha: pede o código por e-mail e depois digita o código (o mesmo e-mail traz um link) |
+| `/entrar/reenviar` (POST) | Manda o último e-mail de novo (um por minuto) |
+| `/esqueci-a-senha`, `/esqueci-a-senha/enviado` | Pede o link de senha nova ou, como alternativa, um código para entrar na hora |
+| `/entrar/confirmar` | Aonde os links dos e-mails levam: o botão "Continuar" termina a entrada |
+| `/entrar/google`, `/entrar/google/retorno` | Entrar com o Google (a ida e a volta) |
+| `/sair` (POST) | Sai da conta |
+| `/conta` | Minha conta: o histórico das análises |
+| `/conta/senha` | Criar a senha nova (depois do "Esqueci a senha") ou trocar a senha |
+| `/conta/analises/<id>` | Uma análise do histórico (`/conta/analises/<id>/apagar`, em POST, tira do histórico) |
+| `/conta/pdf-repetido?hash=` | Diz, em JSON, se a pessoa já analisou o PDF com essa impressão digital |
+
+As rotas da conta ficam em `rotas_da_conta()` (`conta.py`) e entram no site por `registrar_conta(app)`, chamada no
+`criar_app()`. Sem as chaves do login (seção 10), elas mostram o aviso "O login está desligado", e o resto do site
+funciona normalmente.
 
 As perguntas do FAQ ficam em `perguntas_do_faq()` (`app.py`): cada uma tem a resposta e, quando precisa, um botão
 com link, como o "Abrir a calculadora".
@@ -172,7 +210,7 @@ partes de "Políticas e termos"; a logo e o projeto ficam à direita. O ícone d
 medidor da logo, com o fundo transparente.
 
 **Bibliotecas** (`requirements.txt`): `flask` (site), `pymupdf` (PDF), `python-dotenv` (lê o `.env`),
-`supabase` (banco de dados) e `openai` (IA). Python 3.10 ou mais novo.
+`supabase` (banco de dados), `httpx` (os pedidos do login ao Supabase Auth) e `openai` (IA). Python 3.10 ou mais novo.
 
 ## 4. As páginas (HTML, CSS e JavaScript)
 
@@ -181,7 +219,9 @@ medidor da logo, com o fundo transparente.
   elemento, como `style="--cor: #3ff0a6"`).
 - **Cada página carrega só o que usa:** a página inicial usa `comum.css` + `inicio.css` e um único script,
   `inicio/principal.js`; a página de envio usa `comum.css` + `enviar-pdf.css` + `calculadora.css` e `enviar-pdf.js`
-  (que importa `calculadora.js`); as informativas usam `comum.css` + `enviar-pdf.css` + `paginas.css` e `paginas.js`.
+  (que importa `calculadora.js`); as informativas usam `comum.css` + `enviar-pdf.css` + `paginas.css` e `paginas.js`;
+  as da conta usam os estilos das informativas mais o `conta.css`, e um script cada (`entrar.js`, `conta.js` ou
+  `analise.js`).
 - Os scripts são **módulos JavaScript** (`import`/`export`), sem framework e sem etapa de build.
 - O Three.js é importado pelos nomes `three` e `three/addons/...`, definidos no `<script type="importmap">` da
   página inicial e da página de envio (que usa 3D em dois lugares: no PDF ao lado da janela de envio e na pasta da
@@ -199,7 +239,7 @@ medidor da logo, com o fundo transparente.
   tamanhos de letra. Sem escolha no painel, as animações seguem o "reduzir movimento" do aparelho. O site também tem
   o link "Pular para o conteúdo" (primeiro Tab), foco visível no teclado, um título principal (`h1`) por página, o
   balão do glossário lido pelo leitor de tela e fechado com Esc, e contraste dos textos no mínimo da WCAG (4,5:1 no
-  texto comum), conferido nas seis páginas (computador e celular, nos três modos).
+  texto comum), conferido nas seis páginas e nas da conta (computador e celular, nos três modos).
 - **Menu e logo:** o menu fica preso no alto da tela e desce junto com a rolagem. No computador, a logo fica na ponta
   esquerda, os links no meio e, na direita, o botão "Acessibilidade" e o login. Uma pílula de vidro líquido (no
   estilo do iPhone) desliza até o link apontado pelo mouse ou pelo Tab e descansa na página aberta. Pelo vidro aparece
@@ -210,15 +250,38 @@ medidor da logo, com o fundo transparente.
   contraste, a pílula vira um contorno branco. Com a página rolada, o menu fica mais baixo e ganha um fundo de
   vidro (na página inicial, só depois do topo animado, que foi desenhado para ficar atrás do menu transparente). As
   âncoras (`/politicas#privacidade`) e as rolagens feitas pelo JavaScript param abaixo dele (`scroll-padding-top` no
-  `comum.css` e `alturaDoMenu()` em `comum/utilidades.js`). O login é só o visual, por enquanto: o clique recolhe o
-  "Login" azul e deixa o bonequinho, com uma bolinha verde; outro clique volta (não existe página de login e nada é
-  salvo). No celular e no tablet (até 900px), os links ficam dentro do botão "Menu", que abre uma lista no mesmo
-  formato do painel de acessibilidade e fecha com Esc, com um clique fora ou quando o foco sai dela (`comum/menu.js`).
+  `comum.css` e `alturaDoMenu()` em `comum/utilidades.js`). Sem conta aberta, o "Login" azul leva à página Entrar;
+  com a conta aberta, ele vira o bonequinho com uma bolinha verde e leva a "Minha conta" (logo depois de entrar, o
+  "Login" recolhe até o bonequinho). No celular e no tablet (até 900px), os links ficam dentro do botão "Menu", que
+  abre uma lista no mesmo formato do painel de acessibilidade e fecha com Esc, com um clique fora ou quando o foco sai
+  dela (`comum/menu.js`).
   Ao abrir a página, o ponteiro da logo do menu sobe a escala inteira; com o mouse em cima, ele mede de novo.
   A logo (`templates/logo.html`) é a palavra DETECTOR com o O desenhado: três partes douradas e um ponteiro que aponta
   para o fim da escala. No alto contraste, o dourado vira amarelo e brilha; ao ligar o modo, as partes acendem uma a
   uma e o ponteiro dá a volta no O (`acenderLogo()` em `comum/acessibilidade.js`; o efeito fica no `comum.css`). Com
   as animações pausadas, a logo já aparece acesa, e o menu não anima.
+- **Conta e histórico** (`templates/entrar.html`, `conta.html` e `analise.html`; `conta.css`; `entrar.js`, `conta.js`
+  e `analise.js`): a página Entrar vai direto ao ponto, com o fundo, as cores e as animações do site: o título, as
+  abas "Entrar" e "Criar conta" (uma pílula clara desliza de uma para a outra) e um cartão com o formulário. Além do
+  "Continuar com o Google", dá para entrar com e-mail e senha, com um código de 6 números mandado por e-mail ("Receber
+  um código por e-mail") ou pelo link que chega no mesmo e-mail do código. Em "Esqueci a senha", a pessoa recebe um
+  link para criar a senha nova ou, como caminho alternativo, um código para entrar na hora e criar a senha nova logo
+  em seguida. Os campos são conferidos antes de enviar, com as mesmas mensagens do servidor: o erro aparece numa caixa
+  vermelha que treme, e o campo errado fica marcado e recebe o foco. A senha tem um olho para mostrar e esconder, o
+  "Mandar de novo" conta os segundos até poder mandar outro e-mail (o Supabase deixa um por minuto) e o e-mail
+  digitado passa de uma tela para a outra. **Acessibilidade:** cada campo tem o nome, a ajuda e o erro ligados
+  (`aria-describedby` e `aria-invalid`), os erros são lidos pelo leitor de tela (`role="alert"`), o botão mostra um
+  círculo girando enquanto espera (`aria-busy`), o olho diz se a senha está à mostra (`aria-pressed`), os campos
+  aceitam o preenchimento automático do navegador e do gerenciador de senhas (inclusive o código do e-mail) e tudo
+  funciona pelo teclado; o painel de acessibilidade vale aqui também. "Minha conta" (`/conta`) lista as análises, da
+  mais nova para a mais antiga, com o tipo do documento, a manchete, os pontos de cada nível e a nota; cada uma abre
+  na página dela, com o mesmo resultado da página de envio (`comum/resultado.js`), e pode ser apagada do histórico
+  (uma janela pede a confirmação). Ali também ficam os botões "Trocar a senha" e "Sair".
+- **Aviso de PDF repetido:** com a conta aberta, a página de envio confere se o PDF escolhido já está no histórico
+  antes de mandar. Se estiver, uma janela mostra o nome do arquivo, quando ele foi analisado e um link para a análise
+  anterior; o botão "Analisar de novo" só funciona depois de marcar a caixinha "Entendi e quero analisar este PDF de
+  novo" (sem ela, a caixinha treme e recebe o foco). "Cancelar", Esc ou um clique fora fecham sem enviar. Depois da
+  análise, a página avisa que ela ficou guardada, com o link para "Minha conta".
 - **Fontes:** o texto usa a Inter; o menu, a Mona Sans (do GitHub) na largura semiexpandida, mais larga e com mais
   presença (a logo continua na Inter). As duas ficam em `public/static/fontes/` (os mesmos arquivos que o Google Fonts
   entrega, com a licença OFL de cada uma) e são declaradas no `comum.css` (`@font-face`); as páginas fazem o `preload`
@@ -301,13 +364,44 @@ PostgreSQL com a extensão **pgvector**.
 | `contratos` | Um registro por PDF enviado | `nome_arquivo`, `hash_sha256`, `caminho_storage`, `paginas`, `texto_extraido` (já anonimizado), `anonimizado`, `origem` (`teste`/`producao`), `status` (`recebido`/`lido`/`analisado`/`erro`) |
 | `analises` | O resultado de cada análise | `contrato_id`, `modelo`, `versao_prompt`, `resultado` (JSON), `nota_confiabilidade` |
 | `clausulas` | Cada cláusula do contrato | `contrato_id`, `ordem`, `tipo` (`juros`, `tarifa`, `seguro`, `multa`, `cancelamento`, `cet`, `outro`), `texto`, `embedding` (vetor de 1.536 números) |
+| `historico` | As análises de cada conta ("Minha conta") | `usuario_id`, `criado_em`, `nome_arquivo`, `hash_sha256` (a impressão digital do PDF, para o aviso de PDF repetido), `contrato_id`, `analise_id`, `resumo` (o que a lista mostra), `resultado` (a análise completa, em JSON) |
 
 - **O PDF não é guardado:** ele é lido na memória e descartado depois da leitura; a coluna `caminho_storage` fica
   vazia. O bucket `contratos` (privado) ainda tem os PDFs dos envios antigos, de antes dessa mudança: os envios novos
   não vão para lá, e ele pode ser esvaziado no painel do Supabase.
 - **Funções de busca** (chamadas por `banco.py` com `rpc`): `buscar_clausulas_parecidas` e
   `buscar_clausulas_de_outros_contratos` (similaridade de cosseno, com índice HNSW).
-- **RLS ativada sem políticas públicas:** só o servidor, com a chave secreta, lê e grava.
+- **RLS ativada sem políticas públicas:** só o servidor, com a chave secreta, lê e grava. No histórico, ele sempre
+  filtra pelo id de quem está conectado, então uma conta nunca vê nem apaga a análise de outra.
+- **Contas:** ficam no Supabase Auth (`auth.users`, cuidada pelo próprio Supabase): o e-mail, a senha embaralhada (o
+  site nunca guarda nem vê a senha guardada) e, para quem entra com o Google, o nome e a foto que o Google manda. O
+  histórico fica na tabela `historico` (criada pela migração `criar_historico`). Apagar uma análise do histórico não
+  tira o contrato da base de comparação: ele continua lá só com o texto já anonimizado. Apagar a conta (em
+  *Authentication → Users*) apaga o histórico dela junto.
+
+**Login: o que configurar no Supabase (uma vez)**
+
+1. Se o projeto estiver pausado (no plano grátis, ele pausa depois de uma semana sem uso), abra o painel e clique em
+   *Restore project*.
+2. *Database → Migrations*: confira se a migração `criar_historico` está na lista: é ela que cria a tabela
+   `historico` (no projeto do site, ela já foi feita).
+3. *Authentication → URL Configuration*: *Site URL* `https://detector-clausulas-abusivas.vercel.app` e, em
+   *Redirect URLs*, `https://detector-clausulas-abusivas.vercel.app/**`, `http://127.0.0.1:5000/**` e
+   `http://localhost:5000/**` (os links dos e-mails e a volta do Google só podem levar para esses endereços).
+4. *Authentication → Emails → Templates*: os três e-mails do login ficam em português. Os de *Magic link* e
+   *Confirm sign up* levam o código (`{{ .Token }}`; sem ele, o código não aparece no e-mail) e o link
+   `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=email`. O de *Reset password* leva só o link, com
+   `type=recovery` no lugar de `type=email`. Os links abrem a página `/entrar/confirmar` do site.
+5. *Authentication → Emails → SMTP Settings*: ligue um serviço de e-mail próprio (SMTP). O serviço que vem com o
+   Supabase só manda e-mail para os membros da equipe do projeto, e poucos por hora: serve para testar, não para o
+   público. Ao escolher o serviço, cite o nome dele na página "Políticas e termos" (em "Quem participa").
+6. *Authentication → Sign In / Providers → Google*: ligue e cole o *Client ID* e o *Client Secret* de um "ID do
+   cliente OAuth" do tipo "Aplicativo da Web", criado no Google Cloud Console. Lá no Google, o endereço de
+   redirecionamento autorizado é o *Callback URL* que o Supabase mostra nessa mesma tela
+   (`https://SEU-PROJETO.supabase.co/auth/v1/callback`).
+7. *Authentication → Rate Limits → IP Address Forwarding*: ligue. Como o login passa pelo servidor, o site manda o
+   IP de quem acessa (cabeçalho `Sb-Forwarded-For`); sem isso, o limite de tentativas conta todo mundo como um só.
+8. Coloque a `FLASK_SECRET_KEY` no `.env` e na Vercel (seção 10).
 
 ## 6. Inteligência artificial
 
@@ -342,9 +436,22 @@ Com poucos contratos na base, a nota indica pouco. Por isso o site explica como 
 - **Ainda não:** nomes e endereços não são detectados (por isso a coluna `anonimizado` continua `false`). O PDF em
   si é descartado depois da leitura: fica guardado só o texto, já com os dados escondidos. A página inicial, o FAQ e a
   página "Políticas e termos" (`/politicas#privacidade`) avisam isso.
-- **Página "Políticas e termos"** (`templates/politicas.html`): termos de uso, privacidade (o que é guardado, quem
-  participa, por quanto tempo e como pedir para apagar) e cookies (o site não usa cookies; só a escolha de
-  acessibilidade fica no navegador). Se o código mudar o que é guardado ou enviado, este texto precisa mudar junto.
+- **Página "Políticas e termos"** (`templates/politicas.html`): termos de uso (a conta é opcional), privacidade (o
+  que é guardado, também o que a conta guarda, quem participa, por quanto tempo e como pedir para apagar) e cookies (o
+  cookie `sessao` do login, a escolha de acessibilidade e o e-mail que passa de uma tela do login para a outra, os
+  dois no navegador). Se o código mudar o que é guardado ou enviado, este texto precisa mudar junto.
+- **Login pelo servidor:** o navegador nunca fala direto com o Supabase nem recebe as chaves dele. Quem entrou fica
+  num cookie só (`sessao`), assinado com a `FLASK_SECRET_KEY`: dura 30 dias, o JavaScript não consegue ler
+  (`HttpOnly`), não vai junto em pedidos feitos por outros sites (`SameSite=Lax`) e, na Vercel, só anda por https
+  (`Secure`). O "Sair" encerra a sessão também no Supabase e apaga o cookie.
+- **Envios de outro site:** todo POST que chega com o cabeçalho `Origin` de outro endereço é recusado (403), então
+  um site de fora não consegue, por exemplo, apagar uma análise da pessoa (`recusar_pedido_de_outro_site()` em
+  `conta.py`). O "?depois=" do login só aceita endereços do próprio site.
+- **Sem cache das páginas da pessoa:** as páginas da conta vão com `Cache-Control: no-store`, e as outras, vistas por
+  quem está logado, com `private, no-cache` (assim, depois do "Sair", o "Voltar" do navegador não mostra o histórico).
+- **Sem revelar quem tem conta:** "Esqueci a senha" e "Criar conta" respondem igual tendo conta ou não.
+- **Links dos e-mails:** abrem uma página com o botão "Continuar", em vez de entrar sozinhos, porque alguns serviços
+  de e-mail abrem os links antes da pessoa (para procurar vírus) e gastariam o link, que vale uma vez só.
 - **Chaves:** ficam só no `.env` (no computador) ou nas variáveis da Vercel. O `.env` está no `.gitignore` e
   **nunca** deve ir para o GitHub. A chave secreta do Supabase só existe no servidor, nunca no navegador.
 
@@ -357,6 +464,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env     # depois abra o .env e preencha as chaves
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # gera a FLASK_SECRET_KEY do .env
 python app.py                   # abra http://127.0.0.1:5000
 ```
 
@@ -384,13 +492,16 @@ Só os nomes aparecem aqui. Os valores ficam no seu `.env` (computador) ou no pa
 | `MODELO_EMBEDDING` | não | Modelo de embeddings (padrão: `text-embedding-3-large`) |
 | `EMBEDDING_DIMENSOES` | não | Tamanho do vetor (padrão: `1536`, igual à coluna do banco) |
 | `CONTATO_EMAIL` | não | E-mail mostrado na página Contato (vazio = formulário desativado) |
+| `FLASK_SECRET_KEY` | para o login | Assina o cookie do login. Um texto longo e aleatório (o comando está na seção 9); trocar desconecta todo mundo. Vazia = login desligado (o resto do site funciona) |
 
 ## 11. Publicação na Vercel
 
 - O repositório está ligado à Vercel: **cada envio ao GitHub publica uma nova versão**.
 - Na Vercel, a **pasta raiz do projeto** (Root Directory) é `Detector-Clausulas-Abusivas`. A Vercel reconhece o
   Flask pelo `app.py` e roda o servidor como uma função.
-- As variáveis da seção 10 ficam em *Settings → Environment Variables* da Vercel (nunca no código).
+- As variáveis da seção 10 ficam em *Settings → Environment Variables* da Vercel (nunca no código). Sem a
+  `FLASK_SECRET_KEY`, o login fica desligado na versão publicada. O site reconhece a Vercel pela variável `VERCEL`,
+  que ela mesma cria: lá, o cookie do login só anda por https, e o IP de quem acessa vem do cabeçalho da Vercel.
 - Os arquivos do navegador ficam em `public/`: a Vercel os entrega direto pela CDN, com cache e compressão,
   sem passar pelo Python. No computador, o Flask entrega a mesma pasta (`static_folder="public/static"`).
 - **Limite de tamanho:** a Vercel recusa requisições maiores que 4,5 MB. Por isso, na versão publicada, o site aceita
@@ -519,7 +630,11 @@ envio e a pasta da faixa "Tabela Price"). Para rodar bem em notebooks:
 - A anonimização é parcial: nomes e endereços ainda não são escondidos.
 - Na versão publicada, o limite é de 4 MB por PDF. Para aceitar arquivos maiores, o plano é enviar o PDF direto ao
   armazenamento do Supabase e apagá-lo logo depois da leitura.
-- O login do menu é só o visual: ainda não existem contas nem página de login.
+- A conta guarda só o histórico das análises. Ainda não dá para apagar a conta pelo site: por enquanto, a pessoa
+  pede pela página Contato, e a equipe apaga em *Authentication → Users* (o histórico vai junto). "Minha conta" mostra
+  as 100 análises mais recentes.
+- Os e-mails do login dependem de um serviço de e-mail próprio (SMTP, seção 5): o do Supabase só manda para a
+  equipe do projeto.
 - As normas e as instruções da IA ainda não passaram por revisão jurídica, e a IA pode errar.
 - A base de comparação ainda é pequena, então a nota indica pouco.
 - A calculadora é uma estimativa (tabela Price, sem datas exatas nem carência), e a média do Banco Central é

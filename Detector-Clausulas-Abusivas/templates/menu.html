@@ -1,8 +1,8 @@
 <!-- MENU de todas as páginas, preso no alto da tela (desce junto com a rolagem): a logo (volta ao início), os
      links das páginas (lista no app.py, paginas_do_menu; a página aberta fica marcada), o botão "Acessibilidade" e
      o login. No celular e no tablet, os links ficam dentro do botão "Menu". static/js/comum/menu.js liga a pílula
-     que desliza entre os links, o fundo de vidro com a página rolada, o botão "Menu" e o login; o visual fica no
-     comum.css (seção 2). -->
+     que desliza entre os links, o fundo de vidro com a página rolada, o botão "Menu" e a animação do login; o visual
+     fica no comum.css (seção 2). -->
 {% from "logo.html" import logo %}
 <nav class="menu" aria-label="Principal">
   <a class="menu-logo" href="/" aria-label="Detector de Cláusulas Abusivas: página inicial">{{ logo("menu") }}</a>
@@ -34,9 +34,21 @@
   </div>
   <div class="menu-acoes">
     {% include "acessibilidade-painel.html" %}
-    <!-- login simulado, só o visual por enquanto (não existe página de login): o clique recolhe o "Login" azul e
-         deixa só o bonequinho, como se a pessoa tivesse entrado; outro clique volta. Nada é salvo -->
-    <button class="login" type="button" aria-pressed="false">
+    <!-- login: sem conta aberta, a cápsula azul "Login" leva à página Entrar. Com a pessoa conectada (usuario, no
+         app.py), fica só o bonequinho com a bolinha verde (data-conectado), que leva a Minha conta. Logo depois de
+         entrar (recolher_login), o botão chega como "Login" e se recolhe sozinho (comum/menu.js) -->
+    {% if usuario %}
+    <a
+      class="login"
+      href="/conta"
+      aria-label="Minha conta"
+      title="Minha conta"
+      {% if recolher_login %}data-recolher{% else %}data-conectado{% endif %}
+      {%- if pagina_atual == "conta" %} aria-current="page"{% endif %}
+    >
+    {% else %}
+    <a class="login" href="/entrar" {%- if pagina_atual == "conta" %} aria-current="page"{% endif %}>
+    {% endif %}
       <span class="login-texto">Login</span>
       <span class="login-icone" aria-hidden="true">
         <svg viewBox="0 0 24 24">
@@ -44,6 +56,6 @@
           <path d="M4.8 20.2c.9-3.9 3.7-6.1 7.2-6.1s6.3 2.2 7.2 6.1" />
         </svg>
       </span>
-    </button>
+    </a>
   </div>
 </nav>

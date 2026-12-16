@@ -44,7 +44,14 @@
         <i class="fundo-faixa"></i>
         <div class="env-envio-grade">
           <div class="env-janela-envio">
-            <form id="env-formulario" data-limite-mb="{{ limite_mb }}" novalidate>
+            <!-- data-conectado: com a conta aberta, o enviar-pdf.js confere antes de enviar se o PDF já está no
+                 histórico (janela "Este PDF já foi analisado", no fim da página) -->
+            <form
+              id="env-formulario"
+              data-limite-mb="{{ limite_mb }}"
+              {%- if usuario %} data-conectado{% endif %}
+              novalidate
+            >
               <!-- área de envio: clicar ou arrastar o PDF até ela; depois de escolher, o nome do arquivo ocupa o lugar
                    do título e o ícone ganha o selo de pronto (textos trocados pelo enviar-pdf.js) -->
               <label class="env-solta" id="env-solta" for="env-arquivo">
@@ -103,6 +110,14 @@
             <p class="env-alternativa">
               Ainda não quer enviar o PDF? <a href="#calculadora">Faça as contas na calculadora</a>.
             </p>
+            <!-- a conta (conta.py): com ela aberta, cada análise fica guardada no histórico; sem ela, o convite -->
+            <p class="env-conta">
+              {% if usuario %}
+                A análise fica guardada em <a href="/conta">Minha conta</a>.
+              {% else %}
+                Quer guardar as suas análises? <a href="/entrar?depois=/enviar_pdf">Entre na sua conta</a>.
+              {% endif %}
+            </p>
           </div>
           <!-- PDF 3D (comum/pdf-3d.js): brilha quando o mouse passa pela área de envio ou por ele e quando o arquivo é
                escolhido; clicar nele abre a escolha do arquivo -->
@@ -110,119 +125,7 @@
         </div>
       </section>
 
-      <!-- RESULTADO: 3 faixas, que só aparecem depois da análise -->
-      <div id="env-resultado" tabindex="-1" hidden>
-        <!-- FAIXA 2 · LEITURA DA IA, em linguagem simples -->
-        <section class="faixa env-faixa" aria-labelledby="env-leitura-titulo" style="--cor: #7fd4ff; --cor-tela: #8d99ae">
-          <i class="fundo-faixa"></i>
-          <div class="grade">
-            <div>
-              <span class="etiqueta">Leitura da IA</span>
-              <h2 id="env-leitura-titulo">
-                O que o seu contrato diz<br /><span class="destaque">em linguagem simples.</span>
-              </h2>
-              <p class="subtitulo" id="env-leitura-tipo"></p>
-              <div class="traco"></div>
-            </div>
-            <div class="cartao flutua env-card">
-              <div class="cartao-titulo">
-                <span class="icone" style="color: var(--cor)">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M7 3h7l5 5v13H7z" />
-                    <path d="M14 3v5h5M10 13h6M10 17h4" />
-                  </svg>
-                </span>
-                <h3>Resumo</h3>
-              </div>
-              <p class="env-manchete" id="env-manchete"></p>
-              <ul class="env-resumo" id="env-resumo"></ul>
-              <div class="env-fatos">
-                <span id="env-fato-paginas"></span>
-                <span id="env-fato-caracteres"></span>
-              </div>
-              <p class="env-aviso" id="env-avisos" hidden></p>
-            </div>
-          </div>
-        </section>
-
-        <!-- FAIXA 3 · PONTOS A CONFERIR -->
-        <section class="faixa env-faixa" aria-labelledby="env-pontos-titulo" style="--cor: #ff6b7d; --cor-tela: #8d99ae">
-          <i class="fundo-faixa"></i>
-          <div class="grade">
-            <div>
-              <span class="etiqueta">Pontos a conferir</span>
-              <h2 id="env-pontos-titulo">O que vale olhar com <span class="destaque">mais atenção.</span></h2>
-              <p class="subtitulo">
-                Toque em cada ponto para ler a explicação, o trecho do contrato e a norma que o sustenta.
-              </p>
-              <div class="traco"></div>
-            </div>
-            <div class="cartao flutua env-card" data-inclinacao="suave">
-              <div class="cartao-titulo">
-                <span class="icone" style="color: var(--cor)">
-                  <svg viewBox="0 0 24 24">
-                    <circle cx="11" cy="11" r="6.5" />
-                    <path d="M20 20l-4.2-4.2" />
-                  </svg>
-                </span>
-                <h3>Pontos a conferir</h3>
-                <span class="env-contagem" id="env-contagem"></span>
-              </div>
-              <ul class="env-lista" id="env-lista"></ul>
-              <p class="env-vazio" id="env-vazio" hidden>
-                A IA não destacou nenhum ponto neste documento. Isso não garante que o contrato esteja sem problemas.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <!-- FAIXA 4 · GRÁFICO DE CONFIABILIDADE (comparação com os contratos já analisados) -->
-        <section
-          class="faixa env-faixa"
-          id="env-faixa-nota"
-          aria-labelledby="env-nota-titulo"
-          style="--cor: #3ff0a6; --cor-tela: #8d99ae"
-        >
-          <i class="fundo-faixa"></i>
-          <div class="grade">
-            <div>
-              <span class="etiqueta">Nota de confiabilidade</span>
-              <h2 id="env-nota-titulo">Quanto o contrato <span class="destaque">foge da curva?</span></h2>
-              <p class="subtitulo">
-                A nota compara as cláusulas deste contrato com as de contratos já analisados. Quanto mais fora da curva,
-                menor a confiabilidade da análise.
-              </p>
-              <div class="traco"></div>
-              <p class="observacao">É análise, não veredito jurídico.</p>
-            </div>
-            <div class="cartao flutua env-card">
-              <div class="cartao-titulo">
-                <span class="icone" style="color: var(--cor)">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" />
-                  </svg>
-                </span>
-                <h3>Nota de confiabilidade</h3>
-                <button class="env-link" id="env-como-nota" type="button">Como é calculada?</button>
-              </div>
-              <div class="env-grafico">
-                <svg class="env-rosca" viewBox="0 0 120 120" role="img" aria-labelledby="env-rosca-rotulo">
-                  <title id="env-rosca-rotulo">Nota de confiabilidade</title>
-                  <circle class="env-rosca-fundo" cx="60" cy="60" r="50" />
-                  <circle class="env-rosca-valor" id="env-rosca-valor" cx="60" cy="60" r="50" pathLength="100" />
-                  <text class="env-rosca-numero" id="env-rosca-numero" x="60" y="68" text-anchor="middle">–</text>
-                </svg>
-                <div class="env-legenda">
-                  <strong id="env-nota-situacao"></strong>
-                  <p id="env-nota-texto"></p>
-                </div>
-              </div>
-              <ul class="env-barras" id="env-barras"></ul>
-              <p class="env-base" id="env-base"></p>
-            </div>
-          </div>
-        </section>
-      </div>
+      {% include "resultado.html" %}
 
       <!-- CALCULADORA: para quem ainda não quer enviar o PDF. As contas rodam no navegador (calculadora.js e
            comum/financiamento.js): nada do que a pessoa digita vai para o servidor -->
@@ -809,39 +712,49 @@
       </div>
     </dialog>
 
-    <!-- JANELA "Como é calculada?" (abre pelo botão da faixa de confiabilidade) -->
-    <dialog class="env-dialogo" id="env-dialogo" aria-labelledby="env-dialogo-titulo">
-      <form method="dialog" class="env-dialogo-topo">
-        <h2 id="env-dialogo-titulo">Como esta análise foi feita</h2>
-        <button class="env-fechar" type="submit" aria-label="Fechar">×</button>
-      </form>
-      <ol class="env-etapas">
-        <li>
-          <b>O PDF é lido.</b>
-          O sistema extrai o texto do arquivo. PDFs digitalizados (fotos de papel) ainda não são lidos.
-        </li>
-        <li>
-          <b>A IA escreve a leitura.</b>
-          Uma inteligência artificial lê o texto e explica o contrato em linguagem simples, apontando o que vale
-          conferir e a norma que sustenta cada ponto.
-        </li>
-        <li>
-          <b>As cláusulas são comparadas.</b>
-          Cada cláusula é transformada em números que representam o seu sentido e comparada com as de contratos já
-          analisados.
-        </li>
-        <li>
-          <b>A nota.</b>
-          É a média de quão parecida cada assunto do contrato é com o mais parecido que o sistema já viu (100% = igual).
-          Quanto mais fora da curva, menor a nota. Ela só aparece quando há contratos suficientes na base.
-        </li>
-        <li>
-          <b>Os limites.</b>
-          É uma leitura assistida, não um parecer jurídico. Em caso de dúvida, procure um profissional de direito.
-        </li>
-      </ol>
-      <p class="env-ficha" id="env-ficha" hidden></p>
-    </dialog>
+    {% if usuario %}
+      <!-- JANELA "Este PDF já foi analisado" (só com a conta aberta). Antes de enviar, o enviar-pdf.js calcula a
+           impressão digital do arquivo (SHA-256) e pergunta ao servidor se ela já está no histórico. Se estiver, esta
+           janela abre e a análise só segue depois que a pessoa marca a caixinha e confirma -->
+      <dialog
+        class="env-dialogo env-repetido"
+        id="env-repetido"
+        aria-labelledby="env-repetido-titulo"
+        aria-describedby="env-repetido-texto"
+      >
+        <div class="env-dialogo-topo">
+          <h2 id="env-repetido-titulo">Este PDF já foi analisado</h2>
+          <button class="env-fechar" type="button" data-fechar aria-label="Fechar">×</button>
+        </div>
+        <p class="env-repetido-texto" id="env-repetido-texto">
+          O arquivo <b id="env-repetido-nome"></b> já tem uma análise no seu histórico, feita em
+          <span id="env-repetido-quando"></span>. Se enviar de novo, ele ganha uma segunda análise.
+        </p>
+        <a class="env-repetido-anterior" id="env-repetido-link" href="/conta" target="_blank" rel="noopener">
+          Ver a análise anterior <span class="so-leitor">(abre em outra aba)</span>
+        </a>
+        <form class="env-repetido-formulario" id="env-repetido-formulario" method="dialog">
+          <label class="env-repetido-caixa">
+            <input type="checkbox" id="env-repetido-marcar" autofocus />
+            <span>Entendi e quero analisar este PDF de novo.</span>
+          </label>
+          <p class="env-repetido-dica" id="env-repetido-dica">Marque a caixa acima para continuar.</p>
+          <div class="env-repetido-botoes">
+            <button class="env-repetido-cancelar" type="button" data-fechar>Cancelar</button>
+            <button
+              class="env-botao env-repetido-confirmar"
+              id="env-repetido-confirmar"
+              type="submit"
+              value="confirmar"
+              aria-disabled="true"
+              aria-describedby="env-repetido-dica"
+            >
+              Analisar de novo
+            </button>
+          </div>
+        </form>
+      </dialog>
+    {% endif %}
 
     {% include "rodape.html" %}
 

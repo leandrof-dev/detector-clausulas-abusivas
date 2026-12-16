@@ -6,9 +6,11 @@
      - o botão "Menu" do celular e do tablet (até 900px): os links ficam dentro dele e abrem numa lista embaixo do
        botão, no mesmo formato do painel de acessibilidade. O estado aberto/fechado é o aria-expanded do botão (o CSS
        esconde a lista quando ele está "false");
-     - o login simulado: o clique recolhe o "Login" azul e deixa só o bonequinho (aria-pressed="true"); outro clique
-       volta. É só o visual, por enquanto: não existe página de login e nada é salvo.
+     - o login: sem conta aberta, a cápsula azul "Login" leva à página Entrar; com a conta aberta, fica só o
+       bonequinho com a bolinha verde (data-conectado), que leva a Minha conta. Logo depois de entrar, o servidor
+       manda o botão aberto (data-recolher) e ele se recolhe sozinho depois de um instante.
    O visual fica no comum.css (seção 2). */
+import { movimentoReduzido } from './utilidades.js';
 
 /* ---------- botão "Menu" (celular e tablet) ---------- */
 
@@ -110,15 +112,21 @@ function acompanharRolagem(menu) {
   });
 }
 
-/* ---------- login simulado ---------- */
+/* ---------- login ---------- */
 
-/** Cada clique troca entre "Login" (a cápsula azul com o bonequinho) e "conectado" (só o bonequinho, com a bolinha
-    verde). O leitor de tela ouve "Login, botão, pressionado" ou "não pressionado". Ex.: ligarLogin(botao) */
-function ligarLogin(botao) {
-  botao.addEventListener('click', () => {
-    const conectado = botao.getAttribute('aria-pressed') !== 'true';
-    botao.setAttribute('aria-pressed', String(conectado));
-  });
+/** Logo depois de entrar (data-recolher, posto pelo servidor), o botão chega como a cápsula azul "Login" e, depois de
+    um instante, o "Login" se recolhe para dentro do bonequinho e a bolinha verde aparece (data-conectado). Com as
+    animações pausadas, ele já fica recolhido. O nome para o leitor de tela é sempre "Minha conta" (aria-label).
+    Ex.: recolherLogin(menu.querySelector('.login')) */
+function recolherLogin(botao) {
+  const recolher = () => {
+    botao.removeAttribute('data-recolher');
+    botao.setAttribute('data-conectado', '');
+  };
+  if (botao && botao.hasAttribute('data-recolher')) {
+    if (movimentoReduzido()) recolher();
+    else setTimeout(recolher, 900);
+  }
 }
 
 /** Liga o menu inteiro: a pílula, o vidro com a página rolada, o botão "Menu" do celular e o login.
@@ -129,6 +137,6 @@ export function iniciarMenu() {
     ligarBotaoMenu(menu.querySelector('.menu-paginas'));
     ligarPilula(menu.querySelector('.menu-links'));
     acompanharRolagem(menu);
-    ligarLogin(menu.querySelector('.login'));
+    recolherLogin(menu.querySelector('.login'));
   }
 }

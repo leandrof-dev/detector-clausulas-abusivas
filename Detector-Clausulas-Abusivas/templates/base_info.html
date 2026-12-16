@@ -1,7 +1,9 @@
 <!doctype html>
-<!-- Molde das páginas informativas (FAQ, Sobre nós, Contato e Políticas e termos): menu, fundo e rodapé iguais aos das
-     outras páginas (templates/menu.html e templates/rodape.html). Cada página só preenche o título e o conteúdo; a
-     página atual do menu vem da rota, no app.py (pagina_atual). -->
+<!-- Molde das páginas informativas (FAQ, Sobre nós, Contato e Políticas e termos) e das páginas da conta (Entrar,
+     Minha conta e cada análise guardada): menu, fundo e rodapé iguais aos das outras páginas (templates/menu.html e
+     templates/rodape.html). Cada página preenche o título e o conteúdo; a página atual do menu vem da rota
+     (pagina_atual). As páginas da conta também trocam a classe do <body>, juntam o conta.css (bloco estilos) e usam o
+     próprio script (bloco script). -->
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
@@ -16,8 +18,9 @@
     <link rel="stylesheet" href="/static/css/comum.css" />
     <link rel="stylesheet" href="/static/css/enviar-pdf.css" />
     <link rel="stylesheet" href="/static/css/paginas.css" />
+    {% block estilos %}{% endblock %}
   </head>
-  <body class="pagina-envio pagina-info">
+  <body class="{% block classe_do_corpo %}pagina-envio pagina-info{% endblock %}">
     <!-- atalho para quem navega pelo teclado: aparece com o Tab e pula o menu -->
     <a class="pular-para-conteudo" href="#env-principal">Pular para o conteúdo</a>
     <header class="env-topo">
@@ -30,7 +33,9 @@
 
     {% include "rodape.html" %}
 
+    {% block script %}
     <!-- o menu do celular, o botão "Acessibilidade" e os cartões que inclinam com o mouse, como nas outras páginas -->
     <script type="module" src="/static/js/paginas.js"></script>
+    {% endblock %}
   </body>
 </html>

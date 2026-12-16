@@ -1,4 +1,8 @@
-/* Página "Envie seu PDF": escolhe o arquivo, manda para o servidor (POST /ler-pdf) e mostra o resultado em 3 faixas.
+/* Página "Envie seu PDF": escolhe o arquivo, manda para o servidor (POST /ler-pdf) e mostra o resultado em 3 faixas
+   (preenchidas pelo comum/resultado.js, o mesmo das análises guardadas na conta).
+   Com a conta aberta, antes de mandar o arquivo, confere se este PDF já está no histórico: se estiver, abre a janela
+   "Este PDF já foi analisado" e só manda depois que a pessoa marca a caixinha e confirma. Depois da análise, avisa
+   que ela ficou guardada em Minha conta.
    Todo texto que vem do servidor entra na página com textContent (nunca innerHTML): o contrato não consegue
    injetar HTML na página. A calculadora fica em calculadora.js; a pasta 3D da faixa "Tabela Price", logo abaixo
    dela, em documento-3d.js (baixada, com o Three.js, só quando a pessoa chega perto). O PDF 3D ao lado da janela de
@@ -8,9 +12,10 @@ import { iniciarAcessibilidade } from './comum/acessibilidade.js';
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from './comum/desempenho.js';
 import { iniciarMenu } from './comum/menu.js';
-import { alturaDoMenu, movimentoReduzido, quandoChegarPerto, telaComMouse } from './comum/utilidades.js';
+import { elementosDoResultado, ligarJanelaDaNota, preencherResultado } from './comum/resultado.js';
+import { alturaDoMenu, criar, movimentoReduzido, quandoChegarPerto, telaComMouse } from './comum/utilidades.js';
 
-/* ---------- textos, cores e elementos da tela ---------- */
+/* ---------- textos e elementos da tela ---------- */
 
 /** Mensagens da tela, todas juntas para ficar fácil de mudar. Em telas de toque (celular), a área de envio não fala
     em arrastar nem em clicar: "Toque para escolher o arquivo". */
@@ -29,6 +34,7 @@ function textosDaTela(limiteEmMb) {
     grandeDemaisNoServidor:
       'O PDF é grande demais para o servidor. Na versão publicada na internet, o limite é de 4 MB.',
     demorouDemais: 'A análise demorou mais do que o servidor permite. Tente de novo em instantes ou use um PDF menor.',
+    conferindo: 'Conferindo se este PDF já está no seu histórico…',
     carregando: 'Lendo o contrato e comparando com a base. Isso pode levar até um minuto…',
     falhaDeRede: 'Não consegui falar com o servidor. Confira se o site está rodando e tente de novo.',
     respostaInesperada: 'O servidor respondeu algo inesperado. Tente de novo.',
@@ -36,26 +42,12 @@ function textosDaTela(limiteEmMb) {
   return textos;
 }
 
-/** Cor e nome de cada nível de um ponto. */
-function niveisDosPontos() {
-  const niveis = {
-    atencao: { cor: '#ff5566', nome: 'Atenção' },
-    verificar: { cor: '#ffb454', nome: 'Verificar' },
-    ok: { cor: '#3ff0a6', nome: 'Tudo certo' },
-  };
-  return niveis;
-}
-
-/** Cor da nota: vermelho abaixo de 45, roxo abaixo de 75, verde daí em diante. */
-function corDaNota(nota) {
-  const cor = nota < 45 ? '#ff5566' : nota < 75 ? '#a78bfa' : '#3ff0a6';
-  return cor;
-}
-
-/** Os elementos da página que o código usa. */
+/** Os elementos da página que o código usa: a janela de envio, as 3 faixas do resultado (comum/resultado.js) e a
+    janela "Este PDF já foi analisado" (só existe com a conta aberta). */
 function elementosDaTela() {
   const porId = (id) => document.getElementById(id);
   const tela = {
+    ...elementosDoResultado(),
     principal: porId('env-principal'),
     formulario: porId('env-formulario'),
     areaDeSoltar: porId('env-solta'),
@@ -67,26 +59,16 @@ function elementosDaTela() {
     carregando: porId('env-estado'),
     carregandoTexto: porId('env-estado-texto'),
     erro: porId('env-erro'),
-    resultado: porId('env-resultado'),
-    tipo: porId('env-leitura-tipo'),
-    manchete: porId('env-manchete'),
-    resumo: porId('env-resumo'),
-    paginas: porId('env-fato-paginas'),
-    caracteres: porId('env-fato-caracteres'),
-    avisos: porId('env-avisos'),
-    contagem: porId('env-contagem'),
-    lista: porId('env-lista'),
-    vazio: porId('env-vazio'),
-    faixaNota: porId('env-faixa-nota'),
-    rosca: porId('env-rosca-valor'),
-    roscaNumero: porId('env-rosca-numero'),
-    situacao: porId('env-nota-situacao'),
-    notaTexto: porId('env-nota-texto'),
-    barras: porId('env-barras'),
-    base: porId('env-base'),
-    comoNota: porId('env-como-nota'),
-    dialogo: porId('env-dialogo'),
-    ficha: porId('env-ficha'),
+    guardada: porId('env-guardada'), // "Análise guardada no seu histórico", na faixa da leitura
+    guardadaLink: porId('env-guardada-link'),
+    repetido: porId('env-repetido'), // a janela "Este PDF já foi analisado"
+    repetidoNome: porId('env-repetido-nome'),
+    repetidoQuando: porId('env-repetido-quando'),
+    repetidoLink: porId('env-repetido-link'),
+    repetidoFormulario: porId('env-repetido-formulario'),
+    repetidoMarcar: porId('env-repetido-marcar'),
+    repetidoDica: porId('env-repetido-dica'),
+    repetidoConfirmar: porId('env-repetido-confirmar'),
     pdf3d: porId('env-pdf-3d'), // o PDF 3D ao lado da janela de envio (comum/pdf-3d.js)
     pastaDaTabelaPrice: porId('price-documento'), // a pasta 3D da última faixa (documento-3d.js)
   };
@@ -94,14 +76,6 @@ function elementosDaTela() {
 }
 
 /* ---------- pequenas ajudas ---------- */
-
-/** Cria um elemento com classe e texto (sempre como texto puro). */
-function criar(tag, classe, texto) {
-  const elemento = document.createElement(tag);
-  if (classe) elemento.className = classe;
-  if (texto !== undefined) elemento.textContent = texto;
-  return elemento;
-}
 
 /** Tamanho do arquivo para mostrar na tela. Ex.: 1536 → "1,5 KB"; 3145728 → "3,0 MB" */
 function formatarTamanho(bytes) {
@@ -112,10 +86,12 @@ function formatarTamanho(bytes) {
   return texto;
 }
 
-/** Número com separador de milhar. Ex.: 42553 → "42.553" */
-function formatarNumero(numero) {
-  const texto = Number(numero).toLocaleString('pt-BR');
-  return texto;
+/** Um endereço deste site que veio do servidor (ex.: "/conta/analises/…"), ou `reserva` se ele não começar com uma
+    barra só (o navegador leria "//outro.site" e "/\outro.site" como outro site).
+    Ex.: enderecoDoSite('//outro.site', '/conta') → '/conta' */
+function enderecoDoSite(endereco, reserva) {
+  const certo = typeof endereco === 'string' && /^\/(?![/\\])/.test(endereco) ? endereco : reserva;
+  return certo;
 }
 
 function mostrarErro(estado, mensagem) {
@@ -193,12 +169,103 @@ function escolherArquivo(estado, arquivo) {
   atualizarJanelaDeEnvio(estado);
 }
 
+/* ---------- PDF repetido (só com a conta aberta) ---------- */
+
+/** Impressão digital do arquivo (SHA-256, em 64 letras e números), calculada no navegador: o mesmo PDF sempre dá o
+    mesmo código, igual ao que o servidor calcula (banco.py, calcular_hash). Ex.: await impressaoDigital(pdf) →
+    "9f86d081884c7d65…" */
+async function impressaoDigital(arquivo) {
+  const resumo = await crypto.subtle.digest('SHA-256', await arquivo.arrayBuffer());
+  const codigo = [...new Uint8Array(resumo)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  return codigo;
+}
+
+/** Pergunta ao servidor se este PDF já está no histórico, antes de mandar o arquivo inteiro: vai só a impressão
+    digital (GET /conta/pdf-repetido?hash=…). Devolve a análise anterior ({ nome, quando, endereco }) ou null.
+    Sem conta, sem o crypto.subtle (página sem HTTPS) ou com qualquer falha, devolve null: o servidor confere de novo
+    quando o PDF chega (resposta 409) e, se nem isso der certo, a análise segue normalmente. */
+async function procurarPdfRepetido(estado) {
+  let repetido = null;
+  if (estado.conectado && window.crypto && crypto.subtle) {
+    try {
+      const codigo = await impressaoDigital(estado.arquivo);
+      const resposta = await fetch(`/conta/pdf-repetido?hash=${codigo}`, { headers: { Accept: 'application/json' } });
+      const corpo = resposta.ok ? await lerJson(resposta) : null;
+      repetido = corpo && corpo.repetido ? corpo.repetido : null;
+    } catch {
+      repetido = null;
+    }
+  }
+  return repetido;
+}
+
+/** "Analisar de novo" só vale com a caixinha marcada: sem ela, o botão fica apagado (aria-disabled, mas continua no
+    Tab) e a dica "Marque a caixa acima para continuar." aparece embaixo da caixinha. */
+function atualizarJanelaDeRepetido(tela) {
+  const marcado = tela.repetidoMarcar.checked;
+  tela.repetidoConfirmar.setAttribute('aria-disabled', String(!marcado));
+  tela.repetidoDica.hidden = marcado;
+}
+
+/** Abre a janela "Este PDF já foi analisado" com o nome do arquivo, a data da análise anterior e o link para ela
+    (abre em outra aba, para a pessoa não perder o arquivo escolhido). A caixinha começa desmarcada e recebe o foco.
+    Ex.: abrirJanelaDeRepetido(estado, { nome: 'contrato.pdf', quando: '15 de dezembro de 2026, 14:32', ... }) */
+function abrirJanelaDeRepetido(estado, repetido) {
+  const { tela } = estado;
+  tela.repetidoNome.textContent = repetido.nome || estado.arquivo.name;
+  tela.repetidoQuando.textContent = repetido.quando || 'outro dia';
+  tela.repetidoLink.href = enderecoDoSite(repetido.endereco, '/conta');
+  tela.repetidoMarcar.checked = false;
+  tela.repetido.returnValue = '';
+  atualizarJanelaDeRepetido(tela);
+  tela.repetido.showModal();
+}
+
+/** A caixinha treme de leve quando a pessoa tenta confirmar sem marcar (data-tremer, tirado no fim da animação) e o
+    foco vai para ela. */
+function pedirAMarcacao(tela) {
+  tela.repetidoMarcar.closest('.env-repetido-caixa').setAttribute('data-tremer', '');
+  tela.repetidoMarcar.focus();
+}
+
+/** Liga a janela "Este PDF já foi analisado": a caixinha, o "Analisar de novo" (manda o PDF com a confirmação), o
+    "Cancelar", o "×" e o clique fora da janela (fecham sem mandar). */
+function ligarJanelaDeRepetido(estado) {
+  const { tela } = estado;
+  const caixa = tela.repetidoMarcar.closest('.env-repetido-caixa');
+  caixa.addEventListener('animationend', () => caixa.removeAttribute('data-tremer'));
+  tela.repetidoMarcar.addEventListener('change', () => atualizarJanelaDeRepetido(tela));
+  tela.repetidoFormulario.addEventListener('submit', (evento) => {
+    if (!tela.repetidoMarcar.checked) {
+      evento.preventDefault();
+      pedirAMarcacao(tela);
+    }
+  });
+  tela.repetido.querySelectorAll('[data-fechar]').forEach((botao) => {
+    botao.addEventListener('click', () => tela.repetido.close('cancelar'));
+  });
+  tela.repetido.addEventListener('click', (evento) => {
+    if (evento.target === tela.repetido) tela.repetido.close('cancelar'); // clicar fora da janela fecha
+  });
+  // fechou: com a confirmação, manda o PDF; sem ela, o foco volta para o "Analisar contrato" (o botão ficou
+  // desligado enquanto a página conferia o arquivo e perdeu o foco)
+  tela.repetido.addEventListener('close', () => {
+    if (tela.repetido.returnValue === 'confirmar' && tela.repetidoMarcar.checked) {
+      analisarContrato(estado, true);
+    } else {
+      tela.botao.focus();
+    }
+  });
+}
+
 /* ---------- envio ---------- */
 
-function mostrarCarregando(estado, ligado) {
+/** Liga ou desliga o "carregando" embaixo da janela de envio, com o texto do momento.
+    Ex.: mostrarCarregando(estado, true, estado.textos.carregando) */
+function mostrarCarregando(estado, ligado, texto = '') {
   estado.enviando = ligado;
   estado.tela.carregando.hidden = !ligado;
-  estado.tela.carregandoTexto.textContent = ligado ? estado.textos.carregando : '';
+  estado.tela.carregandoTexto.textContent = ligado ? texto : '';
   estado.tela.formulario.setAttribute('aria-busy', String(ligado));
   atualizarJanelaDeEnvio(estado);
 }
@@ -227,25 +294,37 @@ function mensagemDeErro(estado, resposta, corpo) {
   return mensagem;
 }
 
-async function analisarContrato(estado) {
+/** Manda o PDF para a análise e mostra o resultado. Com a conta aberta, antes confere se o PDF já está no histórico
+    (abre a janela de PDF repetido em vez de mandar); confirmouRepeticao = true quando a pessoa marcou a caixinha e
+    confirmou (o servidor também recebe a confirmação). Ex.: analisarContrato(estado) */
+async function analisarContrato(estado, confirmouRepeticao = false) {
   const problema = problemaDoArquivo(estado, estado.arquivo);
   if (!estado.enviando) {
     limparErro(estado);
     if (problema) {
       mostrarErro(estado, problema);
     } else {
-      const dados = new FormData();
-      dados.append('pdf', estado.arquivo);
-      mostrarCarregando(estado, true);
       try {
-        const resposta = await fetch('/ler-pdf', { method: 'POST', body: dados });
-        const corpo = await lerJson(resposta);
-        if (!resposta.ok) {
-          mostrarErro(estado, mensagemDeErro(estado, resposta, corpo));
-        } else if (!corpo || !corpo.leitura) {
-          mostrarErro(estado, estado.textos.respostaInesperada);
+        mostrarCarregando(estado, true, estado.conectado ? estado.textos.conferindo : estado.textos.carregando);
+        const repetido = confirmouRepeticao ? null : await procurarPdfRepetido(estado);
+        if (repetido) {
+          abrirJanelaDeRepetido(estado, repetido);
         } else {
-          mostrarResultado(estado, corpo);
+          const dados = new FormData();
+          dados.append('pdf', estado.arquivo);
+          if (confirmouRepeticao) dados.append('confirmou_repeticao', 'sim');
+          mostrarCarregando(estado, true, estado.textos.carregando);
+          const resposta = await fetch('/ler-pdf', { method: 'POST', body: dados });
+          const corpo = await lerJson(resposta);
+          if (resposta.status === 409 && corpo && corpo.repetido) {
+            abrirJanelaDeRepetido(estado, corpo.repetido); // o servidor achou o PDF no histórico
+          } else if (!resposta.ok) {
+            mostrarErro(estado, mensagemDeErro(estado, resposta, corpo));
+          } else if (!corpo || !corpo.leitura) {
+            mostrarErro(estado, estado.textos.respostaInesperada);
+          } else {
+            mostrarResultado(estado, corpo);
+          }
         }
       } catch {
         mostrarErro(estado, estado.textos.falhaDeRede);
@@ -258,151 +337,22 @@ async function analisarContrato(estado) {
 
 /* ---------- resultado ---------- */
 
+/** Mostra as 3 faixas do resultado (e, com a conta aberta, o aviso de que a análise ficou guardada) e rola até elas. */
 function mostrarResultado(estado, analise) {
-  preencherLeitura(estado.tela, analise);
-  preencherPontos(estado.tela, analise.leitura.pontos || []);
-  preencherConfiabilidade(estado.tela, analise.confiabilidade, analise);
-  estado.tela.resultado.hidden = false;
-  estado.tela.principal.classList.add('tem-resultado');
-  estado.tela.resultado.focus({ preventScroll: true });
-  rolarAte(estado.tela.resultado);
-}
-
-/** Faixa 1: a leitura da IA em linguagem simples. */
-function preencherLeitura(tela, analise) {
-  const leitura = analise.leitura;
-  const avisos = [...(analise.avisos || [])];
-  if (analise.registro && analise.registro.aviso) avisos.push(analise.registro.aviso);
-  tela.tipo.textContent = leitura.tipo_documento || '';
-  tela.manchete.textContent = leitura.manchete || '';
-  tela.resumo.replaceChildren(...(leitura.resumo || []).map((frase) => criar('li', '', frase)));
-  tela.paginas.textContent = `${formatarNumero(analise.paginas)} ${analise.paginas === 1 ? 'página' : 'páginas'}`;
-  tela.caracteres.textContent = `${formatarNumero(analise.caracteres)} caracteres lidos`;
-  tela.avisos.textContent = avisos.join(' ');
-  tela.avisos.hidden = avisos.length === 0;
-}
-
-function fecharPontos(tela) {
-  tela.lista.querySelectorAll('.env-ponto').forEach((botao) => {
-    botao.setAttribute('aria-expanded', 'false');
-    botao.parentElement.querySelector('.env-detalhe').hidden = true;
-  });
-}
-
-function abrirPonto(botao) {
-  if (botao) {
-    botao.setAttribute('aria-expanded', 'true');
-    botao.parentElement.querySelector('.env-detalhe').hidden = false;
-  }
-}
-
-/** Um ponto a conferir: botão (título + nível) que abre a explicação, o trecho do contrato e a norma. */
-function criarPonto(tela, ponto, nivel, indice) {
-  const niveis = niveisDosPontos();
-  const item = criar('li');
-  const botao = criar('button', 'env-ponto');
-  const detalhe = criar('div', 'env-detalhe');
-
-  item.style.setProperty('--cor-ponto', niveis[nivel].cor);
-  botao.type = 'button';
-  botao.setAttribute('aria-expanded', 'false');
-  botao.setAttribute('aria-controls', `env-detalhe-${indice}`);
-  botao.append(
-    criar('span', 'env-ponto-cor'),
-    criar('span', 'env-ponto-titulo', ponto.titulo),
-    criar('span', 'env-ponto-nivel', niveis[nivel].nome),
-    criar('span', 'env-ponto-seta', '›'),
-  );
-  detalhe.id = `env-detalhe-${indice}`;
-  detalhe.hidden = true;
-  detalhe.append(criar('p', '', ponto.explicacao));
-  if (ponto.trecho) detalhe.append(criar('blockquote', '', `“${ponto.trecho}”`));
-  if (ponto.norma) detalhe.append(criar('span', 'selo', ponto.norma));
-  botao.addEventListener('click', () => {
-    const abrir = botao.getAttribute('aria-expanded') !== 'true';
-    fecharPontos(tela);
-    if (abrir) abrirPonto(botao);
-  });
-  item.append(botao, detalhe);
-  return item;
-}
-
-/** Faixa 2: lista de pontos (um abre por vez) e a contagem por nível. */
-function preencherPontos(tela, pontos) {
-  const niveis = niveisDosPontos();
-  const contagem = { atencao: 0, verificar: 0, ok: 0 };
-  const itens = pontos.map((ponto, indice) => {
-    const nivel = niveis[ponto.nivel] ? ponto.nivel : 'verificar';
-    contagem[nivel] += 1;
-    return criarPonto(tela, ponto, nivel, indice);
-  });
-  const resumoDaContagem = ['atencao', 'verificar', 'ok']
-    .filter((nivel) => contagem[nivel] > 0)
-    .map((nivel) => {
-      const etiqueta = criar('span', '', `${contagem[nivel]} ${niveis[nivel].nome.toLowerCase()}`);
-      const bolinha = criar('i');
-      bolinha.style.setProperty('--cor-ponto', niveis[nivel].cor);
-      etiqueta.prepend(bolinha);
-      return etiqueta;
-    });
-
-  tela.lista.replaceChildren(...itens);
-  tela.contagem.replaceChildren(...resumoDaContagem);
-  tela.vazio.hidden = pontos.length > 0;
-  abrirPonto(tela.lista.querySelector('.env-ponto'));
-}
-
-/** Uma barra do gráfico: assunto, trilho com a similaridade e o número. */
-function criarBarra(item) {
-  const linha = criar('li', 'env-barra-linha');
-  const trilho = criar('div', 'env-barra-trilho');
-  const preenchido = criar('i');
-  trilho.append(preenchido);
-  linha.append(criar('span', '', item.rotulo), trilho, criar('span', 'env-barra-valor', `${item.similaridade}%`));
-  // espera dois quadros para a barra "crescer" com animação
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      preenchido.style.width = `${item.similaridade}%`;
-    }),
-  );
-  return linha;
-}
-
-/** Faixa 3: nota, rosca e barras por assunto. */
-function preencherConfiabilidade(tela, dados, analise) {
-  const cor = dados.disponivel ? corDaNota(dados.nota) : '#8d99ae';
-  const valor = dados.disponivel ? dados.nota : 0;
-  const medidos = (dados.itens || []).filter((item) => item.similaridade !== null && item.similaridade !== undefined);
-
-  tela.faixaNota.style.setProperty('--cor', cor);
-  tela.barras.replaceChildren(...medidos.map(criarBarra));
-  if (dados.disponivel) {
-    tela.roscaNumero.textContent = String(dados.nota);
-    tela.situacao.textContent = `Nota ${dados.nota} de 100`;
-    tela.notaTexto.textContent =
-      'Quanto maior, mais as cláusulas deste contrato se parecem com as de contratos já analisados. Notas baixas indicam um contrato fora do comum.';
-  } else {
-    tela.roscaNumero.textContent = '–';
-    tela.situacao.textContent = 'Sem nota por enquanto';
-    tela.notaTexto.textContent = dados.mensagem || 'Não foi possível calcular a nota.';
-  }
-  tela.rosca.style.display = dados.disponivel ? '' : 'none'; // sem nota, o arco some (a ponta redonda viraria um pontinho)
-  tela.rosca.style.stroke = cor;
-  tela.rosca.style.strokeDasharray = '0 100';
-  requestAnimationFrame(() =>
-    requestAnimationFrame(() => {
-      tela.rosca.style.strokeDasharray = `${valor} 100`;
-    }),
-  );
-  tela.base.textContent = `Base de comparação: ${formatarNumero(dados.base)} ${dados.base === 1 ? 'contrato' : 'contratos'} (mínimo para a nota: ${formatarNumero(dados.minimo)}).`;
-  tela.ficha.textContent = `Modelo de IA: ${analise.modelo || '—'} · versão das instruções: ${analise.versao_prompt || '—'}`;
-  tela.ficha.hidden = false;
+  const { tela } = estado;
+  const guardada = analise.historico && analise.historico.endereco;
+  preencherResultado(tela, analise);
+  tela.guardada.hidden = !guardada;
+  if (guardada) tela.guardadaLink.href = enderecoDoSite(analise.historico.endereco, '/conta');
+  tela.principal.classList.add('tem-resultado');
+  tela.resultado.focus({ preventScroll: true });
+  rolarAte(tela.resultado);
 }
 
 /* ---------- início ---------- */
 
-/** Liga a página: escolha do arquivo (clique ou arrastar), envio, janela "Como é calculada?", a calculadora, os
-    cartões 3D, o PDF 3D ao lado da janela de envio e a pasta 3D da tabela Price. */
+/** Liga a página: escolha do arquivo (clique ou arrastar), envio, as janelas "Como é calculada?" e "Este PDF já foi
+    analisado", a calculadora, os cartões 3D, o PDF 3D ao lado da janela de envio e a pasta 3D da tabela Price. */
 function iniciarPaginaDeEnvio() {
   const tela = elementosDaTela();
   const limiteEmMb = Number(tela.formulario.dataset.limiteMb || 50); // vem do servidor (app.py)
@@ -410,6 +360,7 @@ function iniciarPaginaDeEnvio() {
     tela,
     textos: textosDaTela(limiteEmMb),
     limiteEmBytes: limiteEmMb * 1024 * 1024,
+    conectado: tela.formulario.hasAttribute('data-conectado') && tela.repetido !== null, // conta aberta (servidor)
     arquivo: null,
     enviando: false,
     arrastando: false, // um arquivo está sendo arrastado por cima da área de envio
@@ -425,10 +376,8 @@ function iniciarPaginaDeEnvio() {
     evento.preventDefault();
     analisarContrato(estado);
   });
-  tela.comoNota.addEventListener('click', () => tela.dialogo.showModal());
-  tela.dialogo.addEventListener('click', (evento) => {
-    if (evento.target === tela.dialogo) tela.dialogo.close(); // clicar fora da janela fecha
-  });
+  ligarJanelaDaNota(tela);
+  if (estado.conectado) ligarJanelaDeRepetido(estado);
   // arrastar e soltar: o navegador não pode abrir o PDF por conta própria se ele cair fora da área
   window.addEventListener('dragover', (evento) => evento.preventDefault());
   window.addEventListener('drop', (evento) => evento.preventDefault());

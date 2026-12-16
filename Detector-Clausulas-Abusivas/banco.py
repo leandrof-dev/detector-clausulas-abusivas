@@ -1,5 +1,6 @@
 # Guarda os envios no Supabase, nas tabelas: o texto do contrato (com os dados pessoais escondidos), a análise e as
 # cláusulas. O PDF não é guardado: ele é lido na memória e descartado depois da leitura.
+# Com login, cada análise também vai para o histórico da conta (tabela historico, da migração criar_historico).
 # Teste de conexão (só lê, não grava nada):  python banco.py
 
 import hashlib                       # "impressão digital" (hash) do PDF. Ex.: hashlib.sha256(b"abc").hexdigest()
@@ -193,6 +194,114 @@ def buscar_clausulas_de_outros_contratos(vetor, hash_excluido, limite=3, tipo=No
 
     parecidas = resposta.data
     return parecidas
+
+
+def guardar_no_historico(usuario_id, nome_arquivo, hash_pdf, resumo, resultado, *, contrato_id=None, analise_id=None):
+    """Guarda uma análise no histórico da conta (tabela historico) e devolve o id dela.
+
+    resumo: o que a lista de Minha conta mostra (tipo do documento, manchete, pontos de cada nível e nota).
+    resultado: a análise completa, como a página de envio mostra, para abrir de novo depois.
+    contrato_id e analise_id (sempre com o nome, como contrato_id=...): os registros do mesmo envio nas tabelas
+    contratos e analises, ou None.
+    """
+    linha = {
+        "usuario_id": usuario_id,
+        "nome_arquivo": nome_arquivo,
+        "hash_sha256": hash_pdf,
+        "contrato_id": contrato_id,
+        "analise_id": analise_id,
+        "resumo": resumo,
+        "resultado": resultado,
+    }
+    cliente = conectar_supabase()
+
+    try:
+        resposta = cliente.table("historico").insert(linha).execute()
+    except Exception as erro:
+        raise BancoErro(f"Não consegui guardar a análise no histórico: {erro}") from erro
+
+    historico_id = resposta.data[0]["id"]
+    return historico_id
+
+
+def listar_historico(usuario_id, limite=100):
+    """As análises da conta, da mais nova para a mais antiga, sem o resultado completo (que é pesado).
+    Cada item tem id, criado_em, nome_arquivo e resumo.
+    """
+    cliente = conectar_supabase()
+
+    try:
+        resposta = (
+            cliente.table("historico")
+            .select("id, criado_em, nome_arquivo, resumo")
+            .eq("usuario_id", usuario_id)
+            .order("criado_em", desc=True)
+            .limit(limite)
+            .execute()
+        )
+    except Exception as erro:
+        raise BancoErro(f"Não consegui ler o histórico: {erro}") from erro
+
+    analises = resposta.data
+    return analises
+
+
+def buscar_no_historico(historico_id, usuario_id):
+    """Uma análise do histórico, com o resultado completo, só se ela for da conta de usuario_id.
+    Devolve None se ela não existir ou for de outra conta.
+    """
+    cliente = conectar_supabase()
+
+    try:
+        resposta = (
+            cliente.table("historico")
+            .select("id, criado_em, nome_arquivo, resumo, resultado")
+            .eq("id", historico_id)
+            .eq("usuario_id", usuario_id)
+            .limit(1)
+            .execute()
+        )
+    except Exception as erro:
+        raise BancoErro(f"Não consegui abrir a análise do histórico: {erro}") from erro
+
+    analise = resposta.data[0] if resposta.data else None
+    return analise
+
+
+def achar_pdf_repetido(usuario_id, hash_pdf):
+    """A análise mais recente que a conta já fez do mesmo PDF (mesma impressão digital), com id, criado_em e
+    nome_arquivo, ou None.
+    """
+    cliente = conectar_supabase()
+
+    try:
+        resposta = (
+            cliente.table("historico")
+            .select("id, criado_em, nome_arquivo")
+            .eq("usuario_id", usuario_id)
+            .eq("hash_sha256", hash_pdf)
+            .order("criado_em", desc=True)
+            .limit(1)
+            .execute()
+        )
+    except Exception as erro:
+        raise BancoErro(f"Não consegui procurar o PDF no histórico: {erro}") from erro
+
+    anterior = resposta.data[0] if resposta.data else None
+    return anterior
+
+
+def apagar_do_historico(historico_id, usuario_id):
+    """Apaga uma análise do histórico, só se ela for da conta de usuario_id. Devolve True se apagou."""
+    cliente = conectar_supabase()
+
+    try:
+        resposta = cliente.table("historico").delete().eq("id", historico_id).eq("usuario_id", usuario_id).execute()
+    except Exception as erro:
+        raise BancoErro(f"Não consegui apagar a análise do histórico: {erro}") from erro
+
+    apagou = bool(resposta.data)
+    return apagou
 
 
 def testar_conexao():
