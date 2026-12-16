@@ -6,7 +6,10 @@
      cookies) vem numa caixa, uma embaixo da outra (paginas.css, "Políticas e termos"). O que está escrito aqui segue o
      que o código faz: anonimizar_texto (ia.py) esconde CPF, CNPJ, e-mail e telefone; guardar_contrato (banco.py)
      guarda só o texto, as cláusulas e a análise, e o PDF é descartado; a calculadora roda no navegador; a fonte vem
-     do próprio site; e o único dado salvo no navegador é a escolha de acessibilidade (localStorage). -->
+     do próprio site; a conta (conta.py e login.py, com o Supabase Auth) guarda o e-mail e o histórico (tabela
+     historico, com a impressão digital do PDF); o cookie "sessao" só existe com o login (30 dias depois de entrar);
+     e o navegador guarda a escolha de acessibilidade (localStorage) e, por um instante, o e-mail levado de uma tela
+     do login para a outra (sessionStorage, entrar.js). -->
 
 <!-- 1 · Abertura e termos de uso -->
 <section
@@ -67,6 +70,11 @@
           contrato e no CET informado pelo banco.
         </li>
         <li>
+          <b>A conta é opcional.</b>
+          A análise funciona sem conta. Com ela, as suas análises ficam guardadas em Minha conta. Dá para entrar com
+          e-mail e senha, com um código ou um link mandado por e-mail ou com o Google. Guarde a sua senha só para você.
+        </li>
+        <li>
           <b>Use com responsabilidade.</b>
           Envie só contratos que você pode compartilhar e não tente sobrecarregar nem invadir o site.
         </li>
@@ -95,7 +103,8 @@
     <span class="etiqueta">Privacidade</span>
     <h2 id="politicas-privacidade">O seu contrato<br /><span class="destaque">tratado com cuidado.</span></h2>
     <p class="subtitulo">
-      O que acontece com o PDF que você envia, quem participa da análise e como pedir para apagar os seus dados.
+      O que acontece com o PDF que você envia, o que a sua conta guarda, quem participa da análise e como pedir para
+      apagar os seus dados.
     </p>
     <div class="traco"></div>
     <p class="observacao">Os seus direitos seguem a Lei Geral de Proteção de Dados (Lei&nbsp;13.709/2018).</p>
@@ -118,14 +127,34 @@
           contratos. O resto, inclusive o PDF, é descartado. Nomes e endereços ainda não são escondidos.
         </li>
         <li>
+          <b>Se você criar uma conta.</b>
+          Guardamos o seu e-mail e, se você criar uma, a senha, que o Supabase guarda embaralhada (nem nós conseguimos
+          ler). Com a conta aberta, cada análise também vai para o seu histórico: o nome do arquivo, a data, o
+          resultado e a impressão digital do PDF, um código calculado a partir do arquivo que serve só para avisar
+          quando você envia o mesmo PDF duas vezes. O PDF continua sendo descartado.
+        </li>
+        <li>
+          <b>Entrar com o Google.</b>
+          O Google informa o seu nome, o seu e-mail e a foto do perfil, que ficam junto da sua conta no Supabase. O
+          site usa só o e-mail. A sua senha do Google e o resto da sua conta Google ficam com o Google.
+        </li>
+        <li>
+          <b>E-mails do login.</b>
+          Só mandamos os e-mails que você pede: a confirmação da conta, o código ou o link para entrar e o link para
+          criar uma senha nova. Eles sempre saem do endereço detector.clausulas@gmail.com. Nada de propaganda.
+        </li>
+        <li>
           <b>Para que usamos.</b>
-          Para fazer a análise e para comparar o seu contrato com os que já foram analisados (é daí que vem a nota de
-          confiabilidade). Não vendemos os dados, não usamos para anúncios e não repassamos a bancos ou financeiras.
+          Para fazer a análise, para comparar o seu contrato com os que já foram analisados (é daí que vem a nota de
+          confiabilidade) e, com a conta, para mostrar o seu histórico. Não vendemos os dados, não usamos para anúncios
+          e não repassamos a bancos ou financeiras.
         </li>
         <li>
           <b>Quem participa.</b>
           A Vercel hospeda o site e, como em qualquer site, registra os acessos. A OpenAI lê o texto do contrato, já
-          com os dados escondidos. O Supabase guarda esse texto e a análise num banco de dados privado.
+          com os dados escondidos. O Supabase guarda esse texto e a análise num banco de dados privado e cuida das
+          contas: o login, as senhas e os e-mails do login. O Gmail, do Google, entrega esses e-mails. Fora isso, o
+          Google participa só se você entrar com ele.
         </li>
         <li>
           <b>A calculadora não envia nada.</b>
@@ -138,13 +167,20 @@
         </li>
         <li>
           <b>Por quanto tempo.</b>
-          Os dados ficam guardados enquanto o Detector existir, porque formam a base de comparação de contratos. Eles
-          são apagados antes disso se você pedir, ou se algum problema exigir, como uma falha de segurança.
+          Os contratos ficam guardados enquanto o Detector existir, porque formam a base de comparação. A conta e o
+          histórico ficam enquanto a conta existir. Tudo é apagado antes disso se você pedir, ou se algum problema
+          exigir, como uma falha de segurança.
+        </li>
+        <li>
+          <b>Apagar do histórico.</b>
+          Em Minha conta, cada análise tem o botão Apagar: ela sai do seu histórico na hora. O texto do contrato, já com
+          os dados escondidos, continua na base de comparação, como acontece com quem envia sem conta.
         </li>
         <li>
           <b>Seus direitos.</b>
-          Você pode pedir para ver, corrigir ou apagar os seus dados. Escreva pela
-          <a href="/contato">página Contato</a> com o nome do arquivo e o dia do envio, para acharmos o seu contrato.
+          Você pode pedir para ver, corrigir ou apagar os seus dados, inclusive a conta inteira e os contratos da base.
+          Escreva pela <a href="/contato">página Contato</a> com o e-mail da conta ou, se enviou sem conta, com o nome
+          do arquivo e o dia do envio, para acharmos o seu contrato.
         </li>
       </ul>
     </div>
@@ -163,8 +199,8 @@
     <span class="etiqueta">Cookies</span>
     <h2 id="politicas-cookies">Nada de <span class="destaque">rastreamento.</span></h2>
     <p class="subtitulo">
-      O site não usa cookies de propaganda nem de estatística. O que fica guardado no seu navegador é só a sua
-      escolha de acessibilidade.
+      O site não usa cookies de propaganda nem de estatística. No seu navegador ficam a sua escolha de acessibilidade
+      e, só se você usar o login, o cookie que mantém você conectado.
     </p>
     <div class="traco"></div>
 
@@ -185,10 +221,22 @@
           navegação.
         </li>
         <li>
+          <b>O cookie do login.</b>
+          Só quando você usa o login, o site guarda um cookie chamado “sessao”. Ele lembra em que passo do login você
+          está e, depois que você entra, mantém você conectado por até 30 dias. Ele só vai para o próprio Detector, não
+          pode ser lido por scripts e é apagado quando você clica em Sair.
+        </li>
+        <li>
           <b>Suas escolhas de acessibilidade.</b>
           O tamanho do texto, o alto contraste e a pausa das animações ficam guardados no seu navegador
           (localStorage), para valer em todas as páginas. Eles não saem do seu aparelho, e o botão “Restaurar o padrão”
           do painel de Acessibilidade apaga tudo.
+        </li>
+        <li>
+          <b>O e-mail de uma tela para a outra.</b>
+          Na página de login, quando você troca entre Entrar e Criar conta ou clica em “Esqueci a senha” ou em “Receber
+          um código por e-mail”, o e-mail digitado fica guardado nesta aba do navegador (sessionStorage) só até a
+          próxima tela abrir, para ela já chegar preenchida.
         </li>
       </ul>
     </div>

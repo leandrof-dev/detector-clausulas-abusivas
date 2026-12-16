@@ -374,10 +374,11 @@ body {
   gap: 12px;
   animation: menu-chegar 0.6s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-/* login simulado (templates/menu.html, comum/menu.js): uma cápsula azul com "Login" e o bonequinho na ponta direita.
-   Clicado (aria-pressed="true"), o "Login" se recolhe para dentro do bonequinho, que fica sozinho no canto, com uma
-   bolinha verde de "conectado"; outro clique volta. O azul é escuro o bastante para o texto branco (contraste 4,6
-   ou mais) */
+/* login (templates/menu.html): uma cápsula azul com "Login" e o bonequinho na ponta direita, que leva à página
+   Entrar. Com a conta aberta (data-conectado), o "Login" fica recolhido dentro do bonequinho, sozinho no canto, com a
+   bolinha verde de "conectado", e o botão leva a Minha conta. Logo depois de entrar, o botão chega aberto
+   (data-recolher) e se recolhe sozinho (comum/menu.js). O azul é escuro o bastante para o texto branco (contraste
+   4,6 ou mais) */
 .login {
   position: relative;
   isolation: isolate;
@@ -393,6 +394,7 @@ body {
   font: inherit;
   font-size: 15px;
   font-weight: 650;
+  text-decoration: none;
   cursor: pointer;
   transition:
     padding 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
@@ -454,26 +456,26 @@ body {
   scale: 0;
   transition: scale 0.3s 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.login[aria-pressed="true"] {
+.login[data-conectado] {
   padding: 0 4px;
   border-color: rgba(255, 255, 255, 0.24);
   box-shadow: none;
 }
-.login[aria-pressed="true"]::before {
+.login[data-conectado]::before {
   opacity: 0;
 }
-.login[aria-pressed="true"] .login-texto {
+.login[data-conectado] .login-texto {
   max-width: 0;
   margin-right: 0;
   opacity: 0;
 }
-.login[aria-pressed="true"] .login-icone {
+.login[data-conectado] .login-icone {
   background: rgba(47, 155, 255, 0.22);
 }
-.login[aria-pressed="true"] .login-icone::after {
+.login[data-conectado] .login-icone::after {
   scale: 1;
 }
-.login[aria-pressed="true"]:hover {
+.login[data-conectado]:hover {
   border-color: rgba(156, 200, 255, 0.7);
 }
 /* logo do menu: na ponta esquerda. Ao abrir a página, o ponteiro do O sobe a escala inteira, como quem mede; com o
@@ -1539,7 +1541,7 @@ body {
   background: none;
   box-shadow: inset 0 0 0 1px #fff;
 }
-:root[data-contraste="alto"] .login[aria-pressed="true"] .login-icone {
+:root[data-contraste="alto"] .login[data-conectado] .login-icone {
   box-shadow: none; /* sozinho, o bonequinho já tem a borda branca do botão */
 }
 @media (max-width: 900px) {

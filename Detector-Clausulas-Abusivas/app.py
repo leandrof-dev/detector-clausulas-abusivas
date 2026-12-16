@@ -1,4 +1,5 @@
 # O servidor do site: mostra as páginas e recebe os PDFs enviados.
+# As páginas da conta (Entrar, Minha conta e o histórico) ficam em conta.py, e a conversa com o login, em login.py.
 # Para abrir no computador:  python app.py   e acesse http://localhost:5000
 # Os arquivos do site (CSS, JavaScript, modelos 3D) ficam em public/static: no computador o Flask os entrega;
 # na Vercel, a pasta public/ é entregue direto pela CDN (mais rápido, com compressão e cache).
@@ -6,8 +7,19 @@
 import os    # lê as variáveis do arquivo .env. Ex.: os.getenv("CONTATO_EMAIL")
 
 from dotenv import load_dotenv    # carrega o arquivo .env para dentro do programa. Ex.: load_dotenv()
-from flask import Flask, jsonify, render_template, request    # cria o site e as rotas. Ex.: app.add_url_rule("/", ...)
+from flask import (    # cria o site e as rotas. Ex.: app.add_url_rule("/", ...)
+    Flask,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
+from banco import calcular_hash
+from conta import analise_anterior, guardar_na_conta, registrar_conta
+from login import configurar_login, usuario_conectado, usuario_da_sessao
 from main_detector import ErroDeEnvio, detectar
 
 load_dotenv()
@@ -35,8 +47,14 @@ def paginas_do_menu():
 
 def dados_de_todas_as_paginas():
     """O que todas as páginas recebem, além do que cada rota manda: a lista do menu e do rodapé
-    (templates/menu.html e templates/rodape.html)."""
-    dados = {"paginas_do_menu": paginas_do_menu()}
+    (templates/menu.html e templates/rodape.html) e quem está logado, para o botão do menu virar o ícone da conta.
+    recolher_login: a pessoa acabou de entrar, e o botão mostra a animação de virar o ícone (só uma vez)."""
+    usuario = usuario_da_sessao()
+    dados = {
+        "paginas_do_menu": paginas_do_menu(),
+        "usuario": usuario,
+        "recolher_login": bool(usuario and session.pop("acabou_de_entrar", False)),
+    }
     return dados
 
 
@@ -97,8 +115,16 @@ def perguntas_do_faq():
             "O que acontece com o meu arquivo?",
             "O site lê o texto do PDF e esconde CPF, CNPJ, e-mail e telefone. Depois, guarda só esse texto, as "
             "cláusulas, o nome do arquivo e o resultado da análise, num banco de dados privado, para comparar com "
-            "outros contratos. O PDF é descartado. Nomes e endereços ainda não são escondidos.",
+            "outros contratos. O PDF é descartado. Nomes e endereços ainda não são escondidos. Se você estiver na "
+            "sua conta, a análise também fica no seu histórico, até você apagar.",
             ("Ler a política de privacidade", "/politicas#privacidade"),
+        ),
+        (
+            "Preciso criar uma conta?",
+            "Não: a análise funciona sem conta. Com a conta, as suas análises ficam guardadas em Minha conta, para "
+            "abrir de novo quando quiser, e o site avisa se você mandar o mesmo PDF duas vezes. Dá para entrar com "
+            "e-mail e senha, com um código ou um link mandado por e-mail ou com o Google.",
+            ("Entrar ou criar uma conta", "/entrar"),
         ),
         (
             "A IA pode errar?",
@@ -111,8 +137,18 @@ def perguntas_do_faq():
 
 
 def pagina_inicio():
-    """Página inicial."""
-    pagina = render_template("index.html", pagina_atual="index")
+    """Página inicial. Se um login chegar por aqui (quando o endereço de volta não está liberado no Supabase, ele
+    manda para o endereço principal do site), passa adiante para a página certa da conta."""
+    if request.args.get("token_hash"):
+        dados = {chave: request.args[chave] for chave in ("token_hash", "type") if chave in request.args}
+        pagina = redirect(url_for("confirmar_link", **dados))
+    elif request.args.get("code") or request.args.get("error_description"):
+        nomes = ("code", "error", "error_description")
+        dados = {chave: request.args[chave] for chave in nomes if chave in request.args}
+        pagina = redirect(url_for("voltar_do_google", **dados))
+    else:
+        pagina = render_template("index.html", pagina_atual="index")
+
     return pagina
 
 
@@ -148,17 +184,30 @@ def pagina_politicas():
 
 
 def receber_pdf():
-    """Recebe o PDF enviado (campo "pdf" do formulário), roda o detector e devolve o resultado em JSON."""
+    """Recebe o PDF enviado (campo "pdf" do formulário), roda o detector e devolve o resultado em JSON.
+
+    Com login: se a pessoa já analisou este mesmo PDF, devolve 409 com a análise anterior, até ela marcar que quer
+    analisar de novo (campo "confirmou_repeticao"). Depois da análise, guarda o resultado no histórico da conta
+    (campo "historico" da resposta: o endereço da análise guardada ou o aviso de que ela não foi guardada).
+    """
     arquivo = request.files.get("pdf")
     nome_arquivo = arquivo.filename if arquivo else ""
     conteudo_pdf = arquivo.read() if arquivo else b""
+    usuario = usuario_conectado()
+    confirmou = request.form.get("confirmou_repeticao") == "sim"
+    repetido = None if confirmou else analise_anterior(usuario, calcular_hash(conteudo_pdf))
 
-    try:
-        resposta = detectar(nome_arquivo, conteudo_pdf)
-        codigo = 200
-    except ErroDeEnvio as erro:
-        resposta = {"erro": erro.mensagem}
-        codigo = erro.codigo
+    if repetido:
+        resposta = {"erro": "Você já analisou este PDF. Confirme se quer analisar de novo.", "repetido": repetido}
+        codigo = 409
+    else:
+        try:
+            resposta = detectar(nome_arquivo, conteudo_pdf)
+            resposta["historico"] = guardar_na_conta(usuario, nome_arquivo, conteudo_pdf, resposta)
+            codigo = 200
+        except ErroDeEnvio as erro:
+            resposta = {"erro": erro.mensagem}
+            codigo = erro.codigo
 
     return jsonify(resposta), codigo
 
@@ -176,10 +225,12 @@ def erro_inesperado(erro):
 
 
 def criar_app():
-    """Monta o site: limite de tamanho, endereços das páginas, a rota que recebe o PDF e o menu de todas as páginas."""
+    """Monta o site: limite de tamanho, cookie do login, endereços das páginas (também as da conta), a rota que recebe
+    o PDF e o menu de todas as páginas."""
     app = Flask(__name__, static_folder="public/static", static_url_path="/static")
     # limite do PDF + 1 MB de folga para o resto do formulário
     app.config["MAX_CONTENT_LENGTH"] = (limite_de_envio_em_mb() + 1) * 1024 * 1024
+    configurar_login(app)
 
     app.add_url_rule("/", "index", pagina_inicio)
     app.add_url_rule("/enviar_pdf", "enviar_pdf", pagina_enviar_pdf)
@@ -188,6 +239,7 @@ def criar_app():
     app.add_url_rule("/contato", "contato", pagina_contato)
     app.add_url_rule("/politicas", "politicas", pagina_politicas)
     app.add_url_rule("/ler-pdf", "ler_pdf", receber_pdf, methods=["POST"])
+    registrar_conta(app)
     app.context_processor(dados_de_todas_as_paginas)
     app.register_error_handler(413, arquivo_grande_demais)
     app.register_error_handler(500, erro_inesperado)

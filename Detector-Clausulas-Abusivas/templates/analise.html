@@ -1,0 +1,47 @@
+{% extends "base_info.html" %}
+{# UMA ANÁLISE GUARDADA (/conta/analises/<id>): o nome do arquivo e a data no alto e, embaixo, as mesmas 3 faixas do
+   resultado da página de envio (templates/resultado.html), preenchidas pelo analise.js com o resultado guardado
+   (o JSON no fim da página). Se a análise não existir mais (404) ou o banco não responder (503), fica só o aviso. #}
+{% block titulo %}{{ analise.nome if analise else "Análise não encontrada" }}{% endblock %}
+{% block classe_do_corpo %}pagina-envio pagina-info pagina-conta{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="/static/css/conta.css" />
+{% endblock %}
+{% block conteudo %}
+<section
+  class="faixa info-faixa conta-analise"
+  aria-labelledby="conta-titulo"
+  style="--cor: #7fd4ff; --cor-tela: #7fd4ff"
+>
+  <i class="fundo-faixa"></i>
+  <div class="grade conta-analise-grade">
+    <div>
+      <span class="etiqueta">Análise guardada</span>
+      {% if analise %}
+      <h1 id="conta-titulo"><span class="destaque">{{ analise.nome }}</span></h1>
+      <p class="subtitulo">Analisado em <time datetime="{{ analise.quando_iso }}">{{ analise.quando }}</time>.</p>
+      {% elif codigo_http == 503 %}
+      <h1 id="conta-titulo">Não deu para abrir <span class="destaque">agora.</span></h1>
+      <p class="subtitulo">O banco de dados não respondeu. Tente de novo daqui a pouco.</p>
+      {% else %}
+      <h1 id="conta-titulo">Esta análise <span class="destaque">não está aqui.</span></h1>
+      <p class="subtitulo">Ela foi apagada do histórico ou é de outra conta.</p>
+      {% endif %}
+      <div class="traco"></div>
+      <div class="conta-acoes">
+        <a class="conta-botao-claro" href="/conta">Voltar para Minha conta</a>
+        <a class="env-botao conta-botao" href="/enviar_pdf">Analisar outro PDF</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% if analise %}
+{% include "resultado.html" %}
+<!-- o resultado guardado, para o analise.js preencher as faixas (o tojson escapa o que poderia fechar o script) -->
+<script type="application/json" id="analise-dados">{{ resultado|tojson }}</script>
+{% endif %}
+{% endblock %}
+{% block script %}
+<!-- o menu, o botão "Acessibilidade", os cartões 3D e as faixas do resultado -->
+<script type="module" src="/static/js/analise.js"></script>
+{% endblock %}

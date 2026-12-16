@@ -1,0 +1,253 @@
+{% extends "base_info.html" %}
+{% from "campos.html" import avisos_do_servidor, botao_google, caixa_de_erro, campo_codigo, campo_email, campo_senha,
+  envelope %}
+{# A PÁGINA DE LOGIN, uma tela de cada vez (a variável "tela", mandada pelo conta.py):
+     entrar     e-mail e senha, o Google e os atalhos (código por e-mail e Esqueci a senha)
+     criar      criar a conta com e-mail e senha (ou com o Google)
+     codigo     pedir o código de acesso por e-mail
+     digitar    digitar o código que chegou (também depois de criar a conta e no Esqueci a senha com código)
+     esqueci    pedir o link de senha nova ou, como alternativa, um código para entrar
+     enviado    "Confira o seu e-mail", depois do link de senha nova
+     confirmar  o botão "Continuar" do link que chega por e-mail
+     senha      criar a senha nova (depois do Esqueci a senha) ou trocar a senha
+     desligado  o aviso de login desligado (faltam as chaves no servidor)
+   Tudo numa coluna no meio da tela: o título e, embaixo, o cartão com o formulário. O visual fica no conta.css; o olho
+   de mostrar a senha, a conferência antes de mandar, a contagem do "Mandar de novo" e o círculo girando do botão
+   ficam no entrar.js. #}
+{% set titulos = {
+  "entrar": "Entrar",
+  "criar": "Criar conta",
+  "codigo": "Entrar com um código",
+  "digitar": "Digite o código",
+  "esqueci": "Esqueci a senha",
+  "enviado": "Confira o seu e-mail",
+  "confirmar": "Continuar",
+  "senha": "Crie uma senha nova" if recuperacao else "Trocar a senha",
+  "desligado": "Login desligado",
+} %}
+{% block titulo %}{{ titulos[tela] }}{% endblock %}
+{% block classe_do_corpo %}pagina-envio pagina-info pagina-conta{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="/static/css/conta.css" />
+{% endblock %}
+{% block conteudo %}
+<section class="faixa conta-faixa" aria-labelledby="conta-titulo" style="--cor: #7fd4ff; --cor-tela: #7fd4ff">
+  <i class="fundo-faixa"></i>
+  <!-- com um erro, a página volta sem a animação de entrada (só a caixa de erro treme) -->
+  <div class="conta-coluna" {%- if erro %} data-sem-entrada{% endif %}>
+    <span class="etiqueta">Minha conta</span>
+    <h1 id="conta-titulo">
+      {%- if tela == "entrar" %}Entre na sua <span class="destaque">conta.</span>
+      {%- elif tela == "criar" %}Crie a sua <span class="destaque">conta.</span>
+      {%- elif tela == "codigo" %}Entre com um <span class="destaque">código.</span>
+      {%- elif tela in ("digitar", "enviado") %}Confira o seu <span class="destaque">e-mail.</span>
+      {%- elif tela == "esqueci" %}Esqueceu a <span class="destaque">senha?</span>
+      {%- elif tela == "confirmar" %}Falta só <span class="destaque">um clique.</span>
+      {%- elif tela == "senha" and recuperacao %}Crie uma senha <span class="destaque">nova.</span>
+      {%- elif tela == "senha" %}Troque a sua <span class="destaque">senha.</span>
+      {%- else %}O login está <span class="destaque">desligado.</span>
+      {%- endif -%}
+    </h1>
+    <p class="subtitulo conta-subtitulo" id="conta-explicacao">
+      {%- if tela == "entrar" %}Guarde as suas análises e abra de novo quando quiser.
+      {%- elif tela == "criar" %}É de graça: só o e-mail e uma senha, ou a conta do Google.
+      {%- elif tela == "codigo" %}Sem senha: mandamos um código de 6 números para o seu e-mail.
+      {%- elif tela == "digitar" and motivo == "cadastro" %}
+      Mandamos um link e um código para <b class="conta-email">{{ email }}</b>, para confirmar a conta.
+      {%- elif tela == "digitar" and motivo == "esqueci" %}
+      Mandamos um código para <b class="conta-email">{{ email }}</b>. Depois de entrar, você cria a senha nova.
+      {%- elif tela == "digitar" %}Mandamos um código para <b class="conta-email">{{ email }}</b>.
+      {%- elif tela == "enviado" %}
+      Se existir uma conta com <b class="conta-email">{{ email }}</b>, mandamos um link para criar a senha nova.
+      {%- elif tela == "esqueci" %}Mandamos um link para criar uma senha nova, ou um código para entrar agora.
+      {%- elif tela == "confirmar" and tipo == "recovery" %}Clique em Continuar para criar a sua senha nova.
+      {%- elif tela == "confirmar" %}Clique em Continuar para entrar na sua conta.
+      {%- elif tela == "senha" %}Use pelo menos 8 caracteres. Depois, é só entrar com o e-mail e a senha nova.
+      {%- else %}Faltam as chaves do login neste servidor. A análise do PDF continua funcionando sem conta.
+      {%- endif -%}
+    </p>
+
+    <!-- o cartão de vidro do site, reto (data-inclinacao="nenhuma"): a borda acende e o brilho segue o mouse -->
+    <div class="cartao conta-cartao" data-inclinacao="nenhuma">
+      {% if tela in ("entrar", "criar") %}
+      <!-- Entrar | Criar conta: a pílula clara marca a tela aberta e desliza quando a pessoa troca de uma para a
+           outra (data-de: a tela de onde ela veio) -->
+      <nav
+        class="conta-abas"
+        aria-label="Entrar ou criar conta"
+        data-aba="{{ tela }}"
+        {%- if aba_anterior and aba_anterior != tela %} data-de="{{ aba_anterior }}"{% endif %}
+      >
+        <span class="conta-abas-pilula" aria-hidden="true"></span>
+        <a href="/entrar" data-levar-email {%- if tela == "entrar" %} aria-current="page"{% endif %}>Entrar</a>
+        <a href="/criar-conta" data-levar-email {%- if tela == "criar" %} aria-current="page"{% endif %}>Criar conta</a>
+      </nav>
+      {% endif %}
+
+      {{ avisos_do_servidor() }}
+      {{ caixa_de_erro(erro) }}
+
+      {% if tela == "entrar" %}
+      {% if nao_confirmado %}
+      <form class="conta-form-linha" method="post" action="/entrar/reenviar">
+        <input type="hidden" name="email" value="{{ email }}" />
+        <input type="hidden" name="motivo" value="cadastro" />
+        <button class="conta-botao-claro" type="submit">Mandar a confirmação de novo</button>
+      </form>
+      {% endif %}
+      {{ botao_google() }}
+      <p class="conta-divisor"><span>ou com o seu e-mail</span></p>
+      <form class="conta-form" method="post" action="/entrar" novalidate data-conferir="entrar">
+        {{ campo_email(email, "username", campo_com_erro) }}
+        {{ campo_senha("conta-senha", "senha", "Senha", "current-password", campo_com_erro == "senha") }}
+        <a class="conta-link-pequeno conta-esqueci" href="/esqueci-a-senha" data-levar-email>Esqueci a senha</a>
+        <button class="env-botao conta-botao" type="submit">Entrar</button>
+      </form>
+      <p class="conta-alternativa">
+        Prefere sem senha? <a href="/entrar/codigo" data-levar-email>Receber um código por e-mail</a>
+      </p>
+
+      {% elif tela == "criar" %}
+      {{ botao_google() }}
+      <p class="conta-divisor"><span>ou com o seu e-mail</span></p>
+      <form class="conta-form" method="post" action="/criar-conta" novalidate data-conferir="criar">
+        {{ campo_email(email, "email", campo_com_erro) }}
+        {{ campo_senha("conta-senha", "senha", "Senha", "new-password", campo_com_erro == "senha",
+          ajuda="Pelo menos 8 caracteres.") }}
+        <button class="env-botao conta-botao" type="submit">Criar conta</button>
+      </form>
+      <p class="conta-alternativa">Mandamos um e-mail com um link e um código para confirmar a conta.</p>
+
+      {% elif tela == "codigo" %}
+      <form class="conta-form" method="post" action="/entrar/codigo" novalidate data-conferir="email">
+        {{ campo_email(email, "email", campo_com_erro, focar=True) }}
+        <button class="env-botao conta-botao" type="submit">Mandar o código</button>
+      </form>
+      <p class="conta-alternativa">
+        Se o e-mail ainda não tiver conta, ela é criada na hora. <a href="/entrar">Voltar para Entrar</a>
+      </p>
+
+      {% elif tela == "digitar" %}
+      {{ envelope() }}
+      <form class="conta-form" method="post" action="/entrar/codigo/digitar" novalidate data-conferir="codigo">
+        {{ campo_codigo(campo_com_erro == "codigo") }}
+        <button class="env-botao conta-botao" type="submit">Entrar</button>
+      </form>
+      <div class="conta-reenviar">
+        <form method="post" action="/entrar/reenviar">
+          <button class="conta-botao-claro" type="submit" data-espera="{{ espera or 0 }}">Mandar de novo</button>
+        </form>
+        {% if motivo == "cadastro" %}
+        <a class="conta-link-pequeno" href="/criar-conta">Usar outro e-mail</a>
+        {% elif motivo == "esqueci" %}
+        <a class="conta-link-pequeno" href="/esqueci-a-senha">Usar outro e-mail</a>
+        {% else %}
+        <a class="conta-link-pequeno" href="/entrar/codigo">Usar outro e-mail</a>
+        {% endif %}
+      </div>
+      <p class="conta-alternativa">
+        {% if motivo == "cadastro" %}
+        Se este e-mail já tiver uma conta, nenhum código é mandado: <a href="/entrar">entre com a senha</a> ou use o
+        <a href="/esqueci-a-senha">Esqueci a senha</a>.
+        {% else %}
+        O código vale por 1 hora. Não chegou? Confira a caixa de spam.
+        {% endif %}
+      </p>
+
+      {% elif tela == "enviado" %}
+      {{ envelope() }}
+      <p class="conta-texto">
+        Abra o e-mail e clique em <b>Criar uma senha nova</b>. O link vale por 1 hora e funciona uma vez só.
+      </p>
+      <div class="conta-reenviar">
+        <form method="post" action="/entrar/reenviar">
+          <button class="conta-botao-claro" type="submit" data-espera="{{ espera or 0 }}">Mandar de novo</button>
+        </form>
+        <a class="conta-link-pequeno" href="/esqueci-a-senha">Usar outro e-mail</a>
+      </div>
+      <p class="conta-alternativa">Não chegou? Confira a caixa de spam. <a href="/entrar">Voltar para Entrar</a></p>
+
+      {% elif tela == "esqueci" %}
+      <form class="conta-form" method="post" action="/esqueci-a-senha" novalidate data-conferir="email">
+        {{ campo_email(email, "email", campo_com_erro, focar=True) }}
+        <button class="env-botao conta-botao" type="submit" name="acao" value="link">
+          Mandar o link de senha nova
+        </button>
+        <p class="conta-divisor"><span>ou</span></p>
+        <button
+          class="conta-botao-claro conta-botao-largo"
+          type="submit"
+          name="acao"
+          value="codigo"
+          aria-describedby="conta-ajuda-codigo"
+        >
+          Entrar com um código por e-mail
+        </button>
+        <p class="conta-ajuda" id="conta-ajuda-codigo">
+          Com o código, você entra na hora e cria a senha nova logo em seguida.
+        </p>
+      </form>
+      <p class="conta-alternativa">Lembrou a senha? <a href="/entrar">Voltar para Entrar</a></p>
+
+      {% elif tela == "confirmar" %}
+      {% if link_invalido %}
+      <p class="conta-texto">
+        Peça outro e-mail: um <a href="/entrar/codigo">código de acesso</a> ou um
+        <a href="/esqueci-a-senha">link de senha nova</a>.
+      </p>
+      {% elif token_hash %}
+      <form class="conta-form" method="post" action="/entrar/confirmar" data-conferir="nada">
+        <input type="hidden" name="token_hash" value="{{ token_hash }}" />
+        <input type="hidden" name="type" value="{{ tipo }}" />
+        <button class="env-botao conta-botao" type="submit">
+          {{ "Continuar para a senha nova" if tipo == "recovery" else "Continuar" }}
+        </button>
+      </form>
+      {% else %}
+      <!-- links dos e-mails padrão do Supabase: o login vem depois do "#" do endereço, que só o navegador vê. O
+           entrar.js manda o token de renovação por este formulário (o servidor confere no Supabase) -->
+      <p class="conta-texto" id="conta-link-incompleto">
+        Este link está incompleto. Peça outro e-mail: um <a href="/entrar/codigo">código de acesso</a> ou um
+        <a href="/esqueci-a-senha">link de senha nova</a>.
+      </p>
+      <form class="conta-form" method="post" action="/entrar/confirmar" id="conta-pelo-endereco" hidden>
+        <input type="hidden" name="renovacao" />
+        <input type="hidden" name="type" />
+        <button class="env-botao conta-botao" type="submit">Continuar</button>
+      </form>
+      {% endif %}
+
+      {% elif tela == "senha" %}
+      <form class="conta-form" method="post" action="/conta/senha" novalidate data-conferir="senha">
+        <!-- o e-mail da conta, escondido: o gerenciador de senhas sabe de qual conta é a senha nova -->
+        <input type="email" autocomplete="username" value="{{ usuario.email if usuario else '' }}" hidden />
+        {{ campo_senha("conta-senha", "senha", "Senha nova", "new-password", campo_com_erro == "senha",
+          ajuda="Pelo menos 8 caracteres.", focar=not campo_com_erro) }}
+        {{ campo_senha("conta-confirmacao", "confirmacao", "Repita a senha nova", "new-password",
+          campo_com_erro == "confirmacao") }}
+        <button class="env-botao conta-botao" type="submit">Salvar a senha</button>
+      </form>
+      <p class="conta-alternativa"><a href="/conta">{{ "Agora não" if recuperacao else "Cancelar" }}</a></p>
+
+      {% else %}
+      <p class="conta-texto">
+        Quem cuida do site precisa preencher <code>FLASK_SECRET_KEY</code>, <code>SUPABASE_URL</code> e
+        <code>SUPABASE_SECRET_KEY</code> (o passo a passo está no README).
+      </p>
+      <a class="env-botao conta-botao" href="/enviar_pdf">Enviar um PDF sem conta</a>
+      {% endif %}
+    </div>
+
+    {% if tela in ("entrar", "criar") %}
+    <p class="conta-nota">
+      Ao continuar, você concorda com os <a href="/politicas#termos">Termos de uso</a> e com a
+      <a href="/politicas#privacidade">Política de privacidade</a>.
+    </p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block script %}
+<!-- o menu, o botão "Acessibilidade", o brilho do cartão e os formulários da conta -->
+<script type="module" src="/static/js/entrar.js"></script>
+{% endblock %}

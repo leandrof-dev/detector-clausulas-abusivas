@@ -1,4 +1,5 @@
-/* Funções pequenas usadas por várias partes do site: contas, formatação de números e preferências da tela. */
+/* Funções pequenas usadas por várias partes do site: contas, formatação de números, preferências da tela e a criação
+   de elementos com texto puro. */
 
 /** Prende um número entre `minimo` e `maximo` (por padrão, entre 0 e 1). Ex.: limitar(1.4) → 1 */
 export function limitar(valor, minimo = 0, maximo = 1) {
@@ -35,6 +36,15 @@ export function formatarReais(valor) {
 export function formatarDecimal(valor, casas) {
   const texto = valor.toFixed(casas).replace('.', ',');
   return texto;
+}
+
+/** Cria um elemento com classe e texto, sempre como texto puro (textContent): o que vem do servidor ou do contrato
+    nunca vira HTML. Ex.: criar('li', 'env-ponto', 'Juros acima da média') → <li class="env-ponto">Juros acima…</li> */
+export function criar(tag, classe, texto) {
+  const elemento = document.createElement(tag);
+  if (classe) elemento.className = classe;
+  if (texto !== undefined) elemento.textContent = texto;
+  return elemento;
 }
 
 /** Parcela fixa da tabela Price. Ex.: parcelaPrice(10000, 0.02, 12) → 945,60 (juros de 2% ao mês, 12 parcelas) */

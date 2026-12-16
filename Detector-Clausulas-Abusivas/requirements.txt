@@ -3,3 +3,4 @@ pymupdf
 python-dotenv
 supabase 
 openai
+httpx
