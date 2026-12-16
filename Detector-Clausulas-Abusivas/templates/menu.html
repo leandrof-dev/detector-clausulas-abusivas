@@ -1,9 +1,22 @@
 <!-- MENU de todas as páginas, preso no alto da tela (desce junto com a rolagem): a logo (volta ao início), os
      links das páginas (lista no app.py, paginas_do_menu; a página aberta fica marcada), o botão "Acessibilidade" e
      o login. No celular e no tablet, os links ficam dentro do botão "Menu". static/js/comum/menu.js liga a pílula
-     que desliza entre os links, o fundo de vidro com a página rolada, o botão "Menu" e a animação do login; o visual
-     fica no comum.css (seção 2). -->
+     que desliza entre os links, o fundo de vidro com a página rolada, o botão "Menu" e a animação do login; o
+     comum/menu-da-conta.js liga o mini menu da conta e a janela "Sair da conta?". O visual fica no comum.css
+     (seção 2). -->
+{% from "atalhos-da-conta.html" import atalhos_da_conta %}
+{% from "desenhos.html" import porta %}
 {% from "logo.html" import logo %}
+{# o que vai dentro do botão do login: o "Login" (recolhido quando a conta está aberta) e o bonequinho #}
+{% macro dentro_do_login() %}
+<span class="login-texto">Login</span>
+<span class="login-icone" aria-hidden="true">
+  <svg viewBox="0 0 24 24">
+    <circle cx="12" cy="8.3" r="3.7" />
+    <path d="M4.8 20.2c.9-3.9 3.7-6.1 7.2-6.1s6.3 2.2 7.2 6.1" />
+  </svg>
+</span>
+{% endmacro %}
 <nav class="menu" aria-label="Principal">
   <a class="menu-logo" href="/" aria-label="Detector de Cláusulas Abusivas: página inicial">{{ logo("menu") }}</a>
   <div class="menu-paginas">
@@ -34,28 +47,56 @@
   </div>
   <div class="menu-acoes">
     {% include "acessibilidade-painel.html" %}
-    <!-- login: sem conta aberta, a cápsula azul "Login" leva à página Entrar. Com a pessoa conectada (usuario, no
-         app.py), fica só o bonequinho com a bolinha verde (data-conectado), que leva a Minha conta. Logo depois de
-         entrar (recolher_login), o botão chega como "Login" e se recolhe sozinho (comum/menu.js) -->
     {% if usuario %}
-    <a
-      class="login"
-      href="/conta"
-      aria-label="Minha conta"
-      title="Minha conta"
-      {% if recolher_login %}data-recolher{% else %}data-conectado{% endif %}
-      {%- if pagina_atual == "conta" %} aria-current="page"{% endif %}
-    >
+    <!-- com a conta aberta (usuario, no app.py), fica só o bonequinho com a bolinha verde (data-conectado). Ele abre
+         o mini menu da conta, um "popover" do navegador: abre e fecha pelo próprio botão, e o Esc e o clique fora
+         fecham, mesmo sem JavaScript. Logo depois de entrar (recolher_login), o botão chega como "Login" e se recolhe
+         sozinho (comum/menu.js) -->
+    <div class="conta-atalho">
+      <button
+        class="login"
+        type="button"
+        popovertarget="conta-menu"
+        aria-label="Minha conta"
+        title="Minha conta"
+        {% if recolher_login %}data-recolher{% else %}data-conectado{% endif %}
+      >
+        {{ dentro_do_login() }}
+      </button>
+      <div class="conta-menu" id="conta-menu" popover role="group" aria-labelledby="conta-menu-titulo">
+        <p class="conta-menu-quem">
+          <span class="conta-menu-inicial" aria-hidden="true">{{ (usuario.email or "?")[:1]|upper }}</span>
+          <span class="conta-menu-nomes">
+            <span class="conta-menu-titulo" id="conta-menu-titulo">Minha conta</span>
+            <span class="conta-menu-email">{{ usuario.email }}</span>
+          </span>
+        </p>
+        <!-- os atalhos da conta (templates/atalhos-da-conta.html); a página aberta fica marcada -->
+        {{ atalhos_da_conta(pagina_atual) }}
+      </div>
+    </div>
     {% else %}
+    <!-- sem conta aberta, a cápsula azul "Login" leva à página Entrar -->
     <a class="login" href="/entrar" {%- if pagina_atual == "conta" %} aria-current="page"{% endif %}>
-    {% endif %}
-      <span class="login-texto">Login</span>
-      <span class="login-icone" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="8.3" r="3.7" />
-          <path d="M4.8 20.2c.9-3.9 3.7-6.1 7.2-6.1s6.3 2.2 7.2 6.1" />
-        </svg>
-      </span>
+      {{ dentro_do_login() }}
     </a>
+    {% endif %}
   </div>
 </nav>
+{% if usuario %}
+<!-- JANELA "Sair da conta?": abre pelo "Sair" do mini menu (comum/menu-da-conta.js). O foco começa no "Cancelar", a
+     escolha mais segura; o "Sair" manda o formulário, que encerra a sessão -->
+<dialog class="sair-dialogo" id="sair-dialogo" aria-labelledby="sair-titulo" aria-describedby="sair-texto">
+  <!-- a porta que abre e a seta que sai por ela (templates/desenhos.html) -->
+  <div class="sair-desenho" aria-hidden="true">{{ porta() }}</div>
+  <h2 class="sair-titulo" id="sair-titulo">Sair da conta?</h2>
+  <p class="sair-texto" id="sair-texto">
+    Você vai sair de <b>{{ usuario.email }}</b> neste navegador. O seu histórico continua guardado para quando você
+    voltar.
+  </p>
+  <form class="sair-botoes" method="post" action="/sair">
+    <button class="sair-cancelar" type="button" data-fechar autofocus>Cancelar</button>
+    <button class="sair-confirmar" type="submit">Sair</button>
+  </form>
+</dialog>
+{% endif %}

@@ -443,8 +443,8 @@ body.pagina-envio .faixa {
 .env-alternativa a:hover {
   color: #fff;
 }
-/* a conta, embaixo: o convite "Entre na sua conta" ou, com a conta aberta, "A análise fica guardada em Minha conta"
-   (o link fica no azul da faixa) */
+/* a conta, embaixo: o convite "Entre na sua conta" ou, com a conta aberta, "A análise fica guardada no Histórico
+   PDF" (o link fica no azul da faixa) */
 .env-conta {
   margin: 0.4em 0 0;
   color: #c3cddd;

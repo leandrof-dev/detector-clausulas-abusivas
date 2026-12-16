@@ -1,6 +1,7 @@
 /* PDF 3D (public/static/models/pdf.glb): uma prancheta com a folha de um contrato, nas cores de um PDF (placa
    vermelha, folha branca e texto escuro). É o símbolo do envio do contrato: fica embaixo do botão "Enviar meu PDF",
-   na página inicial, e ao lado da janela de envio, na página "Envie seu PDF".
+   na página inicial, e ao lado da janela de envio, na página "Envie seu PDF". No alto do Histórico PDF, a folha troca
+   o contrato por uma lista de análises (a opção aoMontar, com o comum/folha-do-historico.js).
    Entra na tela subindo e girando até a pose, flutua devagar e se inclina para o lado do mouse e da rolagem. Quando o
    mouse passa por cima dele (ou de um dos "gatilhos", como o botão "Enviar meu PDF"), um traço dourado passa na
    diagonal, do canto de cima, à esquerda, até o de baixo, à direita (o brilho de desenho animado), e ele dá uma
@@ -220,8 +221,9 @@ function ajustarTamanho(estado) {
 }
 
 /** Prepara o modelo: centraliza o PDF, deixa a maior medida dele em 1, põe o traço dourado no shader de cada peça
-    (com as medidas do PDF, para o traço ir de um canto ao outro) e mede o PDF na pose de base (para a câmera
-    enquadrar). Ex.: prepararModelo(gltf, estado) → estado.medidas.tamanho ≈ (0,78; 1,02; 0,4) */
+    (com as medidas do PDF, para o traço ir de um canto ao outro), deixa a página mudar as peças (aoMontar) e mede o
+    PDF na pose de base (para a câmera enquadrar). Ex.: prepararModelo(gltf, estado) → estado.medidas.tamanho ≈
+    (0,78; 1,02; 0,4) */
 function prepararModelo(gltf, estado) {
   const modelo = gltf.scene;
   const apoio = new THREE.Group(); // a escala do PDF (a maior medida dele vira 1)
@@ -237,6 +239,8 @@ function prepararModelo(gltf, estado) {
   modelo.traverse((objeto) => {
     if (objeto.isMesh) prepararTraco(objeto.material, estado.brilho.uniformes);
   });
+  // depois do traço: a página pode trocar a folha e devolver o que fazer a cada quadro (a cor que anda, por exemplo)
+  if (estado.aoMontar) estado.aCadaQuadro = estado.aoMontar(modelo) || null;
   estado.grupo.add(apoio);
   // medida na pose de base: sem a entrada, a flutuação e o mouse
   estado.grupo.rotation.set(pose.x, pose.y, pose.z);
@@ -319,16 +323,19 @@ function desenharQuadro(estado, agora) {
   const mudou = estado.sujo || indo || !movimentoReduzido();
   if (mudou && quadroDaVez(estado.ritmo, agora, indo)) {
     estado.sujo = false;
+    if (estado.aCadaQuadro) estado.aCadaQuadro(agora);
     estado.pecas.renderizador.render(estado.pecas.cena, estado.pecas.camera);
   }
 }
 
 /** Monta a cena do PDF no `quadro` (um elemento .pdf-3d com um <canvas> dentro) e liga a animação, que só desenha
     enquanto o quadro está na tela. `pose` é a inclinação de base em radianos ({ x, y, z }; y negativo vira a frente
-    do PDF para a esquerda); `gatilhos`, os elementos que fazem o traço passar; `aoClicar`, o que clicar nele faz.
-    Se o modelo não carregar, o quadro some (classe .sem-3d). Devolve o controle do brilho, para a página acender o
-    PDF quando quiser. Ex.: iniciarPdf3D({ quadro, pose: { x: -0.1, y: -0.3, z: 0.04 } }).acender() */
-export function iniciarPdf3D({ quadro, pose, gatilhos = [], aoClicar = null }) {
+    do PDF para a esquerda); `gatilhos`, os elementos que fazem o traço passar; `aoClicar`, o que clicar nele faz;
+    `aoMontar(modelo)`, chamado quando o modelo chega, para a página mudar as peças (pode devolver uma função, chamada
+    a cada quadro desenhado com o tempo em milissegundos). Se o modelo não carregar, o quadro some (classe .sem-3d).
+    Devolve o controle do brilho, para a página acender o PDF quando quiser.
+    Ex.: iniciarPdf3D({ quadro, pose: { x: -0.1, y: -0.3, z: 0.04 } }).acender() */
+export function iniciarPdf3D({ quadro, pose, gatilhos = [], aoClicar = null, aoMontar = null }) {
   const canvas = quadro.querySelector('canvas');
   const renderizador = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const cena = new THREE.Scene();
@@ -357,6 +364,8 @@ export function iniciarPdf3D({ quadro, pose, gatilhos = [], aoClicar = null }) {
     },
     emCima: false, // o mouse está em cima do PDF
     carregado: false,
+    aoMontar, // a página muda as peças quando o modelo chega (opcional)
+    aCadaQuadro: null, // o que a página faz a cada quadro desenhado (devolvido pelo aoMontar)
     raio: new THREE.Raycaster(),
     // até o modelo chegar, uma medida aproximada do PDF (a de verdade vem do prepararModelo)
     medidas: {

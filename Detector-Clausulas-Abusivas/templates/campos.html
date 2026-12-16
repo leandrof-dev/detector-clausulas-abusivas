@@ -1,5 +1,6 @@
-{# PEDAÇOS DAS PÁGINAS DA CONTA (templates/entrar.html e templates/conta.html): os campos dos formulários, a caixa de
-   erro, os avisos que aparecem uma vez (flash), o botão do Google e o envelope animado.
+{# PEDAÇOS DAS PÁGINAS DA CONTA (templates/entrar.html e templates/configuracoes.html): os campos dos formulários, a
+   caixa de erro, os avisos que aparecem uma vez (flash) e o botão do Google. Os desenhos animados ficam no
+   templates/desenhos.html.
    Cada campo tem o rótulo ligado (for/id) e o autocomplete certo (o navegador e o gerenciador de senhas preenchem
    sozinhos). Quando o servidor acusa um erro num campo, ele fica marcado como inválido (aria-invalid), ligado à
    mensagem (aria-describedby="conta-erro") e recebe o cursor (autofocus). #}
@@ -25,8 +26,8 @@
 </div>
 {% endmacro %}
 
-{# Senha, com o botão do olho para mostrar o que foi digitado (o entrar.js liga o botão; sem JavaScript, ele fica
-   escondido). ajuda: o texto embaixo do campo, como "Pelo menos 8 caracteres.".
+{# Senha, com o botão do olho para mostrar o que foi digitado (o comum/formularios.js liga o botão; sem JavaScript,
+   ele fica escondido). ajuda: o texto embaixo do campo, como "Pelo menos 8 caracteres.".
    Ex.: {{ campo_senha("conta-senha", "senha", "Senha", "current-password", campo_com_erro == "senha") }} #}
 {% macro campo_senha(id, nome, rotulo, autocomplete, com_erro=False, ajuda="", focar=False) %}
 {%- set descricao = ((id ~ "-ajuda ") if ajuda else "") ~ ("conta-erro" if com_erro else "") %}
@@ -79,8 +80,8 @@
 </div>
 {% endmacro %}
 
-{# A caixa de erro: o servidor escreve a mensagem; o entrar.js também usa a mesma caixa quando confere o formulário
-   antes de mandar. Sem erro, ela fica escondida. #}
+{# A caixa de erro: o servidor escreve a mensagem; o comum/formularios.js também usa a mesma caixa quando confere o
+   formulário antes de mandar. Sem erro, ela fica escondida. #}
 {% macro caixa_de_erro(erro) %}
 <p class="conta-erro" id="conta-erro" role="alert" {%- if not erro %} hidden{% endif %}>{{ erro or "" }}</p>
 {% endmacro %}
@@ -122,20 +123,4 @@
   </svg>
   Continuar com o Google
 </a>
-{% endmacro %}
-
-{# Envelope animado das telas "Confira o seu e-mail": a carta sobe e desce dentro do envelope aberto (conta.css). #}
-{% macro envelope() %}
-<div class="conta-envelope" aria-hidden="true">
-  <svg viewBox="0 0 120 100">
-    <rect class="conta-envelope-fundo" x="14" y="36" width="92" height="56" rx="8" />
-    <path class="conta-envelope-aba" d="M14 42L60 10l46 32" />
-    <g class="conta-envelope-carta">
-      <rect x="26" y="16" width="68" height="54" rx="5" />
-      <path d="M36 29h48M36 37h48M36 45h30" />
-      <rect class="conta-envelope-codigo" x="36" y="52" width="34" height="9" rx="4.5" />
-    </g>
-    <path class="conta-envelope-frente" d="M14 46l46 26 46-26v38a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z" />
-  </svg>
-</div>
 {% endmacro %}

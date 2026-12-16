@@ -1,6 +1,7 @@
-# As páginas da conta: Entrar (senha, código ou link por e-mail e Google), Criar conta, Esqueci a senha, Minha conta
-# com o histórico das análises e a página de cada análise guardada. Também guarda cada análise no histórico de quem
-# está logado e confere se a pessoa já analisou o mesmo PDF (o aviso de PDF repetido da página de envio).
+# As páginas da conta: Entrar (senha, código ou link por e-mail e Google), Criar conta, Esqueci a senha, Sair (com a
+# confirmação) e as páginas do menu do bonequinho: Histórico PDF (as análises guardadas e a página de cada uma), Meu
+# pacote e Configurações (os dados da conta e a troca de senha). Também guarda cada análise no histórico de quem está
+# logado e confere se a pessoa já analisou o mesmo PDF (o aviso de PDF repetido da página de envio).
 # Tudo é ligado ao site por registrar_conta(app), chamada em app.py.
 
 import re                                            # confere formatos. Ex.: re.fullmatch(r"[0-9a-f]{64}", texto)
@@ -9,7 +10,7 @@ from contextlib import suppress                      # ignora um erro de propós
 from datetime import datetime, timedelta, timezone   # datas e fusos. Ex.: datetime.fromisoformat("2026-12-15T17:32")
 from urllib.parse import urlparse                    # divide um endereço. Ex.: urlparse("https://a.com/x").path → "/x"
 
-from flask import (   # páginas, avisos que aparecem uma vez (flash) e desvios. Ex.: redirect(url_for("conta"))
+from flask import (   # páginas, avisos que aparecem uma vez (flash) e desvios. Ex.: redirect(url_for("historico"))
     flash,
     jsonify,
     redirect,
@@ -50,6 +51,7 @@ from login import (
     renovar_sessao,
     sair_no_supabase,
     trocar_senha,
+    trocar_senha_com_a_atual,
     usuario_conectado,
     usuario_da_sessao,
 )
@@ -67,7 +69,7 @@ def aba_anterior():
 
 def pagina_de_login(tela, codigo_http=200, **dados):
     """A página de login (templates/entrar.html) numa das telas: "entrar", "criar", "codigo", "digitar", "esqueci",
-    "enviado", "confirmar", "senha" ou "desligado". dados: o e-mail digitado, o erro, o campo com erro...
+    "enviado", "confirmar", "senha", "sair" ou "desligado". dados: o e-mail digitado, o erro, o campo com erro...
     Ex.: pagina_de_login("entrar", 400, email="ana@exemplo.com", erro="E-mail ou senha incorretos.")"""
     pagina = render_template("entrar.html", tela=tela, pagina_atual="conta", aba_anterior=aba_anterior(), **dados)
     resposta = (pagina, codigo_http)
@@ -76,11 +78,14 @@ def pagina_de_login(tela, codigo_http=200, **dados):
 
 def campo_do_erro(erro):
     """O campo do formulário que causou o erro, para marcá-lo e pôr o cursor nele: "email", "senha", "confirmacao",
-    "codigo" ou "" (erro geral). Ex.: LoginErro com o código "invalid_credentials" → "senha\""""
+    "codigo", "atual" (a senha atual, em Configurações) ou "" (erro geral).
+    Ex.: LoginErro com o código "invalid_credentials" → "senha\""""
     campos = {
         "email_invalido": "email",
         "email_address_invalid": "email",
         "email_address_not_authorized": "email",
+        "senha_atual_vazia": "atual",
+        "senha_atual_errada": "atual",
         "senha_vazia": "senha",
         "senha_curta": "senha",
         "senha_longa": "senha",
@@ -96,9 +101,9 @@ def campo_do_erro(erro):
     return campo
 
 
-def tela_com_erro(tela, erro, **dados):
-    """A tela de login de novo, com a mensagem do erro e o campo errado marcado (para o leitor de tela e o foco).
-    O código HTTP é 429 para muitas tentativas, 503 quando o Supabase não respondeu e 400 para o resto."""
+def codigo_http_do_erro(erro):
+    """O código HTTP da página que volta com um erro do login: 429 para muitas tentativas, 503 quando o Supabase não
+    respondeu e 400 para o resto. Ex.: LoginErro com codigo_http 0 (sem conexão) → 503"""
     if erro.codigo_http == 429:
         codigo_http = 429
     elif erro.codigo_http == 0 or erro.codigo_http >= 500:
@@ -106,7 +111,14 @@ def tela_com_erro(tela, erro, **dados):
     else:
         codigo_http = 400
 
-    resposta = pagina_de_login(tela, codigo_http, erro=erro.mensagem, campo_com_erro=campo_do_erro(erro), **dados)
+    return codigo_http
+
+
+def tela_com_erro(tela, erro, **dados):
+    """A tela de login de novo, com a mensagem do erro e o campo errado marcado (para o leitor de tela e o foco)."""
+    resposta = pagina_de_login(
+        tela, codigo_http_do_erro(erro), erro=erro.mensagem, campo_com_erro=campo_do_erro(erro), **dados
+    )
     return resposta
 
 
@@ -128,7 +140,7 @@ def guardar_destino():
 
 def entrar_e_seguir(dados, criar_senha=False):
     """Guarda a sessão de quem acabou de entrar e leva a pessoa à página certa: a tela de senha nova (criar_senha=True,
-    depois do "Esqueci a senha"), a página de onde ela veio (o "depois") ou Minha conta."""
+    depois do "Esqueci a senha"), a página de onde ela veio (o "depois") ou o Histórico PDF."""
     guardar_sessao(dados)
     depois = session.pop("depois", None)
 
@@ -140,7 +152,7 @@ def entrar_e_seguir(dados, criar_senha=False):
         session["senha_nova"] = True
         depois = url_for("senha_nova")
 
-    resposta = redirect(depois or url_for("conta"))
+    resposta = redirect(depois or url_for("historico"))
     return resposta
 
 
@@ -177,10 +189,10 @@ def espera_para_reenviar():
 
 def tela_entrar():
     """Página "Entrar" (/entrar): e-mail e senha, com os atalhos para o Google, o código por e-mail e o "Esqueci a
-    senha". Quem já entrou vai direto para Minha conta."""
+    senha". Quem já entrou vai direto para o Histórico PDF."""
     guardar_destino()
     email = limpar_email(request.values.get("email"))
-    resposta = redirect(url_for("conta")) if usuario_da_sessao() else None
+    resposta = redirect(url_for("historico")) if usuario_da_sessao() else None
 
     if resposta is None and request.method == "POST":
         senha = request.form.get("senha", "")
@@ -203,7 +215,7 @@ def tela_criar_conta():
     conta)."""
     guardar_destino()
     email = limpar_email(request.values.get("email"))
-    resposta = redirect(url_for("conta")) if usuario_da_sessao() else None
+    resposta = redirect(url_for("historico")) if usuario_da_sessao() else None
 
     if resposta is None and request.method == "POST":
         senha = request.form.get("senha", "")
@@ -223,10 +235,10 @@ def tela_criar_conta():
 
 def tela_pedir_codigo():
     """Página "Entrar com um código" (/entrar/codigo): manda um e-mail com um código e um link de acesso. Se o e-mail
-    ainda não tiver conta, ela é criada sem senha (dá para criar uma depois, em Minha conta)."""
+    ainda não tiver conta, ela é criada sem senha (dá para criar uma depois, pelo "Esqueci a senha")."""
     guardar_destino()
     email = limpar_email(request.values.get("email"))
-    resposta = redirect(url_for("conta")) if usuario_da_sessao() else None
+    resposta = redirect(url_for("historico")) if usuario_da_sessao() else None
 
     if resposta is None and request.method == "POST":
         try:
@@ -367,11 +379,21 @@ def voltar_do_google():
 
 
 def sair():
-    """Botão "Sair" (/sair): encerra a sessão no Supabase, apaga o cookie e volta para a tela Entrar."""
-    sair_no_supabase()
-    limpar_sessao()
-    flash("Você saiu da sua conta.")
-    resposta = redirect(url_for("entrar"))
+    """Sair da conta (/sair). O "Sair" do menu do bonequinho abre a janela "Sair da conta?" (comum/menu-da-conta.js),
+    que manda o POST: ele encerra a sessão no Supabase, apaga o cookie e volta para a tela Entrar. Sem JavaScript, o
+    link abre esta mesma página (GET), com a mesma pergunta e o botão que confirma."""
+    usuario = usuario_da_sessao()
+
+    if request.method == "POST":
+        sair_no_supabase()
+        limpar_sessao()
+        flash("Você saiu da sua conta.")
+        resposta = redirect(url_for("entrar"))
+    elif usuario:
+        resposta = pagina_de_login("sair", email=usuario["email"])
+    else:
+        resposta = redirect(url_for("entrar"))
+
     return resposta
 
 
@@ -416,9 +438,22 @@ def resumo_da_analise(resultado):
     return resumo
 
 
+def nivel_da_analise(contagem):
+    """O nível mais sério que a análise achou, que dá a cor dela no Histórico PDF: "atencao" se achou algum ponto de
+    atenção, "verificar" se achou algo para verificar e "ok" se estiver tudo certo.
+    Ex.: nivel_da_analise({"atencao": 0, "verificar": 2, "ok": 5}) → "verificar\""""
+    nivel = "ok"
+    if int(contagem.get("verificar") or 0):
+        nivel = "verificar"
+    if int(contagem.get("atencao") or 0):
+        nivel = "atencao"
+    return nivel
+
+
 def item_do_historico(linha):
-    """Uma linha do histórico pronta para a página: nome do arquivo, data por extenso, resumo e endereço.
-    Ex.: {"id": "…", "nome": "contrato.pdf", "quando": "15 de dezembro de 2026, às 14:32", "nota": 81, ...}"""
+    """Uma linha do histórico pronta para a página: nome do arquivo, data por extenso, resumo, o nível mais sério e o
+    endereço. Ex.: {"id": "…", "nome": "contrato.pdf", "quando": "15 de dezembro de 2026, às 14:32", "nota": 81,
+    "nivel": "atencao", ...}"""
     resumo = linha.get("resumo") or {}
     item = {
         "id": linha["id"],
@@ -429,14 +464,34 @@ def item_do_historico(linha):
         "manchete": resumo.get("manchete") or "",
         "contagem": resumo.get("contagem") or {},
         "nota": resumo.get("nota"),
+        "nivel": nivel_da_analise(resumo.get("contagem") or {}),
         "endereco": url_for("analise_da_conta", analise_id=linha["id"]),
     }
     return item
 
 
-def pagina_da_conta():
-    """Página "Minha conta" (/conta): o e-mail, os botões e o histórico das análises, da mais nova para a mais
-    antiga."""
+def ir_para_o_historico():
+    """O endereço antigo de "Minha conta" (/conta): leva ao Histórico PDF, para os links e os favoritos antigos
+    continuarem funcionando."""
+    resposta = redirect(url_for("historico"))
+    return resposta
+
+
+def resumo_do_historico(analises):
+    """Os números das três caixas do alto do Histórico PDF, que crescem conforme a pessoa usa o site: quantas análises
+    estão guardadas, quantos pontos de atenção elas acharam ao todo e a data da mais recente.
+    Ex.: {"total": 3, "atencao": 5, "ultima": "15 de dezembro de 2026, às 14:32"}"""
+    numeros = {
+        "total": len(analises),
+        "atencao": sum(int(analise["contagem"].get("atencao") or 0) for analise in analises),
+        "ultima": analises[0]["quando"] if analises else "",
+    }
+    return numeros
+
+
+def pagina_do_historico():
+    """Página "Histórico PDF" (/conta/historico): a explicação do que é a página, os números do histórico e as análises
+    guardadas, da mais nova para a mais antiga."""
     usuario = usuario_conectado()
     analises = []
     problema = ""
@@ -448,7 +503,12 @@ def pagina_da_conta():
         except BancoErro:
             problema = "Não consegui carregar o seu histórico agora. Tente de novo daqui a pouco."
         resposta = render_template(
-            "conta.html", pagina_atual="conta", usuario=usuario, analises=analises, problema=problema
+            "historico.html",
+            pagina_atual="historico",
+            usuario=usuario,
+            analises=analises,
+            numeros=resumo_do_historico(analises),
+            problema=problema,
         )
     else:
         resposta = redirect(url_for("entrar", depois=request.path))
@@ -456,12 +516,67 @@ def pagina_da_conta():
     return resposta
 
 
-def tela_senha_nova():
-    """Página "Crie uma senha nova" (/conta/senha): depois do "Esqueci a senha" ou pelo botão "Trocar a senha" de
-    Minha conta. Também serve para quem entrou com código ou com o Google e quer passar a entrar com senha."""
+def pagina_do_pacote():
+    """Página "Meu pacote" (/conta/pacote): os pacotes ainda não existem, e a página avisa que eles vêm em breve."""
     usuario = usuario_conectado()
-    recuperacao = bool(session.get("senha_nova"))
+
+    if usuario:
+        resposta = render_template("pacote.html", pagina_atual="pacote", usuario=usuario)
+    else:
+        resposta = redirect(url_for("entrar", depois=request.path))
+
+    return resposta
+
+
+def pagina_de_configuracoes():
+    """Página "Configurações" (/conta/configuracoes): os dados da conta e a troca de senha. O nome, o nome do meio, o
+    sobrenome e o celular ficam só no navegador (configuracoes.js); o e-mail é o da conta. A troca de senha (POST) pede
+    a senha atual e volta para a própria página, com o aviso de que deu certo ou com o erro no campo certo."""
+    usuario = usuario_conectado()
     resposta = None if usuario else redirect(url_for("entrar", depois=request.path))
+    erro = None
+
+    if resposta is None:
+        session.pop("senha_nova", None)
+    if resposta is None and request.method == "POST":
+        try:
+            trocar_senha_com_a_atual(
+                usuario["email"],
+                request.form.get("atual", ""),
+                request.form.get("senha", ""),
+                request.form.get("confirmacao", ""),
+            )
+            flash("Pronto! A sua senha nova já está valendo.")
+            resposta = redirect(url_for("configuracoes", _anchor="senha"))
+        except LoginErro as problema:
+            erro = problema
+
+    if resposta is None:
+        pagina = render_template(
+            "configuracoes.html",
+            pagina_atual="configuracoes",
+            usuario=usuario,
+            erro=erro.mensagem if erro else "",
+            campo_com_erro=campo_do_erro(erro) if erro else "",
+        )
+        resposta = (pagina, codigo_http_do_erro(erro) if erro else 200)
+
+    return resposta
+
+
+def tela_senha_nova():
+    """Página "Crie uma senha nova" (/conta/senha), depois do "Esqueci a senha": a pessoa entrou pelo código ou pelo
+    link do e-mail e cria a senha nova sem a antiga. Também serve para quem entrou com código ou com o Google e quer
+    passar a entrar com senha (pelo mesmo "Esqueci a senha"). Fora desse caminho, a troca fica em Configurações, que
+    pede a senha atual."""
+    usuario = usuario_conectado()
+
+    if not usuario:
+        resposta = redirect(url_for("entrar", depois=request.path))
+    elif not session.get("senha_nova"):
+        resposta = redirect(url_for("configuracoes", _anchor="senha"))
+    else:
+        resposta = None
 
     if resposta is None and request.method == "POST":
         senha = request.form.get("senha", "")
@@ -470,12 +585,12 @@ def tela_senha_nova():
             trocar_senha(senha)
             session.pop("senha_nova", None)
             flash("Pronto! A sua senha nova já está valendo.")
-            resposta = redirect(url_for("conta"))
+            resposta = redirect(url_for("historico"))
         except LoginErro as erro:
-            resposta = tela_com_erro("senha", erro, recuperacao=recuperacao)
+            resposta = tela_com_erro("senha", erro)
 
     if resposta is None:
-        resposta = pagina_de_login("senha", recuperacao=recuperacao)
+        resposta = pagina_de_login("senha")
 
     return resposta
 
@@ -494,7 +609,7 @@ def pagina_da_analise(analise_id):
             linha = None
             codigo_http = 503
         dados = {"analise": item_do_historico(linha), "resultado": linha.get("resultado") or {}} if linha else {}
-        pagina = render_template("analise.html", pagina_atual="conta", codigo_http=codigo_http, **dados)
+        pagina = render_template("analise.html", pagina_atual="historico", codigo_http=codigo_http, **dados)
         resposta = (pagina, codigo_http)
 
     return resposta
@@ -510,9 +625,9 @@ def apagar_analise(analise_id):
             flash("A análise foi apagada do seu histórico." if apagou else "Esta análise já tinha sido apagada.")
         except BancoErro:
             flash("Não consegui apagar a análise agora. Tente de novo daqui a pouco.", "erro")
-        resposta = redirect(url_for("conta"))
+        resposta = redirect(url_for("historico"))
     else:
-        resposta = redirect(url_for("entrar", depois=url_for("conta")))
+        resposta = redirect(url_for("entrar", depois=url_for("historico")))
 
     return resposta
 
@@ -589,8 +704,11 @@ def rotas_da_conta():
         ("/entrar/confirmar", "confirmar_link", tela_confirmar_link, ler_e_enviar),
         ("/entrar/google", "ir_para_o_google", ir_para_o_google, ["GET"]),
         ("/entrar/google/retorno", "voltar_do_google", voltar_do_google, ["GET"]),
-        ("/sair", "sair", sair, ["POST"]),
-        ("/conta", "conta", pagina_da_conta, ["GET"]),
+        ("/sair", "sair", sair, ler_e_enviar),
+        ("/conta", "conta", ir_para_o_historico, ["GET"]),
+        ("/conta/historico", "historico", pagina_do_historico, ["GET"]),
+        ("/conta/pacote", "pacote", pagina_do_pacote, ["GET"]),
+        ("/conta/configuracoes", "configuracoes", pagina_de_configuracoes, ler_e_enviar),
         ("/conta/senha", "senha_nova", tela_senha_nova, ler_e_enviar),
         ("/conta/analises/<uuid:analise_id>", "analise_da_conta", pagina_da_analise, ["GET"]),
         ("/conta/analises/<uuid:analise_id>/apagar", "apagar_analise", apagar_analise, ["POST"]),

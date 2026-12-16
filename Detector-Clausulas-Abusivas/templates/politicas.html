@@ -8,8 +8,9 @@
      guarda só o texto, as cláusulas e a análise, e o PDF é descartado; a calculadora roda no navegador; a fonte vem
      do próprio site; a conta (conta.py e login.py, com o Supabase Auth) guarda o e-mail e o histórico (tabela
      historico, com a impressão digital do PDF); o cookie "sessao" só existe com o login (30 dias depois de entrar);
-     e o navegador guarda a escolha de acessibilidade (localStorage) e, por um instante, o e-mail levado de uma tela
-     do login para a outra (sessionStorage, entrar.js). -->
+     e o navegador guarda a escolha de acessibilidade e o que a pessoa escreve nos lápis de Configurações
+     (localStorage, configuracoes.js) e, por um instante, o e-mail levado de uma tela do login para a outra
+     (sessionStorage, entrar.js). -->
 
 <!-- 1 · Abertura e termos de uso -->
 <section
@@ -24,7 +25,7 @@
         <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
         <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
       </svg>
-      Atualizado em <time datetime="2026-12-15">15 de dezembro de 2026</time>
+      Atualizado em <time datetime="2026-12-16">16 de dezembro de 2026</time>
     </p>
     <span class="etiqueta">Políticas e termos</span>
     <h1 id="politicas-titulo">Regras claras<br /><span class="destaque">sem letra miúda.</span></h1>
@@ -71,8 +72,9 @@
         </li>
         <li>
           <b>A conta é opcional.</b>
-          A análise funciona sem conta. Com ela, as suas análises ficam guardadas em Minha conta. Dá para entrar com
-          e-mail e senha, com um código ou um link mandado por e-mail ou com o Google. Guarde a sua senha só para você.
+          A análise funciona sem conta. Com ela, as suas análises ficam guardadas no Histórico PDF. Dá para entrar
+          com e-mail e senha, com um código ou um link mandado por e-mail ou com o Google. Guarde a sua senha só para
+          você.
         </li>
         <li>
           <b>Use com responsabilidade.</b>
@@ -173,8 +175,8 @@
         </li>
         <li>
           <b>Apagar do histórico.</b>
-          Em Minha conta, cada análise tem o botão Apagar: ela sai do seu histórico na hora. O texto do contrato, já com
-          os dados escondidos, continua na base de comparação, como acontece com quem envia sem conta.
+          No Histórico PDF, cada análise tem o botão Apagar: ela sai do seu histórico na hora. O texto do contrato, já
+          com os dados escondidos, continua na base de comparação, como acontece com quem envia sem conta.
         </li>
         <li>
           <b>Seus direitos.</b>
@@ -200,7 +202,7 @@
     <h2 id="politicas-cookies">Nada de <span class="destaque">rastreamento.</span></h2>
     <p class="subtitulo">
       O site não usa cookies de propaganda nem de estatística. No seu navegador ficam a sua escolha de acessibilidade
-      e, só se você usar o login, o cookie que mantém você conectado.
+      e, só se você usar o login, o cookie que mantém você conectado e o que você escrever em Configurações.
     </p>
     <div class="traco"></div>
 
@@ -231,6 +233,12 @@
           O tamanho do texto, o alto contraste e a pausa das animações ficam guardados no seu navegador
           (localStorage), para valer em todas as páginas. Eles não saem do seu aparelho, e o botão “Restaurar o padrão”
           do painel de Acessibilidade apaga tudo.
+        </li>
+        <li>
+          <b>Os dados que você escreve em Configurações.</b>
+          O nome, o nome do meio, o sobrenome e o celular que você escreve nos lápis da página Configurações ficam
+          guardados só no seu navegador (localStorage), separados por conta. Eles não vão para o Detector e não saem
+          do seu aparelho. Para apagar um deles, deixe o campo vazio e guarde.
         </li>
         <li>
           <b>O e-mail de uma tela para a outra.</b>

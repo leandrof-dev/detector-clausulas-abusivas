@@ -1,0 +1,102 @@
+{% extends "base_info.html" %}
+{# PÁGINA "MEU PACOTE" (/conta/pacote, conta.py): o lugar dos pacotes de análises, que ainda não estão disponíveis.
+   Tudo no meio da tela: o carrinho de compras desenhado (chega rodando da esquerda, os pacotes caem dentro dele e a
+   placa "Em breve" fica balançando no pegador), a etiqueta, o título, a explicação e os botões "Analisar um PDF" e
+   "Ver o Histórico PDF". O visual e os movimentos ficam no conta-paginas.css (seção 5); com as animações pausadas,
+   o carrinho aparece parado, já no lugar. O script é o das páginas informativas (paginas.js): o menu e o
+   "Acessibilidade". #}
+{#- as estrelinhas em volta do carrinho: centro (x, y), tamanho, cor e quando começam a piscar (em segundos) #}
+{% set estrelas = [(30, 34, 8, "#7fd4ff", 0), (318, 26, 7, "#b9a2ff", 0.8), (330, 132, 6, "#3ff0a6", 1.5),
+  (14, 168, 5, "#ff8a96", 0.4), (300, 222, 5, "#f6c35f", 1.1)] %}
+{% block titulo %}Meu pacote{% endblock %}
+{% block classe_do_corpo %}pagina-envio pagina-info pagina-conta{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="/static/css/conta.css" />
+<link rel="stylesheet" href="/static/css/conta-paginas.css" />
+{% endblock %}
+{% block conteudo %}
+<section
+  class="faixa conta-faixa pacote-faixa"
+  aria-labelledby="pacote-titulo"
+  style="--cor: #7fd4ff; --cor-tela: #f6c35f"
+>
+  <i class="fundo-faixa"></i>
+  <div class="pacote-coluna">
+    <!-- O CARRINHO DE COMPRAS: só enfeite (o leitor de tela fica com o título e a explicação) -->
+    <div class="pacote-desenho" aria-hidden="true">
+      <svg viewBox="0 0 340 240">
+        <defs>
+          <symbol id="pacote-estrela" viewBox="-10 -10 20 20">
+            <path d="M0-10c1.6 6.8 3.2 8.4 10 10-6.8 1.6-8.4 3.2-10 10-1.6-6.8-3.2-8.4-10-10 6.8-1.6 8.4-3.2 10-10z" />
+          </symbol>
+        </defs>
+        <g class="pacote-carrinho" transform="translate(36 8)">
+          <!-- o vento que passa enquanto ele chega e a sombra embaixo das rodas -->
+          <path class="pacote-vento" d="M-26 120h40M-12 140h30M-30 160h44" />
+          <ellipse class="pacote-sombra" cx="176" cy="214" rx="104" ry="7" />
+          <!-- a placa "Em breve", pendurada no pegador por um cordão -->
+          <g class="pacote-placa">
+            <path class="pacote-cordao" d="M22 44v22" />
+            <rect x="-20" y="66" width="84" height="26" rx="8" />
+            <text x="22" y="83.5">EM BREVE</text>
+          </g>
+          <!-- o pegador dourado, a armação e o fundo do cesto -->
+          <path class="pacote-pegador" d="M18 40h30" />
+          <path class="pacote-armacao" d="M48 40l18 24M92 152l8 24h162" />
+          <path class="pacote-cesto" d="M66 64h216l-24 88H92z" />
+          <!-- os pacotes dentro do cesto: a caixa lilás e o presente dourado com a fita rosa. Caem um depois do outro
+               (--n) quando o carrinho para -->
+          <g class="pacote-caixa" style="--n: 0">
+            <path fill="#d6c8ff" d="M100 86l9-9h46l-9 9z" />
+            <path fill="#9a83e6" d="M146 86l9-9v58l-9 9z" />
+            <rect fill="#b9a2ff" x="100" y="86" width="46" height="58" rx="4" />
+          </g>
+          <g class="pacote-caixa" style="--n: 1">
+            <path fill="#ffd98a" d="M150 46l12-12h72l-12 12z" />
+            <path fill="#d9a441" d="M222 46l12-12v98l-12 12z" />
+            <rect fill="#f6c35f" x="150" y="46" width="72" height="98" rx="5" />
+            <rect fill="#ff8a96" x="180" y="46" width="12" height="98" />
+            <path fill="#ffb3bb" d="M180 46l12-12h12l-12 12z" />
+            <path class="pacote-laco" d="M192 40c-12-14-26-7-19 2 4 5 13 2 19-2zm0 0c12-14 26-7 19 2-4 5-13 2-19-2z" />
+          </g>
+          <!-- a grade do cesto passa na frente dos pacotes, como se eles estivessem dentro dele -->
+          <path class="pacote-grade" d="M112 70v76M150 70v76M188 70v76M226 70v76M80 108h189" />
+          <path class="pacote-cesto-borda" d="M66 64h216l-24 88H92z" />
+          <!-- as rodas: giram enquanto o carrinho chega -->
+          {% for x in (116, 240) %}
+          <g transform="translate({{ x }} 194)">
+            <g class="pacote-roda">
+              <circle r="15" />
+              <path d="M-8 0h16M0-8v16" />
+              <circle class="pacote-roda-centro" r="4" />
+            </g>
+          </g>
+          {% endfor %}
+        </g>
+        {% for x, y, r, cor, atraso in estrelas %}
+        <use
+          class="desenho-estrela"
+          href="#pacote-estrela"
+          x="{{ x - r }}"
+          y="{{ y - r }}"
+          width="{{ r * 2 }}"
+          height="{{ r * 2 }}"
+          style="--cor-estrela: {{ cor }}; --atraso: {{ atraso }}s"
+        />
+        {% endfor %}
+      </svg>
+    </div>
+
+    <span class="etiqueta">Meu pacote</span>
+    <h1 id="pacote-titulo">Os pacotes estão <span class="destaque">a caminho.</span></h1>
+    <p class="subtitulo pacote-texto">
+      Aqui você vai escolher um pacote de análises e acompanhar quantas já usou. Essa parte do site ainda está sendo
+      feita e, por enquanto, <b>não está disponível</b>.
+    </p>
+    <div class="pacote-botoes">
+      <a class="env-botao conta-botao" href="/enviar_pdf">Analisar um PDF</a>
+      <a class="conta-botao-claro" href="/conta/historico">Ver o Histórico PDF</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

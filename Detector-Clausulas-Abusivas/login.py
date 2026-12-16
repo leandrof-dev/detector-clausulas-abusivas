@@ -277,14 +277,48 @@ def enviar_link_de_senha_nova(email, retorno):
 
 
 def trocar_senha(senha):
-    """Troca a senha de quem está logado (age em nome da pessoa, com o token de acesso dela)."""
+    """Troca a senha de quem está logado (age em nome da pessoa, com o token de acesso dela). Serve para a senha nova
+    do "Esqueci a senha", em que a pessoa não sabe a senha antiga."""
     chamar_supabase("PUT", "user", {"password": senha}, token=token_de_acesso())
 
 
-def sair_no_supabase():
-    """Encerra esta sessão também no Supabase (o token de renovação deixa de valer). Os erros são ignorados: a pessoa
-    sai do site de qualquer jeito, porque o cookie é apagado logo depois."""
-    token = (session.get("tokens") or {}).get("acesso")
+def trocar_senha_com_a_atual(email, atual, nova, confirmacao):
+    """Troca a senha pela página Configurações, que pede a senha atual. A senha atual é conferida com um login novo
+    no Supabase (e-mail e senha); a troca usa essa sessão nova, que fica valendo no cookie, e a anterior é encerrada.
+    Gera LoginErro se faltar a senha atual, se a nova não servir ou se a atual estiver errada.
+    Ex.: trocar_senha_com_a_atual("ana@exemplo.com", "senha-antiga", "senha-nova-123", "senha-nova-123")"""
+    if not atual:
+        raise LoginErro("Digite a sua senha atual.", "senha_atual_vazia")
+
+    conferir_senha_nova(nova, confirmacao)
+    if nova == atual:
+        raise LoginErro("A senha nova precisa ser diferente da atual.", "same_password")
+
+    try:
+        dados = entrar_com_senha(email, atual)
+    except LoginErro as erro:
+        if erro.codigo in ("invalid_credentials", "invalid_grant"):
+            raise LoginErro(
+                "A senha atual não confere. Confira e tente de novo.", "senha_atual_errada", erro.codigo_http
+            ) from erro
+        raise
+
+    anterior = (session.get("tokens") or {}).get("acesso")
+    try:
+        chamar_supabase("PUT", "user", {"password": nova}, token=dados.get("access_token"))
+    except LoginErro:
+        sair_no_supabase(dados.get("access_token"))    # a sessão aberta só para conferir a senha não fica sobrando
+        raise
+
+    guardar_sessao(dados)
+    sair_no_supabase(anterior)
+
+
+def sair_no_supabase(token=None):
+    """Encerra uma sessão também no Supabase (o token de renovação dela deixa de valer): a do token dado ou, sem ele,
+    a de quem está logado. Os erros são ignorados: a pessoa sai do site de qualquer jeito, porque o cookie é apagado
+    logo depois."""
+    token = token or (session.get("tokens") or {}).get("acesso")
 
     if token:
         with suppress(LoginErro):

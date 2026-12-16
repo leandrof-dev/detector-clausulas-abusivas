@@ -1,177 +1,19 @@
-/* Página de login (templates/entrar.html): Entrar, Criar conta, código por e-mail, Esqueci a senha e senha nova.
-   Os formulários funcionam sem JavaScript (o servidor confere tudo e responde com a mensagem certa). Este script só
-   deixa a página mais rápida e clara:
-     - o botão do olho, para ver a senha digitada;
-     - a conferência antes de mandar, com as mesmas mensagens do servidor (conta.py e login.py): o erro aparece na
-       caixa de erro, que o leitor de tela anuncia, e o cursor vai para o campo com problema;
-     - o círculo girando no botão enquanto o servidor responde (e nada de mandar duas vezes);
+/* Página de login (templates/entrar.html): Entrar, Criar conta, código por e-mail, Esqueci a senha, senha nova e a
+   confirmação do Sair. Os formulários funcionam sem JavaScript (o servidor confere tudo e responde com a mensagem
+   certa). Este script só deixa a página mais rápida e clara:
+     - o olho da senha, a conferência antes de mandar e o círculo girando no botão (comum/formularios.js, os mesmos
+       da troca de senha da página Configurações);
      - a contagem do "Mandar de novo" (o Supabase só manda outro e-mail depois de 60 segundos);
      - o e-mail digitado vai junto ao trocar entre Entrar e Criar conta e para as telas do "Esqueci a senha" e do
        código (guardado só nesta aba do navegador);
-     - os links dos e-mails padrão do Supabase, em que o login vem depois do "#" do endereço.
+     - os links dos e-mails padrão do Supabase, em que o login vem depois do "#" do endereço;
+     - os enfeites dos lados do cartão, que andam um pouco com o mouse.
    Mensagens que vêm do servidor nunca viram HTML: tudo entra com textContent. */
 import { iniciarAcessibilidade } from './comum/acessibilidade.js';
 import { iniciarCartoes3D } from './comum/cartoes-3d.js';
 import { iniciarModoDeDesempenho } from './comum/desempenho.js';
+import { iniciarFormularios } from './comum/formularios.js';
 import { iniciarMenu } from './comum/menu.js';
-
-/* ---------- mensagens ---------- */
-
-/** As mensagens da conferência, iguais às do servidor (login.py), para a pessoa ver o mesmo texto com ou sem
-    JavaScript. Ex.: mensagensDeErro().senhaCurta → "A senha precisa ter pelo menos 8 caracteres." */
-function mensagensDeErro() {
-  const mensagens = {
-    emailVazio: 'Digite o seu e-mail.',
-    emailErrado: 'Este e-mail não parece certo. Confira se ficou como nome@exemplo.com.',
-    senhaVazia: 'Digite a sua senha.',
-    senhaCurta: 'A senha precisa ter pelo menos 8 caracteres.',
-    senhaLonga: 'A senha pode ter no máximo 72 caracteres.',
-    senhasDiferentes: 'As duas senhas estão diferentes. Digite a mesma senha nos dois campos.',
-    codigoVazio: 'Digite o código que chegou no seu e-mail.',
-    codigoErrado: 'O código tem só números (6 dígitos). Confira e digite de novo.',
-  };
-  return mensagens;
-}
-
-/* ---------- conferência dos campos ---------- */
-
-/** O problema do e-mail, ou "" se ele estiver certo. Ex.: problemaDoEmail('ana') → "Este e-mail não parece certo…" */
-function problemaDoEmail(email) {
-  const mensagens = mensagensDeErro();
-  const limpo = email.trim();
-  let problema = '';
-  if (!limpo) problema = mensagens.emailVazio;
-  else if (limpo.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(limpo)) problema = mensagens.emailErrado;
-  return problema;
-}
-
-/** O problema de uma senha nova, ou "" se ela servir: pelo menos 8 caracteres e no máximo 72 bytes (o limite do
-    Supabase). Ex.: problemaDaSenhaNova('abc') → "A senha precisa ter pelo menos 8 caracteres." */
-function problemaDaSenhaNova(senha) {
-  const mensagens = mensagensDeErro();
-  let problema = '';
-  if ([...senha].length < 8) problema = mensagens.senhaCurta;
-  else if (new TextEncoder().encode(senha).length > 72) problema = mensagens.senhaLonga;
-  return problema;
-}
-
-/** O problema do código, ou "" se ele estiver certo: só números (de 6 a 10), sem contar espaços e traços.
-    Ex.: problemaDoCodigo('123 456') → "" */
-function problemaDoCodigo(codigo) {
-  const mensagens = mensagensDeErro();
-  const limpo = codigo.replace(/[\s-]/g, '');
-  let problema = '';
-  if (!limpo) problema = mensagens.codigoVazio;
-  else if (!/^\d{6,10}$/.test(limpo)) problema = mensagens.codigoErrado;
-  return problema;
-}
-
-/** Confere o formulário do jeito que o data-conferir pede ("entrar", "criar", "email", "codigo" ou "senha") e devolve
-    o primeiro problema ({ mensagem, campo }) ou null. Ex.: no Entrar sem a senha → { mensagem: "Digite a sua
-    senha.", campo: <input name="senha"> } */
-function problemaDoFormulario(formulario) {
-  const { email, senha, confirmacao, codigo } = formulario.elements;
-  const tipo = formulario.dataset.conferir;
-  const mensagens = mensagensDeErro();
-  const conferencias = [];
-
-  if (['entrar', 'criar', 'email'].includes(tipo)) conferencias.push([email, problemaDoEmail(email.value)]);
-  if (tipo === 'entrar') conferencias.push([senha, senha.value ? '' : mensagens.senhaVazia]);
-  if (['criar', 'senha'].includes(tipo)) conferencias.push([senha, problemaDaSenhaNova(senha.value)]);
-  if (tipo === 'senha') {
-    conferencias.push([confirmacao, confirmacao.value === senha.value ? '' : mensagens.senhasDiferentes]);
-  }
-  if (tipo === 'codigo') conferencias.push([codigo, problemaDoCodigo(codigo.value)]);
-
-  const primeiro = conferencias.find(([, mensagem]) => mensagem);
-  const problema = primeiro ? { campo: primeiro[0], mensagem: primeiro[1] } : null;
-  return problema;
-}
-
-/* ---------- a caixa de erro e os campos marcados ---------- */
-
-/** Liga ou desliga a marca de erro de um campo: aria-invalid (borda vermelha) e a caixa de erro na descrição dele
-    (aria-describedby), sem perder a dica que ele já tinha (ex.: "Pelo menos 8 caracteres.").
-    Ex.: marcarCampo(campoDaSenha, true) */
-function marcarCampo(campo, comErro) {
-  const ids = (campo.getAttribute('aria-describedby') || '').split(/\s+/);
-  const descricao = ids.filter((id) => id && id !== 'conta-erro').concat(comErro ? ['conta-erro'] : []);
-  if (comErro) campo.setAttribute('aria-invalid', 'true');
-  else campo.removeAttribute('aria-invalid');
-  if (descricao.length) campo.setAttribute('aria-describedby', descricao.join(' '));
-  else campo.removeAttribute('aria-describedby');
-}
-
-/** Mostra o erro na caixa de erro (o leitor de tela anuncia, porque ela é role="alert"), marca o campo e põe o
-    cursor nele. Se a caixa já estava aparecendo, ela treme de novo (data-tremer troca a animação, conta.css).
-    Ex.: mostrarErro(formulario, { mensagem: 'Digite a sua senha.', campo: campoDaSenha }) */
-function mostrarErro(formulario, problema) {
-  const caixa = document.getElementById('conta-erro');
-  formulario.querySelectorAll('[aria-invalid]').forEach((campo) => marcarCampo(campo, false));
-  if (caixa.hidden) caixa.hidden = false;
-  else caixa.toggleAttribute('data-tremer');
-  caixa.textContent = problema.mensagem;
-  marcarCampo(problema.campo, true);
-  problema.campo.focus();
-}
-
-/* ---------- formulários ---------- */
-
-/** Liga cada formulário com data-conferir: confere antes de mandar e, se estiver tudo certo, deixa o botão clicado
-    com o círculo girando (aria-busy) até a próxima página chegar. Os botões não são desligados: o que tem nome e
-    valor (ex.: acao=codigo, no Esqueci a senha) precisa ir junto. Um segundo clique não manda de novo. */
-function ligarFormularios() {
-  document.querySelectorAll('form[data-conferir]').forEach((formulario) => {
-    formulario.addEventListener('submit', (evento) => {
-      const problema = problemaDoFormulario(formulario);
-      if (formulario.dataset.enviando || problema) evento.preventDefault();
-      if (problema) mostrarErro(formulario, problema);
-      if (!formulario.dataset.enviando && !problema) {
-        const botao = evento.submitter || formulario.querySelector('[type="submit"]');
-        formulario.dataset.enviando = 'sim';
-        if (botao) botao.setAttribute('aria-busy', 'true');
-        esconderSenhas(formulario); // o gerenciador de senhas só guarda o que foi mandado num campo de senha
-      }
-    });
-    // ao corrigir um campo marcado, a borda vermelha sai (a mensagem continua na caixa até a próxima tentativa)
-    formulario.addEventListener('input', (evento) => {
-      if (evento.target.hasAttribute('aria-invalid')) marcarCampo(evento.target, false);
-    });
-  });
-}
-
-/** Voltou para esta página pelo botão "Voltar" do navegador (a página veio da memória, como estava): o círculo
-    girando e a trava de envio saem, para a pessoa poder tentar de novo. */
-function destravarFormularios(evento) {
-  if (evento.persisted) {
-    document.querySelectorAll('[aria-busy="true"]').forEach((botao) => botao.removeAttribute('aria-busy'));
-    document.querySelectorAll('form[data-enviando]').forEach((formulario) => delete formulario.dataset.enviando);
-  }
-}
-
-/* ---------- o olho da senha ---------- */
-
-/** Esconde de novo as senhas mostradas pelo olho. Ex.: esconderSenhas(formulario) */
-function esconderSenhas(raiz) {
-  raiz.querySelectorAll('.conta-mostrar').forEach((botao) => {
-    document.getElementById(botao.getAttribute('aria-controls')).type = 'password';
-    botao.setAttribute('aria-pressed', 'false');
-  });
-}
-
-/** O botão do olho (fica escondido sem JavaScript): cada clique mostra ou esconde a senha digitada. O leitor de tela
-    ouve "Mostrar a senha, botão de alternância, pressionado" ou "não pressionado". */
-function ligarOlhos() {
-  document.querySelectorAll('.conta-mostrar').forEach((botao) => {
-    const campo = document.getElementById(botao.getAttribute('aria-controls'));
-    botao.hidden = false;
-    botao.addEventListener('click', () => {
-      const mostrar = campo.type === 'password';
-      campo.type = mostrar ? 'text' : 'password';
-      botao.setAttribute('aria-pressed', String(mostrar));
-    });
-  });
-}
 
 /* ---------- "Mandar de novo" ---------- */
 
@@ -249,17 +91,45 @@ function entrarPeloEndereco() {
   }
 }
 
+/* ---------- os enfeites que andam com o mouse ---------- */
+
+/** Os enfeites dos lados do cartão (templates/desenhos.html) andam um pouco com o mouse: o conta.css usa
+    --ponteiro-x e --ponteiro-y, de -1 a 1 a partir do meio da tela. Só em telas com mouse, com os enfeites
+    aparecendo (telas largas) e com as animações ligadas; no máximo uma conta por quadro.
+    Ex.: mouse no canto de cima, à esquerda → --ponteiro-x: -1 e --ponteiro-y: -1 */
+function moverEnfeites() {
+  const enfeites = document.querySelector('.conta-enfeites');
+  const estado = { quadro: 0, x: 0, y: 0 };
+  const atualizar = () => {
+    const parado = document.documentElement.dataset.movimento === 'pausado' || !enfeites.offsetParent;
+    estado.quadro = 0;
+    enfeites.style.setProperty('--ponteiro-x', parado ? '0' : estado.x.toFixed(3));
+    enfeites.style.setProperty('--ponteiro-y', parado ? '0' : estado.y.toFixed(3));
+  };
+  if (enfeites && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    addEventListener(
+      'pointermove',
+      (evento) => {
+        estado.x = (evento.clientX / innerWidth) * 2 - 1;
+        estado.y = (evento.clientY / innerHeight) * 2 - 1;
+        if (!estado.quadro) estado.quadro = requestAnimationFrame(atualizar);
+      },
+      { passive: true },
+    );
+  }
+}
+
 /* ---------- início ---------- */
 
-/** Liga a página de login: os formulários, o olho da senha, a contagem do "Mandar de novo", o e-mail que vai junto e
-    os links do Supabase; e o menu, o botão "Acessibilidade" e o brilho do cartão, como nas outras páginas. */
+/** Liga a página de login: os formulários e o olho da senha, a contagem do "Mandar de novo", o e-mail que vai junto,
+    os links do Supabase e os enfeites; e o menu, o botão "Acessibilidade" e o brilho do cartão, como nas outras
+    páginas. */
 function iniciarPaginaDeLogin() {
-  ligarOlhos();
-  ligarFormularios();
+  iniciarFormularios();
   document.querySelectorAll('[data-espera]').forEach(contarEspera);
   levarEmail();
   entrarPeloEndereco();
-  addEventListener('pageshow', destravarFormularios);
+  moverEnfeites();
   iniciarMenu(); // menu preso no alto: pílula dos links, vidro ao rolar, botão "Menu" do celular e login
   iniciarAcessibilidade(); // botão "Acessibilidade" do menu
   iniciarModoDeDesempenho(); // aparelhos modestos: brilhos dos títulos mais leves (CSS)
