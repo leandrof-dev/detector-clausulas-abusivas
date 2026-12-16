@@ -1,0 +1,247 @@
+{% extends "base_info.html" %}
+{% from "campos.html" import avisos_do_servidor %}
+{# PÁGINA "HISTÓRICO PDF" (/conta/historico, conta.py), tudo numa coluna no meio da tela:
+     - no alto, a prancheta 3D (comum/pdf-3d.js, com a folha do comum/folha-do-historico.js): a folha mostra a frase
+       "Seu histórico" com as cores andando e uma linha para cada análise guardada, na cor do nível dela
+       (data-niveis); em volta, estrelinhas piscando. Sem 3D (WebGL), ela some;
+     - a explicação: o que fica guardado aqui e como a lista cresce com o uso, e o botão "Analisar um PDF";
+     - três caixas com os números do histórico (resumo_do_historico, no conta.py): quantas análises, quantos pontos de
+       atenção ao todo e a data da mais recente. Os números "correm" do zero quando a caixa aparece (historico.js);
+     - a lista das análises, da mais nova para a mais antiga (lista "analises", montada pelo conta.py), cada uma num
+       cartão com a cor do nível mais sério dela: o nome do arquivo, a data, o tipo do documento, a frase-resumo,
+       quantos pontos de cada nível, a nota e os botões "Ver a análise" e "Apagar" (o historico.js pede a confirmação
+       numa janela antes de apagar; sem JavaScript, o formulário apaga direto). Sem análises, o convite para a
+       primeira; com o banco fora do ar, o aviso de erro no lugar dos números e da lista.
+   O visual fica no conta-paginas.css (seção 4). #}
+{% set niveis = [("atencao", "atenção", "#ff5566"), ("verificar", "verificar", "#ffb454"),
+  ("ok", "tudo certo", "#3ff0a6")] %}
+{% set cores = {"atencao": "#ff6b7a", "verificar": "#ffb454", "ok": "#3ff0a6"} %}
+{% set ultima = numeros.ultima.split(", às ") if numeros.ultima else [] %}
+{% set estrelas = [(52, 74, 9, "#7fd4ff", 0), (350, 60, 7, "#b9a2ff", 0.7), (28, 190, 6, "#f6c35f", 1.3),
+  (374, 176, 10, "#3ff0a6", 0.35), (94, 262, 5, "#ff8a96", 1), (314, 258, 6, "#7fd4ff", 1.7)] %}
+{% block titulo %}Histórico PDF{% endblock %}
+{% block classe_do_corpo %}pagina-envio pagina-info pagina-conta{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="/static/css/conta.css" />
+<link rel="stylesheet" href="/static/css/conta-paginas.css" />
+{% endblock %}
+{% block cabeca %}
+<!-- importmap: diz ao navegador onde está o Three.js (biblioteca de 3D) quando um script pede "three". Usado pela
+     prancheta 3D do alto (comum/pdf-3d.js e comum/folha-do-historico.js) -->
+<script type="importmap">
+  {
+    "imports": { "three": "/static/vendor/three/three.module.js", "three/addons/": "/static/vendor/three/addons/" }
+  }
+</script>
+{% endblock %}
+{% block conteudo %}
+<section
+  class="faixa conta-faixa historico-faixa"
+  aria-labelledby="historico-titulo"
+  style="--cor: #7fd4ff; --cor-tela: #7fd4ff"
+>
+  <i class="fundo-faixa"></i>
+  <div class="historico-coluna">
+    <!-- a prancheta 3D e as estrelinhas em volta. data-niveis: o nível de cada análise (as linhas da folha, até 5);
+         data-total: quantas análises estão guardadas -->
+    <div class="historico-palco">
+      <svg class="historico-estrelas" viewBox="0 0 400 300" aria-hidden="true">
+        <defs>
+          <symbol id="historico-estrela" viewBox="-10 -10 20 20">
+            <path d="M0-10c1.6 6.8 3.2 8.4 10 10-6.8 1.6-8.4 3.2-10 10-1.6-6.8-3.2-8.4-10-10 6.8-1.6 8.4-3.2 10-10z" />
+          </symbol>
+        </defs>
+        {% for x, y, r, cor, atraso in estrelas %}
+        <use
+          class="desenho-estrela"
+          href="#historico-estrela"
+          x="{{ x - r }}"
+          y="{{ y - r }}"
+          width="{{ r * 2 }}"
+          height="{{ r * 2 }}"
+          style="--cor-estrela: {{ cor }}; --atraso: {{ atraso }}s"
+        />
+        {% endfor %}
+      </svg>
+      <div
+        class="pdf-3d historico-pdf-3d"
+        id="historico-pdf-3d"
+        data-niveis="{% for analise in analises[:5] %}{{ analise.nivel }} {% endfor %}"
+        data-total="{{ numeros.total }}"
+      >
+        <canvas aria-hidden="true"></canvas>
+      </div>
+    </div>
+
+    <span class="etiqueta">Histórico PDF</span>
+    <h1 id="historico-titulo">Suas análises, <span class="destaque">num lugar só.</span></h1>
+    <p class="subtitulo historico-explicacao">
+      Cada PDF que você analisa com a conta aberta fica guardado aqui, do mais novo para o mais antigo. A lista cresce
+      junto com o seu uso: abra uma análise de novo quando quiser ou apague a que não precisar mais.
+    </p>
+    {% if analises %}
+    <div class="historico-acoes">
+      <a class="env-botao conta-botao" href="/enviar_pdf">Analisar um PDF</a>
+    </div>
+    {% endif %}
+
+    {% if not problema %}
+    <!-- OS NÚMEROS do histórico, que crescem conforme a pessoa usa o site. O número grande "corre" do zero quando a
+         caixa aparece (por isso fica escondido do leitor de tela, que ouve o valor final junto com o nome) -->
+    <ul class="historico-numeros">
+      <li class="cartao historico-numero" data-inclinacao="suave" style="--cor-item: #7fd4ff">
+        <span class="conta-menu-icone historico-numero-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z" />
+            <path d="M14 3.5V8h4.5M8.8 12.5h6.4M8.8 16h4.2" />
+          </svg>
+        </span>
+        <span class="historico-numero-nome">
+          {{- "Análise guardada" if numeros.total == 1 else "Análises guardadas" -}}
+          <span class="so-leitor">: {{ numeros.total }}</span>
+        </span>
+        <span class="historico-numero-valor" aria-hidden="true" data-contar="{{ numeros.total }}">
+          {{- numeros.total -}}
+        </span>
+        <span class="historico-numero-dica">Cresce a cada PDF que você analisa</span>
+      </li>
+      <li class="cartao historico-numero" data-inclinacao="suave" style="--cor-item: #ff8a96">
+        <span class="conta-menu-icone historico-numero-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 4.2 21 19.5H3z" />
+            <path d="M12 10v4.2M12 16.9v.1" />
+          </svg>
+        </span>
+        <span class="historico-numero-nome">
+          {{- "Ponto de atenção" if numeros.atencao == 1 else "Pontos de atenção" -}}
+          <span class="so-leitor">: {{ numeros.atencao }}</span>
+        </span>
+        <span class="historico-numero-valor" aria-hidden="true" data-contar="{{ numeros.atencao }}">
+          {{- numeros.atencao -}}
+        </span>
+        <span class="historico-numero-dica">Somando todas as análises</span>
+      </li>
+      <li class="cartao historico-numero" data-inclinacao="suave" style="--cor-item: #b9a2ff">
+        <span class="conta-menu-icone historico-numero-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="8.5" />
+            <path d="M12 7.5V12l3 2" />
+          </svg>
+        </span>
+        <span class="historico-numero-nome">Última análise</span>
+        <span class="historico-numero-valor historico-numero-data">{{ ultima[0] if ultima else "Nenhuma ainda" }}</span>
+        <span class="historico-numero-dica">
+          {{- ("às " ~ ultima[1]) if ultima|length > 1 else "A mais nova fica no topo da lista" -}}
+        </span>
+      </li>
+    </ul>
+    {% endif %}
+
+    <!-- AS ANÁLISES GUARDADAS -->
+    <div class="historico-lista-topo">
+      <h2 id="historico-lista-titulo">Sua lista</h2>
+      {% if analises %}
+      <p class="historico-lista-texto">
+        {{ analises|length }} {{ "análise" if analises|length == 1 else "análises" }}, da mais nova para a mais antiga.
+      </p>
+      {% endif %}
+    </div>
+    {{ avisos_do_servidor() }}
+
+    {% if problema %}
+    <p class="conta-erro historico-problema" role="alert">{{ problema }}</p>
+    {% elif analises %}
+    <ol class="historico-lista" aria-labelledby="historico-lista-titulo">
+      {% for analise in analises %}
+      <li class="cartao historico-item" data-inclinacao="suave" style="--cor-item: {{ cores[analise.nivel] }}">
+        <span class="historico-item-icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z" />
+            <path d="M14 3.5V8h4.5M8.8 12.5h6.4M8.8 16h4.2" />
+          </svg>
+        </span>
+        <div class="historico-item-corpo">
+          <div class="historico-item-topo">
+            <h3 class="historico-item-nome">{{ analise.nome }}</h3>
+            <time datetime="{{ analise.quando_iso }}">{{ analise.quando }}</time>
+          </div>
+          {% if analise.tipo %}<p class="historico-item-tipo">{{ analise.tipo }}</p>{% endif %}
+          {% if analise.manchete %}<p class="historico-item-manchete">{{ analise.manchete }}</p>{% endif %}
+          <ul class="historico-niveis" aria-label="O que a análise achou">
+            {% for nivel, nome, cor in niveis %}
+            <li style="--cor-ponto: {{ cor }}; --ordem: {{ loop.index0 }}">
+              <i aria-hidden="true"></i>{{ analise.contagem.get(nivel, 0) }} {{ nome }}
+            </li>
+            {% endfor %}
+            <li class="historico-nota" style="--ordem: 3">
+              {{- "Nota %s" % analise.nota if analise.nota is not none else "Sem nota" -}}
+            </li>
+          </ul>
+          <div class="historico-item-acoes">
+            <a class="historico-ver" href="{{ analise.endereco }}">
+              Ver a análise<span class="so-leitor"> de {{ analise.nome }}</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </a>
+            <form
+              class="historico-apagar"
+              method="post"
+              action="{{ analise.endereco }}/apagar"
+              data-nome="{{ analise.nome }}"
+              data-quando="{{ analise.quando }}"
+            >
+              <button class="historico-apagar-botao" type="submit">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5" />
+                </svg>
+                Apagar<span class="so-leitor"> a análise de {{ analise.nome }}</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <div class="cartao historico-vazio" data-inclinacao="nenhuma">
+      <svg class="historico-vazio-desenho" viewBox="0 0 80 88" aria-hidden="true">
+        <rect x="12" y="11" width="56" height="71" rx="9" />
+        <rect x="28" y="4" width="24" height="13" rx="4.5" />
+        <path class="historico-vazio-linha" d="M24 36h32M24 48h32M24 60h20" />
+      </svg>
+      <p>
+        <b>Nenhuma análise ainda.</b> Quando você analisar um PDF com a conta aberta, ele aparece aqui, no topo da
+        lista.
+      </p>
+      <a class="env-botao conta-botao" href="/enviar_pdf">Analisar o primeiro PDF</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+{% if analises %}
+<!-- JANELA "Apagar esta análise?": abre pelo botão "Apagar" de cada análise (historico.js) -->
+<dialog
+  class="env-dialogo conta-dialogo"
+  id="conta-apagar-dialogo"
+  aria-labelledby="conta-apagar-titulo"
+  aria-describedby="conta-apagar-texto"
+>
+  <div class="env-dialogo-topo">
+    <h2 id="conta-apagar-titulo">Apagar esta análise?</h2>
+    <button class="env-fechar" type="button" data-fechar aria-label="Fechar">×</button>
+  </div>
+  <p class="conta-dialogo-texto" id="conta-apagar-texto">
+    A análise de <b id="conta-apagar-nome"></b> (<span id="conta-apagar-quando"></span>) sai do seu histórico. Não dá
+    para desfazer.
+  </p>
+  <div class="conta-dialogo-botoes">
+    <button class="conta-botao-claro" type="button" data-fechar autofocus>Cancelar</button>
+    <button class="env-botao conta-botao conta-botao-perigo" type="button" id="conta-apagar-confirmar">Apagar</button>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}
+{% block script %}
+<!-- a prancheta 3D, as caixas que sobem, os números que correm, a janela do "Apagar", o menu e o "Acessibilidade" -->
+<script type="module" src="/static/js/historico.js"></script>
+{% endblock %}

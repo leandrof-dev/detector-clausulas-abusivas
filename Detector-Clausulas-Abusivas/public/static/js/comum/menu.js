@@ -7,9 +7,11 @@
        botão, no mesmo formato do painel de acessibilidade. O estado aberto/fechado é o aria-expanded do botão (o CSS
        esconde a lista quando ele está "false");
      - o login: sem conta aberta, a cápsula azul "Login" leva à página Entrar; com a conta aberta, fica só o
-       bonequinho com a bolinha verde (data-conectado), que leva a Minha conta. Logo depois de entrar, o servidor
-       manda o botão aberto (data-recolher) e ele se recolhe sozinho depois de um instante.
+       bonequinho com a bolinha verde (data-conectado), que abre o mini menu da conta (comum/menu-da-conta.js). Logo
+       depois de entrar, o servidor manda o botão aberto (data-recolher) e ele se recolhe sozinho depois de um
+       instante.
    O visual fica no comum.css (seção 2). */
+import { iniciarMenuDaConta } from './menu-da-conta.js';
 import { movimentoReduzido } from './utilidades.js';
 
 /* ---------- botão "Menu" (celular e tablet) ---------- */
@@ -129,8 +131,8 @@ function recolherLogin(botao) {
   }
 }
 
-/** Liga o menu inteiro: a pílula, o vidro com a página rolada, o botão "Menu" do celular e o login.
-    Ex.: iniciarMenu() no começo do script de cada página */
+/** Liga o menu inteiro: a pílula, o vidro com a página rolada, o botão "Menu" do celular, o login e o mini menu da
+    conta (com a janela "Sair da conta?"). Ex.: iniciarMenu() no começo do script de cada página */
 export function iniciarMenu() {
   const menu = document.querySelector('.menu');
   if (menu) {
@@ -138,5 +140,6 @@ export function iniciarMenu() {
     ligarPilula(menu.querySelector('.menu-links'));
     acompanharRolagem(menu);
     recolherLogin(menu.querySelector('.login'));
+    iniciarMenuDaConta();
   }
 }

@@ -63,7 +63,8 @@ números do contrato e as contas são feitas no próprio navegador, sem passar p
 faixa **"Tabela Price"** explica em poucas linhas a conta das parcelas.
 
 **A conta é opcional.** Quem quiser entra pelo "Login" do menu (`/entrar`): com e-mail e senha, com um código ou um
-link mandado por e-mail ou com o Google. Com a conta aberta, cada análise fica guardada em "Minha conta" (`/conta`).
+link mandado por e-mail ou com o Google. Com a conta aberta, cada análise fica guardada no "Histórico PDF"
+(`/conta/historico`), que abre pelo mini menu do bonequinho, no canto do menu.
 Antes de enviar, a página calcula a impressão digital do arquivo (SHA-256, no próprio navegador) e pergunta ao
 servidor se a pessoa já analisou aquele PDF (`/conta/pdf-repetido`); se já analisou, uma janela mostra a análise
 anterior e só deixa enviar de novo depois de marcar uma caixinha. O servidor confere outra vez (`analise_anterior()`,
@@ -101,7 +102,11 @@ detector-clausulas-abusivas/
     │   ├── base_info.html          molde das páginas informativas (também das páginas da conta)
     │   ├── entrar.html             Entrar, Criar conta, código por e-mail, Esqueci a senha e Senha nova
     │   ├── campos.html             peças dos formulários da conta (e-mail, senha com o olho, código, Google)
-    │   ├── conta.html              Minha conta: o histórico das análises
+    │   ├── desenhos.html           desenhos 2D das telas do login e a porta do "Sair da conta?"
+    │   ├── atalhos-da-conta.html   atalhos da conta (Histórico PDF, Meu pacote, Configurações e Sair)
+    │   ├── historico.html          Histórico PDF: a explicação, os números e a lista das análises guardadas
+    │   ├── configuracoes.html      Configurações: os dados da conta (com os lápis) e a troca de senha
+    │   ├── pacote.html             Meu pacote: o aviso de que os pacotes ainda não estão disponíveis
     │   ├── analise.html            uma análise guardada no histórico
     │   ├── faq.html · sobre.html · contato.html · politicas.html (termos de uso, privacidade e cookies)
     │   ├── menu.html · rodape.html menu e rodapé de todas as páginas (a lista das páginas vem do app.py)
@@ -116,6 +121,7 @@ detector-clausulas-abusivas/
         │   ├── enviar-pdf.css      só a página de envio (classes "env-")
         │   ├── calculadora.css     calculadora e faixa "Tabela Price", na página de envio ("calc-" e "price-")
         │   ├── conta.css           só as páginas da conta (classes "conta-")
+        │   ├── conta-paginas.css   Histórico PDF, Meu pacote e Configurações (junto do conta.css)
         │   └── paginas.css         só FAQ, Sobre, Contato e Políticas (classes "info-")
         ├── js/
         │   ├── comum/              usado por mais de uma página
@@ -124,10 +130,13 @@ detector-clausulas-abusivas/
         │   │   ├── resultado.js    monta o resultado de uma análise (página de envio e histórico)
         │   │   ├── acessibilidade.js  painel de acessibilidade: tamanho do texto, alto contraste, pausar animações
         │   │   ├── menu.js         menu preso no alto: pílula de vidro dos links, vidro ao rolar, botão "Menu", login
+        │   │   ├── menu-da-conta.js  mini menu do bonequinho e a janela "Sair da conta?"
+        │   │   ├── formularios.js  formulários da conta: olho da senha, conferência antes de mandar, círculo girando
         │   │   ├── desempenho.js   modo leve, 30 quadros por segundo parado e resolução que se adapta
         │   │   ├── cartoes-3d.js   cartões de vidro que inclinam com o mouse (ou não: data-inclinacao="nenhuma")
         │   │   ├── modelo-3d.js    baixa e abre um modelo 3D (.glb) comprimido
-        │   │   └── pdf-3d.js       PDF 3D da página inicial e da página de envio (brilha com o mouse no botão)
+        │   │   ├── pdf-3d.js       PDF 3D da página inicial, da página de envio e do Histórico PDF
+        │   │   └── folha-do-historico.js  a folha da prancheta do Histórico PDF ("Seu histórico" colorido)
         │   ├── inicio/             página inicial
         │   │   ├── principal.js    liga tudo e monta as cenas 3D só quando a pessoa chega perto
         │   │   ├── efeitos.js      aparecer ao rolar, títulos palavra por palavra, parallax, barra de progresso
@@ -148,7 +157,8 @@ detector-clausulas-abusivas/
         │   ├── documento-3d.js     pasta 3D da faixa "Tabela Price" (o enviar-pdf.js baixa quando a pessoa chega perto)
         │   ├── paginas.js          FAQ, Sobre, Contato e Políticas: liga o menu, a acessibilidade e os cartões 3D
         │   ├── entrar.js           página Entrar: confere os campos, olho da senha, espera do "Mandar de novo"
-        │   ├── conta.js            Minha conta: a janela de "Apagar do histórico"
+        │   ├── historico.js        Histórico PDF: a prancheta 3D, os números que sobem e a janela de "Apagar"
+        │   ├── configuracoes.js    Configurações: os lápis dos dados (guardados só no navegador) e a senha
         │   └── analise.js          uma análise guardada: monta o resultado com o comum/resultado.js
         ├── fontes/                 Inter (texto, latin e latin-ext) e Mona Sans (menu), com as licenças: vêm do site
         ├── imagens/                vidro-ciano.webp: o papel de parede ciano visto pela pílula de vidro do menu
@@ -172,8 +182,8 @@ detector-clausulas-abusivas/
 | `ia.py` | Instruções da IA (versão, normas, assuntos), anonimização, chamadas à OpenAI, embeddings e separação em cláusulas. | `instrucoes_da_ia()`, `anonimizar_texto()`, `ler_contrato()`, `classificar_clausulas()`, `gerar_embeddings()`, `separar_clausulas()` |
 | `comparacao.py` | Compara as cláusulas com a base e calcula a nota. | `comparar_com_a_base()`, `comparar_assunto()` |
 | `banco.py` | Guarda e busca no Supabase (tabelas e funções de busca vetorial). O PDF não é guardado. Também guarda, lista e apaga o histórico das contas. | `guardar_contrato()`, `guardar_analise()`, `guardar_clausulas()`, `buscar_clausulas_de_outros_contratos()`, `guardar_no_historico()`, `listar_historico()`, `achar_pdf_repetido()`, `apagar_do_historico()` |
-| `login.py` | O login: fala com o Supabase Auth pelo servidor (o navegador nunca recebe as chaves) e guarda quem entrou num cookie assinado (a sessão do Flask). | `configurar_login()`, `entrar_com_senha()`, `criar_conta()`, `enviar_codigo()`, `entrar_com_codigo()`, `entrar_com_link()`, `enviar_link_de_senha_nova()`, `trocar_senha()`, `endereco_do_google()`, `entrar_com_google()`, `usuario_conectado()` |
-| `conta.py` | As páginas da conta, o histórico, o aviso de PDF repetido e as proteções que rodam em todo pedido (envios de outro site e cache das páginas da pessoa). | `registrar_conta()`, `rotas_da_conta()`, `analise_anterior()`, `guardar_na_conta()`, `pagina_da_conta()` |
+| `login.py` | O login: fala com o Supabase Auth pelo servidor (o navegador nunca recebe as chaves) e guarda quem entrou num cookie assinado (a sessão do Flask). | `configurar_login()`, `entrar_com_senha()`, `criar_conta()`, `enviar_codigo()`, `entrar_com_codigo()`, `entrar_com_link()`, `enviar_link_de_senha_nova()`, `trocar_senha()`, `trocar_senha_com_a_atual()`, `endereco_do_google()`, `entrar_com_google()`, `usuario_conectado()` |
+| `conta.py` | As páginas da conta, o histórico, o aviso de PDF repetido e as proteções que rodam em todo pedido (envios de outro site e cache das páginas da pessoa). | `registrar_conta()`, `rotas_da_conta()`, `analise_anterior()`, `guardar_na_conta()`, `pagina_do_historico()`, `pagina_de_configuracoes()` |
 
 **Rotas do site**
 
@@ -185,14 +195,17 @@ detector-clausulas-abusivas/
 | `/faq`, `/sobre`, `/contato` | Páginas informativas |
 | `/politicas` | Políticas e termos: termos de uso (`#termos`), privacidade (`#privacidade`) e cookies (`#cookies`) |
 | `/entrar`, `/criar-conta` | Entrar com e-mail e senha e Criar conta (duas abas na mesma página), com o botão do Google |
-| `/entrar/codigo`, `/entrar/codigo/digitar` | Entrar sem senha: pede o código por e-mail e depois digita o código (o mesmo e-mail traz um link) |
+| `/entrar/codigo`, `/entrar/codigo/digitar` | A entrada rápida: pede o código por e-mail e depois digita o código (o mesmo e-mail traz um link) |
 | `/entrar/reenviar` (POST) | Manda o último e-mail de novo (um por minuto) |
 | `/esqueci-a-senha`, `/esqueci-a-senha/enviado` | Pede o link de senha nova ou, como alternativa, um código para entrar na hora |
 | `/entrar/confirmar` | Aonde os links dos e-mails levam: o botão "Continuar" termina a entrada |
 | `/entrar/google`, `/entrar/google/retorno` | Entrar com o Google (a ida e a volta) |
-| `/sair` (POST) | Sai da conta |
-| `/conta` | Minha conta: o histórico das análises |
-| `/conta/senha` | Criar a senha nova (depois do "Esqueci a senha") ou trocar a senha |
+| `/sair` | Sair da conta: a janela "Sair da conta?" do mini menu manda o POST; aberto direto (GET), mostra a mesma pergunta numa página |
+| `/conta` | Leva ao Histórico PDF (o endereço antigo de "Minha conta") |
+| `/conta/historico` | Histórico PDF: a explicação, os números e a lista das análises guardadas |
+| `/conta/configuracoes` | Configurações: nome, nome do meio, sobrenome, e-mail e celular, e a troca de senha (`#senha`, pede a senha atual) |
+| `/conta/pacote` | Meu pacote: avisa que os pacotes ainda não estão disponíveis |
+| `/conta/senha` | Criar a senha nova, depois do "Esqueci a senha" (fora disso, leva a Configurações) |
 | `/conta/analises/<id>` | Uma análise do histórico (`/conta/analises/<id>/apagar`, em POST, tira do histórico) |
 | `/conta/pdf-repetido?hash=` | Diz, em JSON, se a pessoa já analisou o PDF com essa impressão digital |
 
@@ -220,8 +233,9 @@ medidor da logo, com o fundo transparente.
 - **Cada página carrega só o que usa:** a página inicial usa `comum.css` + `inicio.css` e um único script,
   `inicio/principal.js`; a página de envio usa `comum.css` + `enviar-pdf.css` + `calculadora.css` e `enviar-pdf.js`
   (que importa `calculadora.js`); as informativas usam `comum.css` + `enviar-pdf.css` + `paginas.css` e `paginas.js`;
-  as da conta usam os estilos das informativas mais o `conta.css`, e um script cada (`entrar.js`, `conta.js` ou
-  `analise.js`).
+  as da conta usam os estilos das informativas mais o `conta.css` (e o `conta-paginas.css` no Histórico PDF, em Meu
+  pacote e em Configurações), e um script cada (`entrar.js`, `historico.js`, `configuracoes.js` ou `analise.js`;
+  Meu pacote usa o `paginas.js`).
 - Os scripts são **módulos JavaScript** (`import`/`export`), sem framework e sem etapa de build.
 - O Three.js é importado pelos nomes `three` e `three/addons/...`, definidos no `<script type="importmap">` da
   página inicial e da página de envio (que usa 3D em dois lugares: no PDF ao lado da janela de envio e na pasta da
@@ -251,8 +265,9 @@ medidor da logo, com o fundo transparente.
   vidro (na página inicial, só depois do topo animado, que foi desenhado para ficar atrás do menu transparente). As
   âncoras (`/politicas#privacidade`) e as rolagens feitas pelo JavaScript param abaixo dele (`scroll-padding-top` no
   `comum.css` e `alturaDoMenu()` em `comum/utilidades.js`). Sem conta aberta, o "Login" azul leva à página Entrar;
-  com a conta aberta, ele vira o bonequinho com uma bolinha verde e leva a "Minha conta" (logo depois de entrar, o
-  "Login" recolhe até o bonequinho). No celular e no tablet (até 900px), os links ficam dentro do botão "Menu", que
+  com a conta aberta, ele vira o bonequinho com uma bolinha verde, que abre o mini menu da conta: Histórico PDF, Meu
+  pacote, Configurações e Sair (`comum/menu-da-conta.js`; logo depois de entrar, o "Login" recolhe até o
+  bonequinho). No celular e no tablet (até 900px), os links ficam dentro do botão "Menu", que
   abre uma lista no mesmo formato do painel de acessibilidade e fecha com Esc, com um clique fora ou quando o foco sai
   dela (`comum/menu.js`).
   Ao abrir a página, o ponteiro da logo do menu sobe a escala inteira; com o mouse em cima, ele mede de novo.
@@ -260,9 +275,12 @@ medidor da logo, com o fundo transparente.
   para o fim da escala. No alto contraste, o dourado vira amarelo e brilha; ao ligar o modo, as partes acendem uma a
   uma e o ponteiro dá a volta no O (`acenderLogo()` em `comum/acessibilidade.js`; o efeito fica no `comum.css`). Com
   as animações pausadas, a logo já aparece acesa, e o menu não anima.
-- **Conta e histórico** (`templates/entrar.html`, `conta.html` e `analise.html`; `conta.css`; `entrar.js`, `conta.js`
-  e `analise.js`): a página Entrar vai direto ao ponto, com o fundo, as cores e as animações do site: o título, as
-  abas "Entrar" e "Criar conta" (uma pílula clara desliza de uma para a outra) e um cartão com o formulário. Além do
+- **Login** (`templates/entrar.html`, `campos.html` e `desenhos.html`; `conta.css`; `entrar.js` e
+  `comum/formularios.js`): a página Entrar vai direto ao ponto, com o fundo, as cores e as animações do site: o
+  título, as abas "Entrar" e "Criar conta" (uma pílula clara desliza de uma para a outra) e um cartão com o
+  formulário. Cada tela do login tem a sua cor e um desenho 2D animado em cima do título (o cadeado que abre no
+  Entrar, o celular com o código na entrada rápida, a chave que dá a volta no "Esqueci a senha", o envelope do
+  "Confira o seu e-mail"...), e enfeites flutuam dos lados do cartão no computador. Além do
   "Continuar com o Google", dá para entrar com e-mail e senha, com um código de 6 números mandado por e-mail ("Receber
   um código por e-mail") ou pelo link que chega no mesmo e-mail do código. Em "Esqueci a senha", a pessoa recebe um
   link para criar a senha nova ou, como caminho alternativo, um código para entrar na hora e criar a senha nova logo
@@ -273,15 +291,26 @@ medidor da logo, com o fundo transparente.
   (`aria-describedby` e `aria-invalid`), os erros são lidos pelo leitor de tela (`role="alert"`), o botão mostra um
   círculo girando enquanto espera (`aria-busy`), o olho diz se a senha está à mostra (`aria-pressed`), os campos
   aceitam o preenchimento automático do navegador e do gerenciador de senhas (inclusive o código do e-mail) e tudo
-  funciona pelo teclado; o painel de acessibilidade vale aqui também. "Minha conta" (`/conta`) lista as análises, da
-  mais nova para a mais antiga, com o tipo do documento, a manchete, os pontos de cada nível e a nota; cada uma abre
-  na página dela, com o mesmo resultado da página de envio (`comum/resultado.js`), e pode ser apagada do histórico
-  (uma janela pede a confirmação). Ali também ficam os botões "Trocar a senha" e "Sair".
+  funciona pelo teclado; o painel de acessibilidade vale aqui também.
+- **Conta** (`templates/menu.html`, `atalhos-da-conta.html`, `historico.html`, `configuracoes.html`, `pacote.html`
+  e `analise.html`; `conta.css` e `conta-paginas.css`; `comum/menu-da-conta.js`, `historico.js`,
+  `configuracoes.js` e `analise.js`): com a conta aberta, o bonequinho do menu abre um mini menu com os atalhos da
+  conta. O **Histórico PDF** (`/conta/historico`) começa explicando a página, com a prancheta 3D do PDF escrita
+  "Seu histórico" (as letras mudam de cor) e três números (análises, pontos de atenção e a última análise); embaixo,
+  a lista das análises, no meio da tela, da mais nova para a mais antiga, com o tipo do documento, a manchete, os
+  pontos de cada nível e a nota. As caixas aparecem uma depois da outra ao rolar e inclinam de leve com o mouse.
+  Cada análise abre na página dela, com o mesmo resultado da página de envio (`comum/resultado.js`), e pode ser
+  apagada do histórico (uma janela pede a confirmação). Em **Configurações** (`/conta/configuracoes`) ficam o nome,
+  o nome do meio, o sobrenome, o e-mail e o celular. O e-mail é o da conta; os outros têm um lápis para escrever,
+  e o que a pessoa escreve fica só no navegador dela (localStorage), sem ir para o servidor. Ali também fica a
+  troca de senha, que pede a senha atual, a nova e a confirmação. **Meu pacote** (`/conta/pacote`) mostra um carrinho de
+  compras e avisa que os pacotes ainda não estão disponíveis. O **Sair** pede a confirmação ("Sair da conta?") antes
+  de sair.
 - **Aviso de PDF repetido:** com a conta aberta, a página de envio confere se o PDF escolhido já está no histórico
   antes de mandar. Se estiver, uma janela mostra o nome do arquivo, quando ele foi analisado e um link para a análise
   anterior; o botão "Analisar de novo" só funciona depois de marcar a caixinha "Entendi e quero analisar este PDF de
   novo" (sem ela, a caixinha treme e recebe o foco). "Cancelar", Esc ou um clique fora fecham sem enviar. Depois da
-  análise, a página avisa que ela ficou guardada, com o link para "Minha conta".
+  análise, a página avisa que ela ficou guardada, com o link para ela no "Histórico PDF".
 - **Fontes:** o texto usa a Inter; o menu, a Mona Sans (do GitHub) na largura semiexpandida, mais larga e com mais
   presença (a logo continua na Inter). As duas ficam em `public/static/fontes/` (os mesmos arquivos que o Google Fonts
   entrega, com a licença OFL de cada uma) e são declaradas no `comum.css` (`@font-face`); as páginas fazem o `preload`
@@ -364,7 +393,7 @@ PostgreSQL com a extensão **pgvector**.
 | `contratos` | Um registro por PDF enviado | `nome_arquivo`, `hash_sha256`, `caminho_storage`, `paginas`, `texto_extraido` (já anonimizado), `anonimizado`, `origem` (`teste`/`producao`), `status` (`recebido`/`lido`/`analisado`/`erro`) |
 | `analises` | O resultado de cada análise | `contrato_id`, `modelo`, `versao_prompt`, `resultado` (JSON), `nota_confiabilidade` |
 | `clausulas` | Cada cláusula do contrato | `contrato_id`, `ordem`, `tipo` (`juros`, `tarifa`, `seguro`, `multa`, `cancelamento`, `cet`, `outro`), `texto`, `embedding` (vetor de 1.536 números) |
-| `historico` | As análises de cada conta ("Minha conta") | `usuario_id`, `criado_em`, `nome_arquivo`, `hash_sha256` (a impressão digital do PDF, para o aviso de PDF repetido), `contrato_id`, `analise_id`, `resumo` (o que a lista mostra), `resultado` (a análise completa, em JSON) |
+| `historico` | As análises de cada conta (o "Histórico PDF") | `usuario_id`, `criado_em`, `nome_arquivo`, `hash_sha256` (a impressão digital do PDF, para o aviso de PDF repetido), `contrato_id`, `analise_id`, `resumo` (o que a lista mostra), `resultado` (a análise completa, em JSON) |
 
 - **O PDF não é guardado:** ele é lido na memória e descartado depois da leitura; a coluna `caminho_storage` fica
   vazia. O bucket `contratos` (privado) ainda tem os PDFs dos envios antigos, de antes dessa mudança: os envios novos
@@ -442,12 +471,16 @@ Com poucos contratos na base, a nota indica pouco. Por isso o site explica como 
   página "Políticas e termos" (`/politicas#privacidade`) avisam isso.
 - **Página "Políticas e termos"** (`templates/politicas.html`): termos de uso (a conta é opcional), privacidade (o
   que é guardado, também o que a conta guarda, quem participa, por quanto tempo e como pedir para apagar) e cookies (o
-  cookie `sessao` do login, a escolha de acessibilidade e o e-mail que passa de uma tela do login para a outra, os
-  dois no navegador). Se o código mudar o que é guardado ou enviado, este texto precisa mudar junto.
+  cookie `sessao` do login; no navegador, a escolha de acessibilidade, o que a pessoa escreve nos lápis de
+  Configurações e o e-mail que passa de uma tela do login para a outra). Se o código mudar o que é guardado ou
+  enviado, este texto precisa mudar junto.
 - **Login pelo servidor:** o navegador nunca fala direto com o Supabase nem recebe as chaves dele. Quem entrou fica
   num cookie só (`sessao`), assinado com a `FLASK_SECRET_KEY`: dura 30 dias, o JavaScript não consegue ler
   (`HttpOnly`), não vai junto em pedidos feitos por outros sites (`SameSite=Lax`) e, na Vercel, só anda por https
-  (`Secure`). O "Sair" encerra a sessão também no Supabase e apaga o cookie.
+  (`Secure`). O "Sair" (depois da confirmação) encerra a sessão também no Supabase e apaga o cookie.
+- **Troca de senha:** em Configurações, a senha só muda com a senha atual. O servidor confere a senha atual com um
+  login novo no Supabase, troca a senha nessa sessão nova e encerra a anterior (`trocar_senha_com_a_atual()` em
+  `login.py`). A senha nova sem a antiga só vale logo depois do "Esqueci a senha" (`/conta/senha`).
 - **Envios de outro site:** todo POST que chega com o cabeçalho `Origin` de outro endereço é recusado (403), então
   um site de fora não consegue, por exemplo, apagar uma análise da pessoa (`recusar_pedido_de_outro_site()` em
   `conta.py`). O "?depois=" do login só aceita endereços do próprio site.
@@ -635,8 +668,11 @@ envio e a pasta da faixa "Tabela Price"). Para rodar bem em notebooks:
 - Na versão publicada, o limite é de 4 MB por PDF. Para aceitar arquivos maiores, o plano é enviar o PDF direto ao
   armazenamento do Supabase e apagá-lo logo depois da leitura.
 - A conta guarda só o histórico das análises. Ainda não dá para apagar a conta pelo site: por enquanto, a pessoa
-  pede pela página Contato, e a equipe apaga em *Authentication → Users* (o histórico vai junto). "Minha conta" mostra
-  as 100 análises mais recentes.
+  pede pela página Contato, e a equipe apaga em *Authentication → Users* (o histórico vai junto). O Histórico PDF
+  mostra as 100 análises mais recentes.
+- O nome, o nome do meio, o sobrenome e o celular de Configurações ficam só no navegador: ainda não vão para o
+  banco, então não aparecem em outro aparelho.
+- "Meu pacote" ainda não foi feito: por enquanto, a página só avisa que os pacotes estão a caminho.
 - Os e-mails do login saem por um Gmail do projeto (seção 5): às vezes caem no spam, e o Gmail manda no máximo uns
   500 por dia.
 - As normas e as instruções da IA ainda não passaram por revisão jurídica, e a IA pode errar.

@@ -199,7 +199,7 @@ def buscar_clausulas_de_outros_contratos(vetor, hash_excluido, limite=3, tipo=No
 def guardar_no_historico(usuario_id, nome_arquivo, hash_pdf, resumo, resultado, *, contrato_id=None, analise_id=None):
     """Guarda uma análise no histórico da conta (tabela historico) e devolve o id dela.
 
-    resumo: o que a lista de Minha conta mostra (tipo do documento, manchete, pontos de cada nível e nota).
+    resumo: o que a lista do Histórico PDF mostra (tipo do documento, manchete, pontos de cada nível e nota).
     resultado: a análise completa, como a página de envio mostra, para abrir de novo depois.
     contrato_id e analise_id (sempre com o nome, como contrato_id=...): os registros do mesmo envio nas tabelas
     contratos e analises, ou None.

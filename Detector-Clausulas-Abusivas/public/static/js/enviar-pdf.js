@@ -2,7 +2,7 @@
    (preenchidas pelo comum/resultado.js, o mesmo das análises guardadas na conta).
    Com a conta aberta, antes de mandar o arquivo, confere se este PDF já está no histórico: se estiver, abre a janela
    "Este PDF já foi analisado" e só manda depois que a pessoa marca a caixinha e confirma. Depois da análise, avisa
-   que ela ficou guardada em Minha conta.
+   que ela ficou guardada no Histórico PDF.
    Todo texto que vem do servidor entra na página com textContent (nunca innerHTML): o contrato não consegue
    injetar HTML na página. A calculadora fica em calculadora.js; a pasta 3D da faixa "Tabela Price", logo abaixo
    dela, em documento-3d.js (baixada, com o Three.js, só quando a pessoa chega perto). O PDF 3D ao lado da janela de
@@ -88,7 +88,7 @@ function formatarTamanho(bytes) {
 
 /** Um endereço deste site que veio do servidor (ex.: "/conta/analises/…"), ou `reserva` se ele não começar com uma
     barra só (o navegador leria "//outro.site" e "/\outro.site" como outro site).
-    Ex.: enderecoDoSite('//outro.site', '/conta') → '/conta' */
+    Ex.: enderecoDoSite('//outro.site', '/conta/historico') → '/conta/historico' */
 function enderecoDoSite(endereco, reserva) {
   const certo = typeof endereco === 'string' && /^\/(?![/\\])/.test(endereco) ? endereco : reserva;
   return certo;
@@ -214,7 +214,7 @@ function abrirJanelaDeRepetido(estado, repetido) {
   const { tela } = estado;
   tela.repetidoNome.textContent = repetido.nome || estado.arquivo.name;
   tela.repetidoQuando.textContent = repetido.quando || 'outro dia';
-  tela.repetidoLink.href = enderecoDoSite(repetido.endereco, '/conta');
+  tela.repetidoLink.href = enderecoDoSite(repetido.endereco, '/conta/historico');
   tela.repetidoMarcar.checked = false;
   tela.repetido.returnValue = '';
   atualizarJanelaDeRepetido(tela);
@@ -343,7 +343,7 @@ function mostrarResultado(estado, analise) {
   const guardada = analise.historico && analise.historico.endereco;
   preencherResultado(tela, analise);
   tela.guardada.hidden = !guardada;
-  if (guardada) tela.guardadaLink.href = enderecoDoSite(analise.historico.endereco, '/conta');
+  if (guardada) tela.guardadaLink.href = enderecoDoSite(analise.historico.endereco, '/conta/historico');
   tela.principal.classList.add('tem-resultado');
   tela.resultado.focus({ preventScroll: true });
   rolarAte(tela.resultado);

@@ -32,6 +32,9 @@
                         posição, largura, luz e estado da pílula de vidro que desliza entre os links do menu
                         (comum/menu.js); dentro da pílula, as três medidas viram --vidro-x, --vidro-largura e
                         --vidro-luz (registradas com @property, para animar)
+     --conta-menu-topo, --conta-menu-direita, data-aberto, --cor-item
+                        lugar do mini menu da conta embaixo do bonequinho, o bonequinho aceso com ele aberto
+                        (comum/menu-da-conta.js) e a cor de cada atalho do mini menu (templates/menu.html)
      --giro-lateral, --giro-vertical, --zoom, --mouse-em-cima,
      --mouse-x, --mouse-y, --sombra-x, --sombra-y, --angulo-reflexo
                         inclinação, brilho e sombra dos cartões 3D (comum/cartoes-3d.js)
@@ -376,9 +379,9 @@ body {
 }
 /* login (templates/menu.html): uma cápsula azul com "Login" e o bonequinho na ponta direita, que leva à página
    Entrar. Com a conta aberta (data-conectado), o "Login" fica recolhido dentro do bonequinho, sozinho no canto, com a
-   bolinha verde de "conectado", e o botão leva a Minha conta. Logo depois de entrar, o botão chega aberto
-   (data-recolher) e se recolhe sozinho (comum/menu.js). O azul é escuro o bastante para o texto branco (contraste
-   4,6 ou mais) */
+   bolinha verde de "conectado", e o botão abre o mini menu da conta (logo abaixo). Logo depois de entrar, o botão
+   chega aberto (data-recolher) e se recolhe sozinho (comum/menu.js). O azul é escuro o bastante para o texto branco
+   (contraste 4,6 ou mais) */
 .login {
   position: relative;
   isolation: isolate;
@@ -475,8 +478,304 @@ body {
 .login[data-conectado] .login-icone::after {
   scale: 1;
 }
-.login[data-conectado]:hover {
+.login[data-conectado]:hover,
+.login[data-aberto] {
   border-color: rgba(156, 200, 255, 0.7);
+}
+/* com o mini menu aberto (data-aberto, comum/menu-da-conta.js), o bonequinho fica aceso */
+.login[data-aberto] .login-icone {
+  background: rgba(47, 155, 255, 0.42);
+  box-shadow: 0 0 16px rgba(47, 155, 255, 0.55);
+}
+/* mini menu da conta (templates/menu.html, comum/menu-da-conta.js): um "popover" do navegador, que fica por cima de
+   tudo. Abre embaixo do bonequinho, alinhado à direita dele: o JavaScript escreve o lugar em --conta-menu-topo e
+   --conta-menu-direita (sem ele, fica perto do canto). No alto, a inicial e o e-mail de quem está conectado; embaixo,
+   os atalhos, cada um com o ícone na cor dele (--cor-item), chegando um depois do outro (--ordem). Tem tamanho fixo,
+   como o painel de acessibilidade. Fechado, ele some: o display só existe com o menu aberto (:popover-open) ou, nos
+   navegadores sem popover, com a classe .aberto */
+.conta-atalho {
+  display: flex;
+}
+.conta-menu {
+  display: none;
+  position: fixed;
+  inset: auto;
+  top: var(--conta-menu-topo, 76px);
+  right: var(--conta-menu-direita, 16px);
+  z-index: 60;
+  width: 276px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
+  margin: 0;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid rgba(110, 165, 255, 0.45);
+  border-radius: 20px;
+  background: linear-gradient(165deg, #101a30, #0a1020 60%);
+  box-shadow:
+    0 26px 60px -18px rgba(0, 0, 0, 0.8),
+    0 0 34px rgba(60, 130, 255, 0.18);
+  color: #e9eef8;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+}
+.conta-menu:is(:popover-open, .aberto) {
+  display: grid;
+  gap: 6px;
+  animation: menu-abrir 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.conta-menu-quem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+/* a inicial do e-mail num círculo com o degradê azul do site */
+.conta-menu-inicial {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #7fd4ff, #2f7dff 70%, #6a5cff);
+  box-shadow: 0 6px 18px -6px rgba(47, 125, 255, 0.9);
+  color: #04101f;
+  font-size: 17px;
+  font-weight: 800;
+}
+.conta-menu-nomes {
+  display: grid;
+  min-width: 0;
+}
+.conta-menu-titulo {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+}
+.conta-menu-email {
+  overflow: hidden;
+  color: #aab5c8;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.conta-menu-lista {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+}
+.conta-menu-lista li {
+  animation: conta-menu-item 0.35s calc(0.05s + var(--ordem, 0) * 0.04s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.conta-menu-lista a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px 6px 8px;
+  border-radius: 12px;
+  color: #e9eef8;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.conta-menu-icone {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--cor-item) 14%, transparent);
+  color: var(--cor-item);
+  transition:
+    background 0.2s,
+    scale 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.conta-menu-icone svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.conta-menu-lista a:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.conta-menu-lista a:hover .conta-menu-icone {
+  background: color-mix(in srgb, var(--cor-item) 26%, transparent);
+  scale: 1.08;
+}
+/* a página aberta: fundo na cor do atalho e um pontinho à direita */
+.conta-menu-lista a[aria-current="page"] {
+  background: color-mix(in srgb, var(--cor-item) 11%, transparent);
+  color: #fff;
+}
+.conta-menu-lista a[aria-current="page"]::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--cor-item);
+  box-shadow: 0 0 8px var(--cor-item);
+}
+.conta-menu-separado {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.conta-menu-lista .conta-menu-sair {
+  color: #ffc2c8;
+}
+/* janela "Sair da conta?" (templates/menu.html, comum/menu-da-conta.js): no meio da tela, com o desenho da porta que
+   abre e da seta que sai por ela. Fica aqui, e não no CSS de uma página, porque abre em qualquer página do site */
+.sair-dialogo {
+  width: min(430px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  margin: auto;
+  padding: clamp(22px, 3vw, 30px) clamp(20px, 3vw, 28px) clamp(20px, 2.6vw, 26px);
+  overflow: auto;
+  border: 1px solid rgba(110, 165, 255, 0.5);
+  border-radius: 24px;
+  background: linear-gradient(160deg, #121a2c, #080d19);
+  box-shadow:
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    0 0 40px rgba(255, 85, 102, 0.1);
+  color: #e9eef8;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  text-align: center;
+}
+.sair-dialogo[open] {
+  animation: sair-abrir 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sair-dialogo::backdrop {
+  background: rgba(4, 7, 13, 0.72);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.sair-desenho svg {
+  display: block;
+  width: 116px;
+  height: auto;
+  margin: 0 auto 6px;
+  overflow: visible;
+}
+.sair-batente {
+  fill: #0d1528;
+  stroke: rgba(156, 194, 255, 0.55);
+  stroke-width: 2;
+}
+/* a porta abre para dentro, girando na dobradiça da esquerda */
+.sair-porta {
+  fill: #22325a;
+  stroke: #9cc2ff;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: left center;
+  transform: perspective(160px) rotateY(-38deg);
+}
+.sair-macaneta {
+  fill: #f6c35f;
+}
+.sair-seta {
+  fill: none;
+  stroke: #ff8a96;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sair-chao {
+  stroke: rgba(156, 194, 255, 0.3);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.sair-dialogo[open] .sair-porta {
+  animation: sair-porta-abrir 0.7s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.sair-dialogo[open] .sair-seta {
+  stroke-dasharray: 64;
+  animation: sair-seta-andar 0.65s 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.sair-titulo {
+  color: #fff;
+  font-size: calc(clamp(21px, 2vw, 26px) * var(--texto));
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sair-texto {
+  margin-top: 0.6em;
+  color: #d3dbe9;
+  font-size: calc(clamp(14px, 1vw, 15.5px) * var(--texto));
+  line-height: 1.55;
+}
+.sair-texto b {
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.sair-botoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 1.4em;
+}
+.sair-botoes button {
+  min-height: 46px;
+  padding: 0.7em 1.2em;
+  border-radius: 40px;
+  font: inherit;
+  font-size: calc(clamp(14px, 1.05vw, 16px) * var(--texto));
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+.sair-cancelar {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.03);
+  color: #fff;
+}
+.sair-cancelar:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.07);
+}
+.sair-confirmar {
+  border: 1px solid #ff5566;
+  background: #ff5566;
+  color: #1a0508;
+}
+.sair-confirmar:hover {
+  box-shadow: 0 8px 24px rgba(255, 85, 102, 0.4);
+}
+/* enviado: o círculo girando antes do "Sair" até a página Entrar chegar (comum/menu-da-conta.js) */
+.sair-confirmar[aria-busy="true"] {
+  cursor: progress;
+}
+.sair-confirmar[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.55em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -0.16em;
+  animation: sair-girar 0.7s linear infinite;
 }
 /* logo do menu: na ponta esquerda. Ao abrir a página, o ponteiro do O sobe a escala inteira, como quem mede; com o
    mouse em cima (ou o foco do Tab), ele mede de novo. A volta fica no .logo-medidor, por dentro do .logo-ponteiro:
@@ -1186,6 +1485,10 @@ body {
 :root[data-movimento="pausado"] .login-icone::after {
   transition: none !important;
 }
+/* o mini menu da conta e a janela "Sair da conta?" abrem direto; a porta já aparece aberta, com a seta inteira */
+:root[data-movimento="pausado"] :is(.conta-menu-lista a, .conta-menu-icone, .sair-botoes button) {
+  transition: none;
+}
 :root[data-movimento="pausado"] .cartao,
 :root[data-movimento="pausado"] #painel {
   --giro-lateral: 0deg !important;
@@ -1544,6 +1847,29 @@ body {
 :root[data-contraste="alto"] .login[data-conectado] .login-icone {
   box-shadow: none; /* sozinho, o bonequinho já tem a borda branca do botão */
 }
+/* mini menu da conta e janela "Sair da conta?": pretos com borda branca, textos brancos e a página aberta sublinhada
+   (os ícones continuam coloridos) */
+:root[data-contraste="alto"] :is(.conta-menu, .sair-dialogo) {
+  border: 2px solid #fff;
+  background: #000;
+  box-shadow: none;
+}
+:root[data-contraste="alto"] :is(.conta-menu-email, .conta-menu-lista .conta-menu-sair, .sair-texto) {
+  color: #fff;
+}
+:root[data-contraste="alto"] .conta-menu-lista a[aria-current="page"] {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+:root[data-contraste="alto"] :is(.conta-menu-quem, .conta-menu-separado) {
+  border-color: #fff;
+}
+:root[data-contraste="alto"] .sair-cancelar {
+  border: 2px solid #fff;
+  background: #000;
+}
 @media (max-width: 900px) {
   :root[data-contraste="alto"] .menu-links {
     border-color: #fff;
@@ -1614,6 +1940,36 @@ body {
     opacity: 0;
     translate: 0 -6px;
     scale: 0.98;
+  }
+}
+/* os atalhos do mini menu da conta chegando um depois do outro */
+@keyframes conta-menu-item {
+  from {
+    opacity: 0;
+    translate: 8px 0;
+  }
+}
+/* a janela "Sair da conta?": sobe um pouco ao abrir; a porta abre na dobradiça e a seta sai por ela */
+@keyframes sair-abrir {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.98;
+  }
+}
+@keyframes sair-porta-abrir {
+  from {
+    transform: perspective(160px) rotateY(0deg);
+  }
+}
+@keyframes sair-seta-andar {
+  from {
+    stroke-dashoffset: 64;
+  }
+}
+@keyframes sair-girar {
+  to {
+    rotate: 1turn;
   }
 }
 /* a pílula de vidro (seção 2) mudando de link: estica na ida, achata na chegada e balança até parar, como uma gota.

@@ -1,5 +1,6 @@
 # O servidor do site: mostra as páginas e recebe os PDFs enviados.
-# As páginas da conta (Entrar, Minha conta e o histórico) ficam em conta.py, e a conversa com o login, em login.py.
+# As páginas da conta (Entrar, Histórico PDF, Meu pacote e Configurações) ficam em conta.py, e a conversa com o
+# login, em login.py.
 # Para abrir no computador:  python app.py   e acesse http://localhost:5000
 # Os arquivos do site (CSS, JavaScript, modelos 3D) ficam em public/static: no computador o Flask os entrega;
 # na Vercel, a pasta public/ é entregue direto pela CDN (mais rápido, com compressão e cache).
@@ -121,7 +122,7 @@ def perguntas_do_faq():
         ),
         (
             "Preciso criar uma conta?",
-            "Não: a análise funciona sem conta. Com a conta, as suas análises ficam guardadas em Minha conta, para "
+            "Não: a análise funciona sem conta. Com a conta, as suas análises ficam guardadas no Histórico PDF, para "
             "abrir de novo quando quiser, e o site avisa se você mandar o mesmo PDF duas vezes. Dá para entrar com "
             "e-mail e senha, com um código ou um link mandado por e-mail ou com o Google.",
             ("Entrar ou criar uma conta", "/entrar"),

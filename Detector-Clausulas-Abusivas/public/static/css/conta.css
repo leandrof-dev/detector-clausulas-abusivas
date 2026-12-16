@@ -1,23 +1,31 @@
 /* ==========================================================================
-   Páginas da conta: Entrar (templates/entrar.html), Minha conta com o histórico (templates/conta.html) e cada
-   análise guardada (templates/analise.html)
+   Páginas da conta: Entrar e as outras telas do login (templates/entrar.html), as peças que as páginas Histórico
+   PDF e Configurações também usam (campos, erros, botões, a janela "Apagar esta análise?") e cada análise guardada
+   (templates/analise.html). O que é só do Histórico PDF, de Configurações e de Meu pacote fica no conta-paginas.css.
    --------------------------------------------------------------------------
    Reaproveita do comum.css o menu, o rodapé, as faixas, os títulos e os cartões de vidro; do enviar-pdf.css, o fundo,
    o botão principal (.env-botao), as janelas (.env-dialogo) e as faixas do resultado; e do paginas.css, o espaço das
-   páginas informativas. As classes novas começam com "conta-".
+   páginas informativas. As classes novas começam com "conta-" (e as peças dos desenhos, com "desenho-").
 
    Índice: 1. Entrar: a coluna no meio da tela e a chegada · 2. Abas Entrar | Criar conta · 3. Campos e erros
-           4. Botões e links · 5. O envelope do "Confira o seu e-mail" · 6. Minha conta e o histórico
-           7. Uma análise guardada · 8. Janela "Apagar esta análise?" · 9. Telas menores · 10. Animações pausadas
-           11. Alto contraste · 12. Animações (@keyframes)
+           4. Botões e links · 5. O envelope do "Confira o seu e-mail"
+           6. Os desenhos de cada tela, o fundo colorido e os enfeites · 7. Uma análise guardada
+           8. Janela "Apagar esta análise?" · 9. Telas menores · 10. Animações pausadas · 11. Alto contraste
+           12. Animações (@keyframes)
 
    Variáveis e atributos usados aqui
-     --cor              azul da faixa (#7fd4ff, escrito no HTML de cada <section>)
-     --ordem            posição de cada análise na lista, para elas chegarem uma depois da outra (templates/conta.html)
+     --cor              azul dos botões e dos links (#7fd4ff, escrito no HTML de cada <section>)
+     --cor-tela         a cor de cada tela do login: o desenho, a parte colorida do título e o brilho do fundo
+     --cor-estrela      a cor de cada estrelinha em volta dos desenhos; --atraso: quando ela começa a piscar
+     --n                a posição de uma peça repetida do desenho (os números do código, os pontinhos da senha...)
+     --traco            o comprimento de um traço que se desenha sozinho (a linha "escreve" do começo ao fim)
+     --x, --y           onde fica cada enfeite dos lados do cartão; --cor-enfeite: a cor dele; --fundo: quanto ele
+                        anda com o mouse
+     --ponteiro-x, --ponteiro-y  onde está o mouse, de -1 a 1 a partir do meio da tela (entrar.js)
      data-sem-entrada   na coluna, quando a página volta com um erro: sem a chegada, só a caixa de erro treme
      data-aba, data-de  nas abas: a tela aberta e a tela de onde a pessoa veio (a pílula desliza de uma para a outra)
-     data-tremer        na caixa de erro, quando o entrar.js acusa um erro sem recarregar a página
-     aria-busy          no botão do formulário enviado: o círculo girando enquanto o servidor responde (entrar.js)
+     data-tremer        na caixa de erro, quando o comum/formularios.js acusa um erro sem recarregar a página
+     aria-busy          no botão do formulário enviado: o círculo girando enquanto o servidor responde
    ========================================================================== */
 
 /* ---------- 1. Entrar: a coluna no meio da tela e a chegada ---------- */
@@ -43,7 +51,7 @@
   align-items: center;
   width: 100%;
   max-width: calc(470px + 10.4vw);
-  padding: clamp(32px, 6vh, 72px) 5.2vw clamp(96px, 16vh, 180px);
+  padding: clamp(14px, 3vh, 40px) 5.2vw clamp(96px, 16vh, 180px);
   text-align: center;
 }
 /* etiqueta centralizada: um tracinho de cada lado */
@@ -68,6 +76,7 @@
 .conta-subtitulo {
   max-width: 27em;
   margin-inline: auto;
+  text-wrap: balance;
   color: #d3dbe9;
   font-size: calc(clamp(14.5px, 1.15vw, 18px) * var(--texto));
 }
@@ -96,7 +105,8 @@
 .conta-nota a:hover {
   color: #fff;
 }
-/* a chegada: a etiqueta, o título, o subtítulo, o cartão e a nota sobem um depois do outro */
+/* a chegada: o desenho, a etiqueta, o título, o subtítulo, o cartão e a nota (ou o "Voltar para Entrar") sobem um
+   depois do outro */
 .conta-coluna > * {
   animation: conta-subir 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
@@ -112,16 +122,19 @@
 .conta-coluna > :nth-child(5) {
   animation-delay: 0.3s;
 }
+.conta-coluna > :nth-child(6) {
+  animation-delay: 0.38s;
+}
 /* a página voltou com um erro: tudo aparece no lugar e só a caixa de erro treme */
 .conta-coluna[data-sem-entrada] > * {
   animation: none;
 }
-/* trocou de aba (Entrar ↔ Criar conta): a coluna fica onde estava; o título, o subtítulo e o formulário trocam
-   com um esmaecer rápido, enquanto a pílula desliza (seção 2) */
+/* trocou de aba (Entrar ↔ Criar conta): a coluna fica onde estava; o desenho, o título, o subtítulo e o formulário
+   trocam com um esmaecer rápido, enquanto a pílula desliza (seção 2) */
 .conta-coluna:has(.conta-abas[data-de]) > * {
   animation: none;
 }
-.conta-coluna:has(.conta-abas[data-de]) > :is(h1, .conta-subtitulo),
+.conta-coluna:has(.conta-abas[data-de]) > :is(.conta-desenho, h1, .conta-subtitulo),
 .conta-cartao:has(.conta-abas[data-de]) > :not(.conta-abas) {
   animation: conta-aparecer 0.45s 0.08s ease-out backwards;
 }
@@ -153,6 +166,7 @@
   font-size: calc(clamp(13px, 0.95vw, 15px) * var(--texto));
   line-height: 1.5;
   text-align: center;
+  text-wrap: balance;
 }
 .conta-email {
   color: #fff;
@@ -347,6 +361,34 @@
   font-size: calc(clamp(12.5px, 0.9vw, 14px) * var(--texto));
   line-height: 1.45;
 }
+/* a ajuda solta no cartão (embaixo do "Entrar com um código por e-mail"), no meio, como o resto do cartão */
+.conta-ajuda-centro {
+  text-align: center;
+  text-wrap: balance;
+}
+/* o selo verde do código: a entrada rápida não deixa a conta sem proteção */
+.conta-selo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65em;
+  padding: 0.75em 0.9em;
+  border: 1px solid rgba(63, 240, 166, 0.35);
+  border-radius: 12px;
+  background: rgba(63, 240, 166, 0.07);
+  color: #d2fbe8;
+  font-size: calc(clamp(13px, 0.92vw, 14.5px) * var(--texto));
+  line-height: 1.45;
+}
+.conta-selo svg {
+  flex: none;
+  width: 1.45em;
+  height: 1.45em;
+  fill: none;
+  stroke: #3ff0a6;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 /* a caixa de erro, com um "!" vermelho antes do texto. Ela treme ao aparecer */
 .conta-erro {
   display: flex;
@@ -494,6 +536,24 @@
 .conta-botao-largo {
   width: 100%;
 }
+/* o raio dourado antes do "Entrar com um código por e-mail": a entrada rápida */
+.conta-botao-raio {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.5em;
+  fill: #f6c35f;
+}
+/* "Cancelar" e "Sair", lado a lado e do mesmo tamanho (tela de confirmação do Sair) */
+.conta-botoes-lado {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.conta-botoes-lado > * {
+  min-height: 48px;
+  margin-top: 0;
+}
 .conta-form-linha {
   display: flex;
   justify-content: center;
@@ -522,20 +582,51 @@
   justify-content: space-between;
   gap: 10px 16px;
 }
+/* "Voltar para Entrar": sozinho embaixo do cartão, numa pílula; a seta anda para a esquerda com o mouse em cima */
+.conta-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 1.3em;
+  padding: 0.6em 1.15em;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: #dfe6f1;
+  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s;
+}
+.conta-voltar svg {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate 0.2s;
+}
+.conta-voltar:hover {
+  border-color: color-mix(in srgb, var(--cor) 60%, transparent);
+  background: color-mix(in srgb, var(--cor) 8%, transparent);
+  color: #fff;
+}
+.conta-voltar:hover svg {
+  translate: -3px 0;
+}
+.conta-voltar:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
 
 /* ---------- 5. O envelope do "Confira o seu e-mail" ---------- */
-/* a carta sai do envelope e o envelope flutua devagar; o retângulo azul na carta é o código */
-.conta-envelope {
-  display: grid;
-  place-items: center;
-  padding-top: 4px;
-}
-.conta-envelope svg {
-  width: 118px;
-  height: auto;
-  overflow: visible;
-  animation: conta-flutuar 4.5s 1.3s ease-in-out infinite;
-}
+/* o desenho das telas "digitar" e "enviado" (templates/desenhos.html): a carta sai do envelope; o retângulo colorido
+   na carta é o código. Ele flutua com os outros desenhos (seção 6) */
 .conta-envelope-fundo,
 .conta-envelope-aba {
   fill: #18233d;
@@ -556,7 +647,7 @@
   stroke-linecap: round;
 }
 .conta-envelope-codigo {
-  fill: var(--cor);
+  fill: var(--cor-tela);
   animation: conta-codigo-acender 2.4s 1.2s ease-in-out infinite;
 }
 .conta-envelope-carta {
@@ -569,218 +660,329 @@
   stroke-linejoin: round;
 }
 
-/* ---------- 6. Minha conta e o histórico ---------- */
-/* à esquerda, quem está conectado e os botões (ficam parados enquanto a lista rola, no computador); à direita, o
-   cartão com o histórico */
-.conta-grade {
-  align-items: start;
+/* ---------- 6. Os desenhos de cada tela, o fundo colorido e os enfeites ---------- */
+/* o desenho no alto da coluna (templates/desenhos.html), com um halo da cor da tela atrás. Cada peça tem a sua cor e o
+   seu movimento; sem animação, tudo fica na pose final */
+.conta-desenho {
+  position: relative;
+  width: clamp(112px, 9.2vw, 146px);
+  margin-bottom: clamp(4px, 1vh, 12px);
 }
-.conta-lado {
-  position: sticky;
-  top: 120px;
-}
-.conta-lado .subtitulo {
-  overflow-wrap: anywhere;
-}
-.conta-acoes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 1.8em;
-}
-.conta-acoes .env-botao {
-  width: auto;
-  margin-top: 0;
-}
-.conta-acoes form {
-  display: contents;
-}
-.conta-historico .cartao-titulo {
-  gap: 12px;
-}
-.conta-historico .cartao-titulo h2 {
-  font-size: inherit;
-  font-weight: 600;
-}
-.conta-contagem {
-  margin-left: auto;
-  padding: 0.22em 0.75em;
-  border: 1px solid rgba(110, 165, 255, 0.4);
-  border-radius: 20px;
-  color: #9cc2ff;
-  font-size: 0.78em;
-  white-space: nowrap;
-}
-.conta-historico > .conta-aviso,
-.conta-historico > .conta-erro {
-  margin-top: 1em;
-}
-.conta-lista {
-  display: grid;
-  gap: 12px;
-  margin-top: 1.1em;
-  list-style: none;
-}
-/* cada análise chega subindo, uma depois da outra (até a nona; as outras chegam junto) */
-.conta-item {
-  padding: 1em 1.1em;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.03);
-  animation: conta-subir 0.6s calc(0.2s + min(var(--ordem, 0), 8) * 0.06s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-  transition:
-    border-color 0.2s,
-    background 0.2s;
-}
-.conta-item:hover,
-.conta-item:focus-within {
-  border-color: color-mix(in srgb, var(--cor) 50%, transparent);
-  background: color-mix(in srgb, var(--cor) 6%, transparent);
-}
-.conta-item-topo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.2em 1em;
-}
-.conta-item-nome {
-  min-width: 0;
-  color: #fff;
-  font-size: calc(clamp(14.5px, 1.05vw, 17px) * var(--texto));
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
-.conta-item-topo time {
-  color: #aab5c8;
-  font-size: calc(clamp(12px, 0.85vw, 13.5px) * var(--texto));
-  white-space: nowrap;
-}
-.conta-item-tipo {
-  margin-top: 0.25em;
-  color: #9cc2ff;
-  font-size: calc(clamp(12px, 0.85vw, 13.5px) * var(--texto));
-}
-/* a frase-resumo da análise, em até duas linhas (a análise inteira abre no "Ver a análise") */
-.conta-item-manchete {
-  display: -webkit-box;
-  margin-top: 0.5em;
-  overflow: hidden;
-  color: #d3dbe9;
-  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-/* quantos pontos de cada nível (bolinha na cor do nível) e a nota */
-.conta-numeros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4em 1em;
-  margin-top: 0.75em;
-  color: #c3cddd;
-  font-size: calc(clamp(12.5px, 0.88vw, 14px) * var(--texto));
-  list-style: none;
-}
-.conta-numeros li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-}
-.conta-numeros i {
-  width: 8px;
-  height: 8px;
+.conta-desenho::before {
+  content: "";
+  position: absolute;
+  inset: -16% -8%;
   border-radius: 50%;
-  background: var(--cor-ponto);
-  box-shadow: 0 0 8px var(--cor-ponto);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--cor-tela) 30%, transparent), transparent);
+  animation: conta-halo 5s ease-in-out infinite;
 }
-.conta-nota-item {
-  color: #fff;
-  font-weight: 600;
+.conta-desenho svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
 }
-.conta-item-acoes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6em 1.2em;
-  margin-top: 0.85em;
-  padding-top: 0.75em;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+/* a porta do Sair é mais estreita que os outros desenhos */
+.conta-desenho[data-desenho="sair"] svg {
+  width: 86%;
+  margin-inline: auto;
 }
-/* "Ver a análise →": a seta anda um pouco com o mouse em cima */
-.conta-ver {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  border-radius: 6px;
-  color: var(--cor);
-  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
-  font-weight: 650;
-  text-decoration: none;
+.conta-desenho .sair-porta {
+  animation: sair-porta-abrir 0.8s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-.conta-ver::after {
-  content: "→";
-  content: "→" / "";
-  transition: translate 0.2s;
+.conta-desenho .sair-seta {
+  stroke-dasharray: 64;
+  animation: sair-seta-andar 0.7s 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
-.conta-ver:hover {
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+/* o desenho flutua devagar; a sombra embaixo encolhe quando ele sobe */
+.desenho-boia {
+  animation: conta-boiar 4.6s ease-in-out infinite;
 }
-.conta-ver:hover::after {
-  translate: 3px 0;
+.desenho-sombra {
+  fill: rgba(0, 0, 0, 0.32);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: conta-sombra 4.6s ease-in-out infinite;
 }
-.conta-apagar {
-  margin-left: auto;
+/* as peças comuns: o fundo e a frente (azul-marinho), a tela escura, as linhas de texto e a cor da tela */
+.desenho-fundo,
+.desenho-frente {
+  fill: #18233d;
+  stroke: rgba(156, 194, 255, 0.6);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
-/* "Apagar": um botão com cara de link, em vermelho claro */
-.conta-link-botao {
-  padding: 0.3em 0.4em;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: #ff9aa5;
-  font: inherit;
-  font-size: calc(clamp(13.5px, 0.95vw, 15px) * var(--texto));
-  font-weight: 600;
-  cursor: pointer;
+.desenho-frente {
+  fill: #22325a;
 }
-.conta-link-botao:hover {
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+.desenho-tela {
+  fill: #0b1222;
+  stroke: rgba(156, 194, 255, 0.25);
 }
-/* sem nenhuma análise: o desenho de uma folha, o texto e o botão */
-.conta-vazio {
-  display: grid;
-  justify-items: center;
-  gap: 1em;
-  padding: clamp(24px, 4vh, 44px) 0.5em 0.4em;
-  color: #c3cddd;
-  line-height: 1.55;
-  text-align: center;
+.desenho-cor {
+  fill: var(--cor-tela);
 }
-.conta-vazio svg {
-  width: 56px;
+.desenho-traco-cor {
   fill: none;
-  stroke: color-mix(in srgb, var(--cor) 70%, #fff);
-  stroke-width: 2;
+  stroke: var(--cor-tela);
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
-  animation: conta-flutuar 5s ease-in-out infinite;
 }
-.conta-vazio b {
-  color: #fff;
+.desenho-traco-fino {
+  stroke-width: 3.2;
 }
-.conta-vazio .env-botao {
-  width: auto;
+.desenho-linha {
+  fill: none;
+  stroke: #b9c4d6;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.desenho-linha-fina {
+  stroke: rgba(185, 196, 214, 0.45);
+  stroke-width: 3;
+}
+/* o "+" do cartão, o raio do código e o texto do botão: escuros, em cima da cor da tela */
+.desenho-sinal {
+  fill: none;
+  stroke: #06101c;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.desenho-entalhe {
+  fill: none;
+  stroke: rgba(156, 194, 255, 0.55);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+/* as estrelinhas: cada uma pisca no seu tempo (--atraso) */
+.desenho-estrela {
+  fill: var(--cor-estrela);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: conta-piscar 2.6s var(--atraso, 0s) ease-in-out infinite;
+}
+/* o que "estala" ao chegar (o "+" do cartão, o raio do código): cresce do nada e passa um pouco do tamanho */
+.desenho-estalo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: conta-estalar 0.55s 0.75s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+/* traço que se escreve sozinho, do começo ao fim (--traco: o comprimento dele) */
+.desenho-escrever,
+.desenho-certo {
+  stroke-dasharray: var(--traco);
+}
+.desenho-escrever {
+  --traco: 30;
+  animation: conta-escrever 0.6s calc(0.45s + var(--n, 0) * 0.18s) ease-out backwards;
+}
+/* entrar: a argola do cadeado sobe (abre), a fechadura acende e a chave dourada cutuca */
+.desenho-argola {
+  fill: none;
+  stroke: color-mix(in srgb, var(--cor-tela) 45%, #e8f0ff);
+  stroke-width: 7;
+  stroke-linecap: round;
+  animation: conta-abrir-argola 0.8s 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.desenho-corpo {
+  fill: color-mix(in srgb, var(--cor-tela) 20%, #16213a);
+  stroke: color-mix(in srgb, var(--cor-tela) 70%, #fff);
+  stroke-width: 1.5;
+}
+.desenho-reflexo {
+  fill: rgba(255, 255, 255, 0.1);
+}
+.desenho-acesa {
+  filter: drop-shadow(0 0 4px var(--cor-tela));
+}
+.desenho-chave {
+  fill: none;
+  stroke: #f6c35f;
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: conta-cutucar 3.2s 1.4s ease-in-out infinite;
+}
+/* criar: a faixa colorida no alto do cartão */
+.desenho-faixa {
+  fill: color-mix(in srgb, var(--cor-tela) 32%, #18233d);
+}
+/* código: o balão sai do celular e os 6 números acendem um depois do outro, como se alguém digitasse */
+.desenho-balao {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: conta-estalar 0.55s 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+.desenho-digito {
+  fill: var(--cor-tela);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: conta-digito 4s calc(0.9s + var(--n) * 0.28s) ease-in-out infinite backwards;
+}
+.desenho-raio {
+  fill: #06101c;
+}
+/* esqueci: a seta dá a volta devagar em torno da chave, que balança */
+.desenho-giro {
+  transform-box: view-box;
+  transform-origin: 80px 60px;
+  animation: conta-girar 14s linear infinite;
+}
+.desenho-chave-grande {
+  stroke-width: 5;
+  transform-box: view-box;
+  transform-origin: 80px 60px;
+  animation: conta-balancar 3.6s ease-in-out infinite;
+}
+/* confirmar: a setinha do mouse chega, clica (o botão afunda) e a onda sai do clique */
+.desenho-apertar {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: conta-apertar 3.2s 0.6s ease-in-out infinite;
+}
+.desenho-onda {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: conta-onda 3.2s 0.6s ease-out infinite;
+}
+.desenho-cursor {
+  fill: #fff;
+  stroke: #06101c;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: 0 0;
+  animation: conta-cursor 3.2s 0.6s cubic-bezier(0.3, 0.8, 0.3, 1) infinite backwards;
+}
+/* senha: o escudo, os pontinhos da senha aparecendo um a um e o certo que se desenha embaixo */
+.desenho-escudo {
+  fill: color-mix(in srgb, var(--cor-tela) 14%, #16213a);
+  stroke: var(--cor-tela);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.desenho-ponto {
+  fill: #e8f0ff;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: conta-estalar 0.4s calc(0.45s + var(--n) * 0.16s) cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.desenho-certo {
+  --traco: 36;
+  fill: none;
+  stroke: var(--cor-tela);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px var(--cor-tela));
+  animation: conta-escrever 0.5s 1.2s ease-out backwards;
+}
+/* desligado: o plugue chega perto da tomada, a faísca pisca e ele volta */
+.desenho-cabo {
+  fill: none;
+  stroke: #5d6b85;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.desenho-plugue {
+  animation: conta-plugue 3s 0.6s ease-in-out infinite;
+}
+.desenho-pinos {
+  fill: none;
+  stroke: #cfe0ff;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.desenho-furos {
+  fill: none;
+  stroke: #0b1222;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.desenho-faisca {
+  fill: none;
+  stroke: var(--cor-tela);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: conta-faisca 3s 0.6s infinite;
+}
+/* o fundo colorido: manchas de luz (azul, lilás, verde e dourado) que passeiam devagar atrás da coluna */
+.conta-faixa > .fundo-faixa::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  background:
+    radial-gradient(24% 32% at 24% 30%, rgba(127, 212, 255, 0.2), transparent 70%),
+    radial-gradient(22% 30% at 78% 26%, rgba(185, 162, 255, 0.19), transparent 70%),
+    radial-gradient(26% 32% at 76% 76%, rgba(63, 240, 166, 0.12), transparent 70%),
+    radial-gradient(20% 26% at 22% 78%, rgba(246, 195, 95, 0.11), transparent 70%);
+  animation: conta-aurora 28s ease-in-out infinite alternate;
+  will-change: transform;
+}
+/* os enfeites dos lados do cartão (só em telas largas e altas): quadradinhos de vidro com os símbolos do site, cada
+   um na sua cor. O de dentro flutua; o de fora anda um pouco com o mouse (--ponteiro-x e --ponteiro-y, do
+   entrar.js), uns mais, outros menos (--fundo), como se estivessem em distâncias diferentes */
+.conta-enfeites {
+  display: none;
+}
+/* a área dos enfeites tem a altura da tela (menos o menu): com um cartão comprido, eles não descem para fora dela */
+@media (min-width: 1100px) and (min-height: 620px) {
+  .conta-enfeites {
+    display: block;
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: min(100%, calc(100vh - 84px));
+    height: min(100%, calc(100svh - 84px));
+    pointer-events: none;
+  }
+}
+.conta-enfeite {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  translate: calc(var(--ponteiro-x, 0) * var(--fundo) * -18px) calc(var(--ponteiro-y, 0) * var(--fundo) * -14px);
+  transition: translate 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: conta-subir 0.8s calc(0.4s + var(--fundo) * 0.3s) cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.conta-enfeite-dentro {
+  display: grid;
+  place-items: center;
+  width: clamp(52px, 4.4vw, 68px);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--cor-enfeite) 45%, transparent);
+  border-radius: 30%;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--cor-enfeite) 16%, rgba(18, 26, 44, 0.88)),
+    rgba(8, 13, 25, 0.82)
+  );
+  box-shadow:
+    0 16px 34px -18px rgba(0, 0, 0, 0.7),
+    0 0 26px -8px color-mix(in srgb, var(--cor-enfeite) 55%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: var(--cor-enfeite);
+  animation: conta-enfeite-boiar 7s var(--atraso) ease-in-out infinite;
+}
+.conta-enfeite svg {
+  width: 46%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ---------- 7. Uma análise guardada ---------- */
-/* o nome do arquivo no título (nomes longos quebram em qualquer ponto) e, embaixo, as faixas do resultado */
+/* o nome do arquivo no título (nomes longos quebram em qualquer ponto), os botões e, embaixo, as faixas do
+   resultado */
 .conta-analise-grade {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -792,8 +994,19 @@
   font-size: calc(clamp(28px, 3.2vw, 52px) * var(--texto));
   overflow-wrap: anywhere;
 }
-.conta-analise .conta-acoes {
+.conta-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin-top: 1.5em;
+}
+.conta-acoes .env-botao {
+  width: auto;
+  margin-top: 0;
+}
+.conta-acoes form {
+  display: contents;
 }
 
 /* ---------- 8. Janela "Apagar esta análise?" ---------- */
@@ -840,15 +1053,19 @@
     min-height: calc(100svh - 64px);
   }
   .conta-coluna {
-    padding-top: 28px;
-  }
-  .conta-lado {
-    position: static;
+    padding-top: 18px;
   }
 }
 @media (max-width: 520px) {
+  .conta-desenho {
+    width: 118px;
+  }
   .conta-cartao {
     padding: 18px;
+  }
+  /* "Mandar de novo" e "Usar outro e-mail" um embaixo do outro, no meio */
+  .conta-reenviar {
+    justify-content: center;
   }
   .conta-acoes > * {
     flex: 1 1 auto;
@@ -866,8 +1083,8 @@
 }
 
 /* ---------- 10. Animações pausadas (<html data-movimento="pausado">, ver o comum.css) ----------
-   o comum.css já desliga as animações: a coluna, as abas, o envelope e o histórico aparecem direto no lugar. Aqui
-   saem também as trocas suaves de cor e de posição */
+   o comum.css já desliga as animações: a coluna, as abas e os desenhos aparecem direto no lugar, já na pose final.
+   Aqui saem também as trocas suaves de cor e de posição, e os enfeites param de andar com o mouse */
 :root[data-movimento="pausado"]
   :is(
     .conta-abas a,
@@ -876,10 +1093,19 @@
     .conta-mostrar-risco,
     .conta-google,
     .conta-botao-claro,
-    .conta-item,
-    .conta-ver::after
+    .conta-voltar,
+    .conta-voltar svg,
+    .conta-enfeite
   ) {
   transition: none;
+}
+:root[data-movimento="pausado"] .conta-enfeite {
+  translate: none;
+}
+/* modo leve (aparelhos modestos, comum/desempenho.js): o fundo colorido fica parado */
+:root[data-desempenho="leve"] .conta-faixa > .fundo-faixa::before {
+  animation: none;
+  will-change: auto;
 }
 
 /* ---------- 11. Alto contraste (<html data-contraste="alto">, ver o comum.css) ----------
@@ -895,15 +1121,26 @@
     .conta-ajuda,
     .conta-erro,
     .conta-aviso,
-    .conta-contagem,
-    .conta-item-topo time,
-    .conta-item-tipo,
-    .conta-item-manchete,
-    .conta-numeros,
-    .conta-vazio,
+    .conta-selo,
+    .conta-voltar,
     .conta-dialogo-texto
   ) {
   color: #fff;
+}
+/* sem o halo atrás do desenho e sem os enfeites dos lados: nada brilha atrás do texto */
+:root[data-contraste="alto"] .conta-desenho::before,
+:root[data-contraste="alto"] .conta-enfeites {
+  display: none;
+}
+:root[data-contraste="alto"] .conta-selo {
+  border: 2px solid #3ff0a6;
+  background: #000;
+}
+:root[data-contraste="alto"] .conta-voltar {
+  border: 2px solid #fff;
+  background: #000;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 :root[data-contraste="alto"] .conta-abas {
   border: 2px solid #fff;
@@ -950,23 +1187,10 @@
 :root[data-contraste="alto"] .conta-google {
   border: 2px solid #fff;
 }
-:root[data-contraste="alto"]
-  :is(.conta-nota a, .conta-texto a, .conta-alternativa a, .conta-link-pequeno, .conta-ver, .conta-link-botao) {
+:root[data-contraste="alto"] :is(.conta-nota a, .conta-texto a, .conta-alternativa a, .conta-link-pequeno) {
   color: #fff;
   text-decoration: underline;
   text-underline-offset: 0.2em;
-}
-:root[data-contraste="alto"] .conta-item {
-  border-color: rgba(255, 255, 255, 0.7);
-  background: #000;
-}
-:root[data-contraste="alto"] .conta-contagem {
-  border-color: #fff;
-}
-:root[data-contraste="alto"] .conta-divisor::before,
-:root[data-contraste="alto"] .conta-divisor::after,
-:root[data-contraste="alto"] .conta-item-acoes {
-  border-color: rgba(255, 255, 255, 0.7);
 }
 :root[data-contraste="alto"] .conta-divisor::before,
 :root[data-contraste="alto"] .conta-divisor::after {
@@ -974,7 +1198,7 @@
 }
 
 /* ---------- 12. Animações (@keyframes) ---------- */
-/* a chegada de cada parte da página e de cada análise da lista */
+/* a chegada de cada parte da página e de cada enfeite */
 @keyframes conta-subir {
   from {
     opacity: 0;
@@ -1010,7 +1234,8 @@
     color: #06101c;
   }
 }
-/* a caixa de erro tremendo (duas cópias iguais: o entrar.js troca de uma para a outra e a animação recomeça) */
+/* a caixa de erro tremendo (duas cópias iguais: o comum/formularios.js troca de uma para a outra e a animação
+   recomeça) */
 @keyframes conta-tremer {
   20%,
   60% {
@@ -1036,7 +1261,7 @@
     rotate: 1turn;
   }
 }
-/* o envelope: a carta sobe de dentro dele, o código pisca de leve e tudo flutua */
+/* o envelope: a carta sobe de dentro dele e o código pisca de leve */
 @keyframes conta-carta-sair {
   from {
     translate: 0 30px;
@@ -1047,9 +1272,184 @@
     opacity: 0.55;
   }
 }
-@keyframes conta-flutuar {
+/* os desenhos (seção 6): o halo respira, o desenho flutua e a sombra encolhe junto, as estrelas piscam */
+@keyframes conta-halo {
+  50% {
+    opacity: 0.6;
+    scale: 0.92;
+  }
+}
+@keyframes conta-boiar {
   50% {
     translate: 0 -5px;
+  }
+}
+@keyframes conta-sombra {
+  50% {
+    opacity: 0.6;
+    scale: 0.84 1;
+  }
+}
+@keyframes conta-piscar {
+  50% {
+    opacity: 0.35;
+    scale: 0.5;
+  }
+}
+/* cresce do nada (a curva do cubic-bezier passa um pouco do tamanho final antes de parar) */
+@keyframes conta-estalar {
+  from {
+    scale: 0;
+  }
+}
+/* o traço se escreve do começo ao fim */
+@keyframes conta-escrever {
+  from {
+    stroke-dashoffset: var(--traco);
+  }
+}
+/* entrar: a argola começa fechada (enfiada no cadeado) e sobe; a chave vai e volta, cutucando a fechadura */
+@keyframes conta-abrir-argola {
+  from {
+    translate: 0 8px;
+  }
+}
+@keyframes conta-cutucar {
+  0%,
+  60%,
+  100% {
+    translate: 0 0;
+  }
+  30% {
+    translate: -5px 0;
+  }
+}
+/* código: cada número acende (cresce um pouco), fica aceso e apaga no fim da volta */
+@keyframes conta-digito {
+  0% {
+    fill: #3a4866;
+  }
+  6% {
+    fill: var(--cor-tela);
+    scale: 1.35;
+  }
+  12%,
+  72% {
+    fill: var(--cor-tela);
+    scale: 1;
+  }
+  80%,
+  100% {
+    fill: #3a4866;
+  }
+}
+/* esqueci: a chave balança de um lado para o outro */
+@keyframes conta-balancar {
+  0%,
+  100% {
+    rotate: -6deg;
+  }
+  50% {
+    rotate: 6deg;
+  }
+}
+/* confirmar: a setinha chega e clica; o botão afunda e a onda sai do clique */
+@keyframes conta-cursor {
+  0% {
+    opacity: 0;
+    translate: 22px 18px;
+  }
+  18% {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+  24% {
+    scale: 0.84;
+  }
+  30%,
+  86% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes conta-apertar {
+  0%,
+  22%,
+  32%,
+  100% {
+    scale: 1;
+  }
+  26% {
+    scale: 0.96;
+  }
+}
+@keyframes conta-onda {
+  0%,
+  23% {
+    opacity: 0;
+    scale: 0.2;
+  }
+  26% {
+    opacity: 0.9;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    scale: 1;
+  }
+}
+/* desligado: o plugue chega perto da tomada e volta; a faísca pisca quando ele está perto */
+@keyframes conta-plugue {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  45%,
+  55% {
+    translate: 5px 0;
+  }
+}
+@keyframes conta-faisca {
+  0%,
+  44%,
+  60%,
+  100% {
+    opacity: 0;
+  }
+  47%,
+  51%,
+  56% {
+    opacity: 1;
+  }
+  53% {
+    opacity: 0.2;
+  }
+}
+/* o fundo colorido passeando devagar, de um lado para o outro */
+@keyframes conta-aurora {
+  from {
+    translate: -2.5% 1.5%;
+    rotate: -3deg;
+  }
+  to {
+    translate: 2.5% -1.5%;
+    rotate: 4deg;
+  }
+}
+/* os enfeites dos lados: sobem e descem, girando um pouquinho */
+@keyframes conta-enfeite-boiar {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -4deg;
+  }
+  50% {
+    translate: 0 -10px;
+    rotate: 4deg;
   }
 }
 @keyframes conta-janela-abrir {

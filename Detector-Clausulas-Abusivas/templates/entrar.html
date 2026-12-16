@@ -1,19 +1,22 @@
 {% extends "base_info.html" %}
-{% from "campos.html" import avisos_do_servidor, botao_google, caixa_de_erro, campo_codigo, campo_email, campo_senha,
-  envelope %}
+{% from "campos.html" import avisos_do_servidor, botao_google, caixa_de_erro, campo_codigo, campo_email, campo_senha %}
+{% from "desenhos.html" import desenho, enfeites %}
 {# A PÁGINA DE LOGIN, uma tela de cada vez (a variável "tela", mandada pelo conta.py):
      entrar     e-mail e senha, o Google e os atalhos (código por e-mail e Esqueci a senha)
      criar      criar a conta com e-mail e senha (ou com o Google)
-     codigo     pedir o código de acesso por e-mail
+     codigo     pedir o código de acesso por e-mail (a entrada rápida)
      digitar    digitar o código que chegou (também depois de criar a conta e no Esqueci a senha com código)
      esqueci    pedir o link de senha nova ou, como alternativa, um código para entrar
      enviado    "Confira o seu e-mail", depois do link de senha nova
      confirmar  o botão "Continuar" do link que chega por e-mail
-     senha      criar a senha nova (depois do Esqueci a senha) ou trocar a senha
+     senha      criar a senha nova, depois do Esqueci a senha
+     sair       a confirmação do Sair, para quem abre o endereço /sair (no menu, ela aparece numa janela)
      desligado  o aviso de login desligado (faltam as chaves no servidor)
-   Tudo numa coluna no meio da tela: o título e, embaixo, o cartão com o formulário. O visual fica no conta.css; o olho
-   de mostrar a senha, a conferência antes de mandar, a contagem do "Mandar de novo" e o círculo girando do botão
-   ficam no entrar.js. #}
+   Tudo numa coluna no meio da tela: o desenho animado da tela, o título e, embaixo, o cartão com o formulário. Cada
+   tela tem a sua cor (--cor-tela: o desenho, a parte colorida do título e o brilho do fundo); os botões e os links
+   ficam no azul do site (--cor). Os desenhos ficam no desenhos.html e o visual no conta.css; o olho da senha, a
+   conferência antes de mandar, a contagem do "Mandar de novo" e os enfeites que andam com o mouse ficam no
+   entrar.js. #}
 {% set titulos = {
   "entrar": "Entrar",
   "criar": "Criar conta",
@@ -22,19 +25,41 @@
   "esqueci": "Esqueci a senha",
   "enviado": "Confira o seu e-mail",
   "confirmar": "Continuar",
-  "senha": "Crie uma senha nova" if recuperacao else "Trocar a senha",
+  "senha": "Crie uma senha nova",
+  "sair": "Sair da conta",
   "desligado": "Login desligado",
 } %}
+{# a cor de cada tela e o desenho dela (digitar e enviado mostram o mesmo envelope) #}
+{% set cores = {
+  "entrar": "#7fd4ff",
+  "criar": "#3ff0a6",
+  "codigo": "#f6c35f",
+  "digitar": "#7fd4ff",
+  "esqueci": "#b9a2ff",
+  "enviado": "#b9a2ff",
+  "confirmar": "#7fd4ff",
+  "senha": "#3ff0a6",
+  "sair": "#ff8a96",
+  "desligado": "#f6c35f",
+} %}
+{% set desenhos = {"digitar": "envelope", "enviado": "envelope"} %}
 {% block titulo %}{{ titulos[tela] }}{% endblock %}
 {% block classe_do_corpo %}pagina-envio pagina-info pagina-conta{% endblock %}
 {% block estilos %}
 <link rel="stylesheet" href="/static/css/conta.css" />
 {% endblock %}
 {% block conteudo %}
-<section class="faixa conta-faixa" aria-labelledby="conta-titulo" style="--cor: #7fd4ff; --cor-tela: #7fd4ff">
+<section
+  class="faixa conta-faixa"
+  aria-labelledby="conta-titulo"
+  data-tela="{{ tela }}"
+  style="--cor: #7fd4ff; --cor-tela: {{ cores[tela] }}"
+>
   <i class="fundo-faixa"></i>
+  {{ enfeites() }}
   <!-- com um erro, a página volta sem a animação de entrada (só a caixa de erro treme) -->
   <div class="conta-coluna" {%- if erro %} data-sem-entrada{% endif %}>
+    {{ desenho(desenhos.get(tela, tela)) }}
     <span class="etiqueta">Minha conta</span>
     <h1 id="conta-titulo">
       {%- if tela == "entrar" %}Entre na sua <span class="destaque">conta.</span>
@@ -43,15 +68,16 @@
       {%- elif tela in ("digitar", "enviado") %}Confira o seu <span class="destaque">e-mail.</span>
       {%- elif tela == "esqueci" %}Esqueceu a <span class="destaque">senha?</span>
       {%- elif tela == "confirmar" %}Falta só <span class="destaque">um clique.</span>
-      {%- elif tela == "senha" and recuperacao %}Crie uma senha <span class="destaque">nova.</span>
-      {%- elif tela == "senha" %}Troque a sua <span class="destaque">senha.</span>
+      {%- elif tela == "senha" %}Crie uma senha <span class="destaque">nova.</span>
+      {%- elif tela == "sair" %}Sair da <span class="destaque">conta?</span>
       {%- else %}O login está <span class="destaque">desligado.</span>
       {%- endif -%}
     </h1>
     <p class="subtitulo conta-subtitulo" id="conta-explicacao">
       {%- if tela == "entrar" %}Guarde as suas análises e abra de novo quando quiser.
       {%- elif tela == "criar" %}É de graça: só o e-mail e uma senha, ou a conta do Google.
-      {%- elif tela == "codigo" %}Sem senha: mandamos um código de 6 números para o seu e-mail.
+      {%- elif tela == "codigo" %}
+      Um atalho para quem esqueceu a senha ou quer entrar direto: mandamos um código de 6 números para o seu e-mail.
       {%- elif tela == "digitar" and motivo == "cadastro" %}
       Mandamos um link e um código para <b class="conta-email">{{ email }}</b>, para confirmar a conta.
       {%- elif tela == "digitar" and motivo == "esqueci" %}
@@ -63,6 +89,9 @@
       {%- elif tela == "confirmar" and tipo == "recovery" %}Clique em Continuar para criar a sua senha nova.
       {%- elif tela == "confirmar" %}Clique em Continuar para entrar na sua conta.
       {%- elif tela == "senha" %}Use pelo menos 8 caracteres. Depois, é só entrar com o e-mail e a senha nova.
+      {%- elif tela == "sair" %}
+      Você vai sair de <b class="conta-email">{{ email }}</b> neste navegador. O seu histórico continua guardado para
+      quando você voltar.
       {%- else %}Faltam as chaves do login neste servidor. A análise do PDF continua funcionando sem conta.
       {%- endif -%}
     </p>
@@ -104,7 +133,7 @@
         <button class="env-botao conta-botao" type="submit">Entrar</button>
       </form>
       <p class="conta-alternativa">
-        Prefere sem senha? <a href="/entrar/codigo" data-levar-email>Receber um código por e-mail</a>
+        Quer entrar mais rápido? <a href="/entrar/codigo" data-levar-email>Receber um código por e-mail</a>
       </p>
 
       {% elif tela == "criar" %}
@@ -123,12 +152,17 @@
         {{ campo_email(email, "email", campo_com_erro, focar=True) }}
         <button class="env-botao conta-botao" type="submit">Mandar o código</button>
       </form>
-      <p class="conta-alternativa">
-        Se o e-mail ainda não tiver conta, ela é criada na hora. <a href="/entrar">Voltar para Entrar</a>
+      <!-- o selo verde: a entrada rápida não deixa a conta sem proteção -->
+      <p class="conta-selo">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l7 2.6v5.6c0 4.6-3 8-7 9.8-4-1.8-7-5.2-7-9.8V5.6z" />
+          <path d="m8.8 12.2 2.2 2.2 4.4-4.6" />
+        </svg>
+        <span>O código serve uma vez só e vale por 1 hora. Se você tem senha, ela continua valendo.</span>
       </p>
+      <p class="conta-alternativa">Se o e-mail ainda não tiver conta, ela é criada na hora.</p>
 
       {% elif tela == "digitar" %}
-      {{ envelope() }}
       <form class="conta-form" method="post" action="/entrar/codigo/digitar" novalidate data-conferir="codigo">
         {{ campo_codigo(campo_com_erro == "codigo") }}
         <button class="env-botao conta-botao" type="submit">Entrar</button>
@@ -155,7 +189,6 @@
       </p>
 
       {% elif tela == "enviado" %}
-      {{ envelope() }}
       <p class="conta-texto">
         Abra o e-mail e clique em <b>Criar uma senha nova</b>. O link vale por 1 hora e funciona uma vez só.
       </p>
@@ -165,7 +198,7 @@
         </form>
         <a class="conta-link-pequeno" href="/esqueci-a-senha">Usar outro e-mail</a>
       </div>
-      <p class="conta-alternativa">Não chegou? Confira a caixa de spam. <a href="/entrar">Voltar para Entrar</a></p>
+      <p class="conta-alternativa">Não chegou? Confira a caixa de spam.</p>
 
       {% elif tela == "esqueci" %}
       <form class="conta-form" method="post" action="/esqueci-a-senha" novalidate data-conferir="email">
@@ -181,13 +214,15 @@
           value="codigo"
           aria-describedby="conta-ajuda-codigo"
         >
+          <svg class="conta-botao-raio" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z" />
+          </svg>
           Entrar com um código por e-mail
         </button>
-        <p class="conta-ajuda" id="conta-ajuda-codigo">
+        <p class="conta-ajuda conta-ajuda-centro" id="conta-ajuda-codigo">
           Com o código, você entra na hora e cria a senha nova logo em seguida.
         </p>
       </form>
-      <p class="conta-alternativa">Lembrou a senha? <a href="/entrar">Voltar para Entrar</a></p>
 
       {% elif tela == "confirmar" %}
       {% if link_invalido %}
@@ -227,7 +262,15 @@
           campo_com_erro == "confirmacao") }}
         <button class="env-botao conta-botao" type="submit">Salvar a senha</button>
       </form>
-      <p class="conta-alternativa"><a href="/conta">{{ "Agora não" if recuperacao else "Cancelar" }}</a></p>
+      <p class="conta-alternativa"><a href="/conta/historico">Agora não</a></p>
+
+      {% elif tela == "sair" %}
+      <!-- o "Cancelar" volta para o Histórico PDF; o "Sair" encerra a sessão (o mesmo formulário da janela do menu) -->
+      <form class="conta-botoes-lado" method="post" action="/sair" data-conferir="nada">
+        <a class="conta-botao-claro" href="/conta/historico">Cancelar</a>
+        <button class="env-botao conta-botao conta-botao-perigo" type="submit">Sair</button>
+      </form>
+      <p class="conta-alternativa">Para voltar, é só entrar de novo: com o e-mail e a senha, um código ou o Google.</p>
 
       {% else %}
       <p class="conta-texto">
@@ -243,11 +286,18 @@
       Ao continuar, você concorda com os <a href="/politicas#termos">Termos de uso</a> e com a
       <a href="/politicas#privacidade">Política de privacidade</a>.
     </p>
+    {% elif tela in ("codigo", "enviado", "esqueci") %}
+    <!-- o caminho de volta, sozinho embaixo do cartão (leva junto o e-mail já digitado) -->
+    <a class="conta-voltar" href="/entrar" data-levar-email>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+      Voltar para Entrar
+    </a>
     {% endif %}
   </div>
 </section>
 {% endblock %}
 {% block script %}
-<!-- o menu, o botão "Acessibilidade", o brilho do cartão e os formulários da conta -->
+<!-- o menu, o botão "Acessibilidade", o brilho do cartão, os formulários da conta e os enfeites que andam com o
+     mouse -->
 <script type="module" src="/static/js/entrar.js"></script>
 {% endblock %}

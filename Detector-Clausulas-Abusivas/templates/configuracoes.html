@@ -1,0 +1,197 @@
+{% extends "base_info.html" %}
+{% from "atalhos-da-conta.html" import atalhos_da_conta %}
+{% from "campos.html" import avisos_do_servidor, caixa_de_erro, campo_senha %}
+{# PÁGINA "CONFIGURAÇÕES" (/conta/configuracoes, conta.py): à esquerda, quem está conectado e os atalhos da conta;
+   à direita, o cartão "Seus dados" e o cartão "Senha".
+     - Seus dados: nome, nome do meio, sobrenome, e-mail e celular. O lápis de cada um abre um campo para escrever;
+       o que a pessoa escreve fica guardado só neste navegador (configuracoes.js), nunca vai para o servidor. Vazio
+       (data-vazio), o campo mostra "---" (o CSS escreve). Sem JavaScript, os lápis ficam escondidos. O e-mail é o
+       da conta e não muda por aqui.
+     - Senha: o botão "Trocar a senha" abre o formulário, que pede a senha atual, a nova e a repetição da nova. O
+       servidor confere a senha atual no Supabase antes de trocar. Com um erro, a página volta com o formulário
+       aberto e o erro no campo certo; dando certo, volta com o aviso verde.
+   O visual fica no conta.css (campos, erros e botões) e no conta-paginas.css (seção 2). #}
+{% set dados = [
+  ("nome", "Nome", "given-name", "o nome"),
+  ("meio", "Nome do meio (opcional)", "additional-name", "o nome do meio"),
+  ("sobrenome", "Sobrenome", "family-name", "o sobrenome"),
+  ("email", "E-mail", "", "o e-mail"),
+  ("celular", "Número de celular", "tel-national", "o número de celular"),
+] %}
+{% block titulo %}Configurações{% endblock %}
+{% block classe_do_corpo %}pagina-envio pagina-info pagina-conta{% endblock %}
+{% block estilos %}
+<link rel="stylesheet" href="/static/css/conta.css" />
+<link rel="stylesheet" href="/static/css/conta-paginas.css" />
+{% endblock %}
+{% block conteudo %}
+<section class="faixa config-faixa" aria-labelledby="config-titulo" style="--cor: #7fd4ff; --cor-tela: #b9a2ff">
+  <i class="fundo-faixa"></i>
+  <div class="config-grade">
+    <!-- a lateral: quem está conectado e os atalhos da conta (no celular, viram uma fileira de botões) -->
+    <div class="config-lateral">
+      <p class="conta-menu-quem">
+        <span class="conta-menu-inicial" aria-hidden="true">{{ (usuario.email or "?")[:1]|upper }}</span>
+        <span class="conta-menu-nomes">
+          <span class="conta-menu-titulo">Minha conta</span>
+          <span class="conta-menu-email">{{ usuario.email }}</span>
+        </span>
+      </p>
+      <nav aria-label="Páginas da conta">{{ atalhos_da_conta(pagina_atual) }}</nav>
+    </div>
+
+    <div class="config-conteudo">
+      <span class="etiqueta">Minha conta</span>
+      <h1 id="config-titulo">Configurações da <span class="destaque">conta.</span></h1>
+      <p class="subtitulo config-subtitulo">Os seus dados e a sua senha, num lugar só.</p>
+
+      <!-- SEUS DADOS. data-conta: a conta de quem está conectado (o navegador guarda os dados de cada conta
+           separados). O aviso de "guardado" é lido pelo leitor de tela (role="status") -->
+      <section
+        class="cartao config-cartao"
+        aria-labelledby="config-dados-titulo"
+        data-inclinacao="nenhuma"
+        data-conta="{{ usuario.id }}"
+        style="--cor-item: #7fd4ff"
+      >
+        <div class="config-cartao-topo">
+          <span class="conta-menu-icone config-cartao-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="8.3" r="3.7" />
+              <path d="M4.8 20.2c.9-3.9 3.7-6.1 7.2-6.1s6.3 2.2 7.2 6.1" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="config-dados-titulo">Seus dados</h2>
+            <p class="config-cartao-texto">Toque no lápis para escrever. O e-mail é o da sua conta.</p>
+          </div>
+        </div>
+        <dl class="config-dados">
+          {% for chave, rotulo, autocomplete, nome_falado in dados %}
+          <div class="config-dado" data-campo="{{ chave }}" style="--ordem: {{ loop.index0 }}">
+            <dt>
+              {%- if chave == "email" %}{{ rotulo }}
+              {%- else %}<label for="config-{{ chave }}">{{ rotulo }}</label>
+              {%- endif -%}
+            </dt>
+            <dd>
+              {% if chave == "email" %}
+              <!-- o <wbr> deixa o e-mail comprido quebrar a linha logo depois do @ -->
+              {%- set partes = (usuario.email or "").split("@", 1) %}
+              <span class="config-valor">
+                {{- partes[0] }}{% if partes|length > 1 %}@<wbr />{{ partes[1] }}{% endif -%}
+              </span>
+              <span class="config-fixo" title="O e-mail da conta não muda por aqui">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+                  <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+                </svg>
+                <span class="so-leitor">(o e-mail da conta não muda por aqui)</span>
+              </span>
+              {% else %}
+              <span class="config-valor" data-vazio></span>
+              <input
+                class="config-entrada"
+                id="config-{{ chave }}"
+                type="text"
+                autocomplete="{{ autocomplete }}"
+                maxlength="{{ 16 if chave == 'celular' else 40 }}"
+                {%- if chave == "celular" %} inputmode="tel" placeholder="(11) 91234-5678"{% endif %}
+                hidden
+              />
+              <button
+                class="config-lapis"
+                type="button"
+                aria-label="Escrever {{ nome_falado }}"
+                data-nome="{{ nome_falado }}"
+                hidden
+              >
+                <svg class="config-lapis-escrever" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4.5 19.5l1-4.2L15.8 5a2 2 0 0 1 2.9 0l.3.3a2 2 0 0 1 0 2.9L8.7 18.5z" />
+                  <path d="M13.8 7l3.2 3.2" />
+                </svg>
+                <svg class="config-lapis-certo" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m5.5 12.5 4.2 4.2 8.8-9.2" />
+                </svg>
+              </button>
+              {% endif %}
+            </dd>
+          </div>
+          {% endfor %}
+        </dl>
+        <div class="config-rodape">
+          <p class="config-nota">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8.5" />
+              <path d="M12 11v5.2M12 7.8v.1" />
+            </svg>
+            O nome, o nome do meio, o sobrenome e o celular ficam guardados só neste navegador: eles não vão para o
+            nosso servidor.
+          </p>
+          <p class="config-status" id="config-status" role="status"></p>
+        </div>
+      </section>
+
+      <!-- SENHA: o "Trocar a senha" abre o formulário (sem JavaScript, ele já aparece aberto) -->
+      <section
+        class="cartao config-cartao"
+        id="senha"
+        aria-labelledby="config-senha-titulo"
+        data-inclinacao="nenhuma"
+        style="--cor-item: #3ff0a6"
+      >
+        <div class="config-cartao-topo">
+          <span class="conta-menu-icone config-cartao-icone" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+              <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5V17" />
+            </svg>
+          </span>
+          <div>
+            <h2 id="config-senha-titulo">Senha</h2>
+            <p class="config-cartao-texto">Para trocar, digite a senha atual e a nova duas vezes.</p>
+          </div>
+          <button
+            class="conta-botao-claro config-abrir"
+            type="button"
+            aria-expanded="false"
+            aria-controls="config-senha-form"
+            hidden
+          >
+            Trocar a senha
+            <svg class="config-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+          </button>
+        </div>
+        {{ avisos_do_servidor() }}
+        {{ caixa_de_erro(erro) }}
+        <form
+          class="conta-form config-senha-form"
+          id="config-senha-form"
+          method="post"
+          action="/conta/configuracoes"
+          novalidate
+          data-conferir="trocar"
+          {%- if erro %} data-aberto{% endif %}
+        >
+          <!-- o e-mail da conta, escondido: o gerenciador de senhas sabe de qual conta é a senha nova -->
+          <input type="email" autocomplete="username" value="{{ usuario.email }}" hidden />
+          {{ campo_senha("config-atual", "atual", "Senha atual", "current-password", campo_com_erro == "atual") }}
+          {{ campo_senha("conta-senha", "senha", "Senha nova", "new-password", campo_com_erro == "senha",
+            ajuda="Pelo menos 8 caracteres.") }}
+          {{ campo_senha("conta-confirmacao", "confirmacao", "Repita a senha nova", "new-password",
+            campo_com_erro == "confirmacao") }}
+          <button class="env-botao conta-botao" type="submit">Salvar a senha nova</button>
+          <p class="conta-alternativa">
+            Não lembra a senha atual, ou entrou com um código ou com o Google?
+            <a href="/esqueci-a-senha">Crie uma senha nova pelo e-mail</a>
+          </p>
+        </form>
+      </section>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block script %}
+<!-- o menu, o botão "Acessibilidade", os lápis dos dados e a troca de senha -->
+<script type="module" src="/static/js/configuracoes.js"></script>
+{% endblock %}

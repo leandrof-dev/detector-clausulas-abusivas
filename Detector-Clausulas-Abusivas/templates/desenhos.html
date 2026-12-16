@@ -1,0 +1,228 @@
+{# DESENHOS 2D DAS PÁGINAS DA CONTA: o desenho animado de cada tela do login (no alto da coluna, em cima do título),
+   a porta do "Sair da conta?" (na janela do menu e na tela de confirmação) e os enfeites que flutuam dos lados do
+   cartão no computador. São só enfeites: ficam escondidos do leitor de tela (aria-hidden). As cores e os movimentos
+   ficam no conta.css (seção 6) e, os da porta, no comum.css. Com as animações pausadas, cada desenho aparece parado,
+   já na pose final. #}
+
+{# O desenho de uma tela, com a sombra embaixo e as estrelinhas que piscam em volta. A cor principal é a da tela
+   (--cor-tela, escrita no <section> do entrar.html). Ex.: {{ desenho("entrar") }} → o cadeado que abre #}
+{% macro desenho(nome) %}
+{#- as estrelinhas de cada desenho: centro (x, y), tamanho, cor e quando começam a piscar (em segundos) #}
+{%- set estrelas = {
+  "entrar": [(30, 28, 6, "#f6c35f", 0), (126, 20, 5, "#7fd4ff", 0.9), (146, 58, 3.5, "#b9a2ff", 1.7),
+    (22, 80, 4, "#3ff0a6", 1.2)],
+  "criar": [(16, 52, 5, "#f6c35f", 0), (148, 70, 4, "#7fd4ff", 1.1), (22, 104, 3.5, "#b9a2ff", 1.8),
+    (140, 106, 5, "#ff8a96", 0.6)],
+  "codigo": [(14, 30, 4.5, "#7fd4ff", 0), (100, 24, 5, "#b9a2ff", 1), (152, 96, 4, "#3ff0a6", 1.6),
+    (94, 104, 3.5, "#ff8a96", 0.5)],
+  "envelope": [(20, 30, 5, "#f6c35f", 0), (142, 22, 4, "#b9a2ff", 1), (148, 84, 5, "#3ff0a6", 1.6),
+    (14, 90, 3.5, "#ff8a96", 0.6)],
+  "esqueci": [(26, 22, 5, "#f6c35f", 0), (136, 20, 4, "#7fd4ff", 1), (140, 98, 5, "#3ff0a6", 1.6),
+    (20, 96, 3.5, "#ff8a96", 0.6)],
+  "confirmar": [(22, 24, 5, "#f6c35f", 0), (140, 26, 4.5, "#b9a2ff", 1), (148, 100, 3.5, "#3ff0a6", 1.6),
+    (18, 94, 4, "#ff8a96", 0.6)],
+  "senha": [(28, 28, 5, "#f6c35f", 0), (134, 28, 4.5, "#7fd4ff", 1), (138, 92, 4, "#b9a2ff", 1.6),
+    (22, 90, 3.5, "#ff8a96", 0.6)],
+  "desligado": [(36, 26, 4.5, "#7fd4ff", 0), (150, 20, 4, "#b9a2ff", 1), (150, 104, 3.5, "#3ff0a6", 1.6)],
+} %}
+<div class="conta-desenho" data-desenho="{{ nome }}" aria-hidden="true">
+  {% if nome == "sair" %}
+  {{ porta() }}
+  {% else %}
+  <svg viewBox="0 0 160 120">
+    <defs>
+      <!-- a estrela de 4 pontas, repetida com <use> -->
+      <symbol id="desenho-estrela" viewBox="-10 -10 20 20">
+        <path d="M0-10c1.6 6.8 3.2 8.4 10 10-6.8 1.6-8.4 3.2-10 10-1.6-6.8-3.2-8.4-10-10 6.8-1.6 8.4-3.2 10-10z" />
+      </symbol>
+    </defs>
+    <ellipse class="desenho-sombra" cx="80" cy="113" rx="40" ry="4.5" />
+    <!-- o desenho flutua devagar; a sombra encolhe quando ele sobe -->
+    <g class="desenho-boia">
+      {% if nome == "entrar" %}
+      <!-- cadeado: a argola sobe (abre) e a chave dourada cutuca a fechadura -->
+      <path class="desenho-argola" d="M62 58V42a18 18 0 0 1 36 0v5" />
+      <rect class="desenho-corpo" x="48" y="54" width="64" height="48" rx="12" />
+      <rect class="desenho-reflexo" x="55" y="60" width="50" height="5" rx="2.5" />
+      <circle class="desenho-cor desenho-acesa" cx="80" cy="77" r="6.5" />
+      <path class="desenho-traco-cor desenho-acesa" d="M80 80v10" />
+      <g transform="translate(134 98) rotate(20)">
+        <g class="desenho-chave">
+          <circle cx="13" cy="0" r="7" />
+          <path d="M6 0h-21M-9 0v5M-14.5 0v4" />
+        </g>
+      </g>
+
+      {% elif nome == "criar" %}
+      <!-- cartão de conta nova: as linhas se escrevem e o "+" verde estala no canto -->
+      <rect class="desenho-fundo" x="28" y="28" width="96" height="70" rx="12" />
+      <path class="desenho-faixa" d="M28 42v-2a12 12 0 0 1 12-12h72a12 12 0 0 1 12 12v2z" />
+      <circle class="desenho-frente" cx="56" cy="66" r="15" />
+      <circle class="desenho-cor" cx="56" cy="61.5" r="5.5" />
+      <path class="desenho-traco-cor desenho-traco-fino" d="M45.5 76.5a11 11 0 0 1 21 0" />
+      <path class="desenho-linha desenho-escrever" d="M82 58h28" />
+      <path class="desenho-linha desenho-escrever" d="M82 68h20" style="--n: 1" />
+      <path class="desenho-linha desenho-escrever" d="M82 78h24" style="--n: 2" />
+      <g class="desenho-estalo">
+        <circle class="desenho-cor" cx="124" cy="30" r="13" />
+        <path class="desenho-sinal" d="M124 24v12M118 30h12" />
+      </g>
+
+      {% elif nome == "codigo" %}
+      <!-- celular com o balão do código: os 6 números acendem um depois do outro; o raio é a entrada rápida -->
+      <rect class="desenho-fundo" x="26" y="14" width="50" height="94" rx="11" />
+      <rect class="desenho-tela" x="31" y="24" width="40" height="74" rx="5" />
+      <path class="desenho-entalhe" d="M45 19h12" />
+      <path class="desenho-linha desenho-linha-fina" d="M37 36h22" />
+      <path class="desenho-linha desenho-linha-fina" d="M37 44h15" />
+      <g class="desenho-balao">
+        <rect class="desenho-frente" x="54" y="52" width="88" height="30" rx="11" />
+        {% for n in range(6) %}
+        <circle class="desenho-digito" cx="{{ 68 + n * 12 }}" cy="67" r="3.6" style="--n: {{ n }}" />
+        {% endfor %}
+      </g>
+      <g class="desenho-estalo">
+        <circle class="desenho-cor" cx="128" cy="30" r="13" />
+        <path class="desenho-raio" d="M130.5 20.5l-8.5 11.5h6l-2.5 9 8.5-11.5h-6z" />
+      </g>
+
+      {% elif nome == "envelope" %}
+      <!-- envelope do "Confira o seu e-mail": a carta sobe de dentro dele; o retângulo colorido é o código -->
+      <g transform="translate(20 12)">
+        <rect class="conta-envelope-fundo" x="14" y="36" width="92" height="56" rx="8" />
+        <path class="conta-envelope-aba" d="M14 42L60 10l46 32" />
+        <g class="conta-envelope-carta">
+          <rect x="26" y="16" width="68" height="54" rx="5" />
+          <path d="M36 29h48M36 37h48M36 45h30" />
+          <rect class="conta-envelope-codigo" x="36" y="52" width="34" height="9" rx="4.5" />
+        </g>
+        <path class="conta-envelope-frente" d="M14 46l46 26 46-26v38a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z" />
+      </g>
+
+      {% elif nome == "esqueci" %}
+      <!-- chave dourada no meio de uma seta que dá a volta: a senha nova começa de novo -->
+      <g class="desenho-giro">
+        <path class="desenho-traco-cor" d="M80 22a38 38 0 1 1-32.9 19" />
+        <path class="desenho-traco-cor" d="M47.9 50 47.1 41 38.9 44.8" />
+      </g>
+      <g transform="rotate(-28 80 60)">
+        <g class="desenho-chave desenho-chave-grande">
+          <circle cx="64" cy="60" r="10" />
+          <path d="M74 60h28M93 60v8M100 60v6" />
+        </g>
+      </g>
+
+      {% elif nome == "confirmar" %}
+      <!-- o botão "Continuar" e a setinha do mouse que clica nele (a onda sai do clique) -->
+      <g class="desenho-apertar">
+        <rect class="desenho-cor" x="26" y="40" width="108" height="34" rx="17" />
+        <path class="desenho-sinal" d="M46 57h40M94 57h12M101.5 52.5l4.5 4.5-4.5 4.5" />
+      </g>
+      <circle class="desenho-onda" cx="112" cy="66" r="18" />
+      <path class="desenho-cursor" d="M112 66v24l6-5.5 4 9 4-1.7-4-8.8h8z" />
+
+      {% elif nome == "senha" %}
+      <!-- escudo com a senha nova: os pontinhos aparecem um a um e o certo se desenha embaixo -->
+      <path class="desenho-escudo" d="M80 12l34 12v24c0 26-15 43-34 54-19-11-34-28-34-54V24z" />
+      <rect class="desenho-tela" x="56" y="40" width="48" height="18" rx="9" />
+      {% for n in range(4) %}
+      <circle class="desenho-ponto" cx="{{ 65 + n * 10 }}" cy="49" r="3" style="--n: {{ n }}" />
+      {% endfor %}
+      <path class="desenho-certo" d="M68 74l8 8 16-17" />
+
+      {% else %}
+      <!-- tomada desligada: o plugue chega perto, a faísca pisca, mas a luz não acende -->
+      <path class="desenho-cabo" d="M12 96c22 0 18-36 40-36" />
+      <g class="desenho-plugue">
+        <rect class="desenho-frente" x="50" y="46" width="32" height="28" rx="8" />
+        <path class="desenho-pinos" d="M82 53h11M82 67h11" />
+      </g>
+      <path class="desenho-faisca" d="M101 44l-5 7h7l-5 8" />
+      <rect class="desenho-fundo" x="108" y="34" width="38" height="52" rx="10" />
+      <path class="desenho-furos" d="M108 53h7M108 67h7" />
+      {% endif %}
+    </g>
+    {% for x, y, r, cor, atraso in estrelas[nome] %}
+    <use
+      class="desenho-estrela"
+      href="#desenho-estrela"
+      x="{{ x - r }}"
+      y="{{ y - r }}"
+      width="{{ r * 2 }}"
+      height="{{ r * 2 }}"
+      style="--cor-estrela: {{ cor }}; --atraso: {{ atraso }}s"
+    />
+    {% endfor %}
+  </svg>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# A porta do "Sair": o batente, a porta entreaberta (gira na dobradiça), a maçaneta dourada e a seta vermelha que
+   sai por ela. Fica na janela "Sair da conta?" do menu (templates/menu.html) e na tela de confirmação do Sair. #}
+{% macro porta() %}
+<svg viewBox="0 0 120 92">
+  <rect class="sair-batente" x="30" y="10" width="44" height="72" rx="5" />
+  <path class="sair-porta" d="M34 14h36v64H34z" />
+  <circle class="sair-macaneta" cx="63" cy="47" r="2.6" />
+  <path class="sair-seta" d="M66 47h40M96 37l10 10-10 10" />
+  <path class="sair-chao" d="M14 84h92" />
+</svg>
+{% endmacro %}
+
+{# Os enfeites dos lados do cartão (só em telas largas): quadradinhos de vidro com os símbolos do site (o PDF, a lupa
+   que analisa, o escudo, o cadeado da conta, os juros e o e-mail do código). Cada um flutua no seu ritmo e anda um
+   pouco com o mouse (entrar.js), uns mais, outros menos (--fundo), como se estivessem em distâncias diferentes. #}
+{% macro enfeites() %}
+<div class="conta-enfeites" aria-hidden="true">
+  <span class="conta-enfeite" style="--x: 9%; --y: 20%; --cor-enfeite: #7fd4ff; --fundo: 1; --atraso: 0s">
+    <span class="conta-enfeite-dentro">
+      <svg viewBox="0 0 24 24">
+        <path d="M7 3.5h7l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z" />
+        <path d="M14 3.5V8h4.5M8.8 12.5h6.4M8.8 16h4.2" />
+      </svg>
+    </span>
+  </span>
+  <span class="conta-enfeite" style="--x: 17%; --y: 50%; --cor-enfeite: #b9a2ff; --fundo: 0.55; --atraso: -2.4s">
+    <span class="conta-enfeite-dentro">
+      <svg viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="5.5" />
+        <path d="M14.6 14.6 20 20" />
+      </svg>
+    </span>
+  </span>
+  <span class="conta-enfeite" style="--x: 8%; --y: 76%; --cor-enfeite: #3ff0a6; --fundo: 0.8; --atraso: -4.1s">
+    <span class="conta-enfeite-dentro">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3l7 2.6v5.6c0 4.6-3 8-7 9.8-4-1.8-7-5.2-7-9.8V5.6z" />
+        <path d="m8.8 12.2 2.2 2.2 4.4-4.6" />
+      </svg>
+    </span>
+  </span>
+  <span class="conta-enfeite" style="--x: 89%; --y: 24%; --cor-enfeite: #f6c35f; --fundo: 0.7; --atraso: -1.2s">
+    <span class="conta-enfeite-dentro">
+      <svg viewBox="0 0 24 24">
+        <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+        <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5V17" />
+      </svg>
+    </span>
+  </span>
+  <span class="conta-enfeite" style="--x: 81%; --y: 54%; --cor-enfeite: #ff8a96; --fundo: 1; --atraso: -3.3s">
+    <span class="conta-enfeite-dentro">
+      <svg viewBox="0 0 24 24">
+        <path d="M18 6 6 18" />
+        <circle cx="7.5" cy="7.5" r="2.2" />
+        <circle cx="16.5" cy="16.5" r="2.2" />
+      </svg>
+    </span>
+  </span>
+  <span class="conta-enfeite" style="--x: 90%; --y: 80%; --cor-enfeite: #9cc2ff; --fundo: 0.5; --atraso: -5s">
+    <span class="conta-enfeite-dentro">
+      <svg viewBox="0 0 24 24">
+        <rect x="3.5" y="6" width="17" height="12" rx="2" />
+        <path d="m4 7 8 6 8-6" />
+      </svg>
+    </span>
+  </span>
+</div>
+{% endmacro %}

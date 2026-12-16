@@ -113,7 +113,7 @@
             <!-- a conta (conta.py): com ela aberta, cada análise fica guardada no histórico; sem ela, o convite -->
             <p class="env-conta">
               {% if usuario %}
-                A análise fica guardada em <a href="/conta">Minha conta</a>.
+                A análise fica guardada no <a href="/conta/historico">Histórico PDF</a>.
               {% else %}
                 Quer guardar as suas análises? <a href="/entrar?depois=/enviar_pdf">Entre na sua conta</a>.
               {% endif %}
@@ -730,7 +730,7 @@
           O arquivo <b id="env-repetido-nome"></b> já tem uma análise no seu histórico, feita em
           <span id="env-repetido-quando"></span>. Se enviar de novo, ele ganha uma segunda análise.
         </p>
-        <a class="env-repetido-anterior" id="env-repetido-link" href="/conta" target="_blank" rel="noopener">
+        <a class="env-repetido-anterior" id="env-repetido-link" href="/conta/historico" target="_blank" rel="noopener">
           Ver a análise anterior <span class="so-leitor">(abre em outra aba)</span>
         </a>
         <form class="env-repetido-formulario" id="env-repetido-formulario" method="dialog">
